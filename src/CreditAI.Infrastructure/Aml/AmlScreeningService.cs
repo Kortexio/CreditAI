@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
 using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +37,16 @@ public sealed class AmlScreeningService : IAmlScreeningService
 
         var sanctionsHit = wc.SanctionsHit;
         var pepFlag = wc.PepFlag;
-        var riskRating = ResolveRiskRating(sanctionsHit, pepFlag, command.AmountRequested);
+        var riskRating = AmlSolvencyCompliancePolicy.ResolveRiskRating(
+            sanctionsHit,
+            pepFlag,
+            command.AmountRequested);
+
+        var riskFactors = AmlSolvencyCompliancePolicy.BuildDocumentedRiskFactors(
+            sanctionsHit,
+            pepFlag,
+            riskRating,
+            command.AmountRequested);
 
         var screeningRefs = new Dictionary<string, string>
         {
@@ -44,7 +54,8 @@ public sealed class AmlScreeningService : IAmlScreeningService
                 ? "WORLD-CHECK-STUB"
                 : "WORLD-CHECK",
             ["reference"] = wc.ProviderReference,
-            ["screenedAt"] = DateTimeOffset.UtcNow.ToString("O")
+            ["screenedAt"] = DateTimeOffset.UtcNow.ToString("O"),
+            ["riskFactors"] = string.Join("; ", riskFactors)
         };
 
         var entity = new AmlCaseEntity
@@ -122,20 +133,6 @@ public sealed class AmlScreeningService : IAmlScreeningService
         await _dbContext.SaveChangesAsync(ct);
 
         return MapToDto(entity);
-    }
-
-    private static string ResolveRiskRating(bool sanctionsHit, bool pepFlag, decimal amountRequested)
-    {
-        if (sanctionsHit)
-            return "HIGH";
-
-        if (pepFlag && amountRequested >= 50000)
-            return "HIGH";
-
-        if (pepFlag)
-            return "MEDIUM";
-
-        return "LOW";
     }
 
     private static AmlScreeningResult MapToResult(AmlCaseEntity entity)

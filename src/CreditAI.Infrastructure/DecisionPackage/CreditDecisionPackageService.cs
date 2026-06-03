@@ -77,7 +77,9 @@ public sealed class CreditDecisionPackageService : ICreditDecisionPackageService
             RateSpreadBps = command.Proposal.RateSpreadBps,
             GuaranteesJson = "[]",
             CovenantsJson = "[]",
-            NarrativeDossier = command.Narrative,
+            NarrativeDossier = NarrativeCompliancePolicy.PersistableNarrativeText(
+                command.Narrative,
+                command.NarrativeGrounded),
             NarrativeGrounded = command.NarrativeGrounded,
             LlmModelVersion = command.LlmModelVersion,
             AiRecommendation = command.AiRecommendation,

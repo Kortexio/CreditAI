@@ -40,6 +40,8 @@ public sealed class MultiSegmentScoringTests
         var snapshot = await pipeline.BuildDecisionSnapshotAsync(created.Id, CancellationToken.None);
 
         Assert.Equal(expectedVersion, snapshot.ModelVersion);
+        Assert.True(snapshot.NarrativeGrounded);
+        Assert.False(string.IsNullOrWhiteSpace(snapshot.Narrative));
     }
 
     [Fact]

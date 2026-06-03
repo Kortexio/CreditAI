@@ -16,7 +16,9 @@ public sealed class PipelineAmlSolvencyTests
             .Options;
 
         await using var db = new CreditAiDbContext(options);
+        await ModelRegistryTestHelper.RegisterAllSegmentsApprovedAsync(db, CancellationToken.None);
         var intake = new CreditRequestIntakeService(db);
+        var (registry, _) = ModelRegistryTestHelper.CreateServices(db);
         var created = await intake.CreateAsync(new CreateCreditRequestCommand(
             Guid.NewGuid(),
             ApplicantType.Natural,
@@ -25,7 +27,7 @@ public sealed class PipelineAmlSolvencyTests
             36,
             "pipeline aml solvency"), CancellationToken.None);
 
-        var pipeline = PipelineTestFactory.Create(db, intake);
+        var pipeline = PipelineTestFactory.Create(db, intake, modelRegistry: registry);
         var snapshot = await pipeline.BuildDecisionSnapshotAsync(created.Id, CancellationToken.None);
 
         Assert.True(snapshot.AmlSanctionsClear);
@@ -104,7 +106,9 @@ public sealed class PipelineAmlSolvencyTests
             36,
             SolvencyAssessmentMarkers.StressFailTest), CancellationToken.None);
 
-        var pipeline = PipelineTestFactory.Create(db, intake);
+        await ModelRegistryTestHelper.RegisterAllSegmentsApprovedAsync(db, CancellationToken.None);
+        var (registry, _) = ModelRegistryTestHelper.CreateServices(db);
+        var pipeline = PipelineTestFactory.Create(db, intake, modelRegistry: registry);
         var snapshot = await pipeline.BuildDecisionSnapshotAsync(created.Id, CancellationToken.None);
 
         Assert.False(snapshot.StressTestPassed);

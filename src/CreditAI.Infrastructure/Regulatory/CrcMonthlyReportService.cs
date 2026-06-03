@@ -1,9 +1,8 @@
+using System.Text.Json;
 using CreditAI.Application.Abstractions;
+using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 
 namespace CreditAI.Infrastructure.Regulatory;
 
@@ -40,28 +39,12 @@ public sealed class CrcMonthlyReportService : ICrcMonthlyReportService
             result.EntryCount
         });
 
-        var prevHash = await _dbContext.AuditLogs
-            .OrderByDescending(x => x.Id)
-            .Select(x => x.RowHash)
-            .FirstOrDefaultAsync(ct);
-
-        var rowHash = ComputeHash($"{prevHash}|{payload}|CRC_MONTHLY_REPORT_SUBMITTED|{result.SubmissionReference}");
-
-        _dbContext.AuditLogs.Add(new AuditLogEntity
-        {
-            EventAt = DateTimeOffset.UtcNow,
-            EventType = "CRC_MONTHLY_REPORT_SUBMITTED",
-            EntityType = "CrcMonthlyReport",
-            EntityId = Guid.Empty,
-            PayloadJson = payload,
-            PrevHash = prevHash,
-            RowHash = rowHash
-        });
-    }
-
-    private static string ComputeHash(string content)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(content));
-        return Convert.ToHexString(bytes).ToLowerInvariant();
+        await AuditLogChainHelper.AppendAsync(
+            _dbContext,
+            "CRC_MONTHLY_REPORT_SUBMITTED",
+            "CrcMonthlyReport",
+            Guid.Empty,
+            payload,
+            ct);
     }
 }

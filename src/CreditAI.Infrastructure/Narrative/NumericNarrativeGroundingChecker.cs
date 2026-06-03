@@ -43,6 +43,12 @@ public sealed partial class NumericNarrativeGroundingChecker : INarrativeGroundi
             allowed.Add(Math.Abs(Math.Round(reason.Weight, 2)));
         }
 
+        foreach (var shap in score.Shap.Values)
+        {
+            allowed.Add(Math.Round(shap, 2));
+            allowed.Add(Math.Abs(Math.Round(shap, 2)));
+        }
+
         return allowed;
     }
 

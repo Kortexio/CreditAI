@@ -1,4 +1,5 @@
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
 using CreditAI.Domain.Entities;
 using Microsoft.Extensions.Options;
 
@@ -72,15 +73,16 @@ public sealed class GuardedNarrativeWriter : INarrativeWriter
 
     private NarrativeWriteResult BuildDeterministicResult(ScoreResult score, CreditProposal proposal)
     {
+        var segmentLabel = NarrativeCompliancePolicy.DescribeSegmentFromModelVersion(score.ModelVersion);
         var reasonText = string.Join("; ", score.ReasonCodes.Select(x => x.Description));
         var dossier = $"""
-            Dossier tecnico de credito (deterministico)
+            Dossier tecnico de credito (deterministico) — segmento {segmentLabel}
             - Score: {score.ScorePoints}
-            - PD 12m: {score.Pd12m:0.00}
+            - Probabilidade de incumprimento: {score.Pd12m:0.00}
             - Classe de risco: {score.RiskClass}
             - Limite sugerido: {proposal.SuggestedLimit:0} EUR
             - Prazo sugerido: {proposal.TermMonths} meses
-            - Spread bps: {proposal.RateSpreadBps}
+            - Spread (pontos base): {proposal.RateSpreadBps}
             - Recomendacao: {proposal.DecisionRecommendation}
             - Principais fatores: {reasonText}
             """;

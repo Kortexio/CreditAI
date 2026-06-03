@@ -67,13 +67,18 @@ internal static class SegmentScoringProfiles
             .Take(3)
             .Select((k, idx) => new ReasonCode(
                 $"{codePrefix}-{idx + 1:00}",
-                $"{reasonPrefix}: impacto em {k.Key.Replace('_', ' ')}",
+                $"{reasonPrefix}: impacto em {HumanizeFeatureLabel(k.Key)}",
                 k.Value))
             .ToList();
 
         var outputVersion = challenger
             ? version
             : (request.ApprovedModelVersion ?? version);
+
+        static string HumanizeFeatureLabel(string key) =>
+            key.Replace("_12m", "_doze_meses", StringComparison.OrdinalIgnoreCase)
+                .Replace("_", " ")
+                .Replace("12", "doze", StringComparison.Ordinal);
 
         return new ScoreResult(
             points,

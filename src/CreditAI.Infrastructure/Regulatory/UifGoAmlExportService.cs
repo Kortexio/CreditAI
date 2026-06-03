@@ -1,6 +1,8 @@
 using System.Text;
+using System.Text.Json;
 using System.Xml.Linq;
 using CreditAI.Application.Abstractions;
+using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +38,21 @@ public sealed class UifGoAmlExportService : IUifGoAmlExportService
                 new XElement("disclaimer", "STUB goAML — substituir por integracao portal UIF em producao.")));
 
         var bytes = Encoding.UTF8.GetBytes(doc.ToString());
+
+        await AuditLogChainHelper.AppendAsync(
+            _db,
+            "GOAML_EXPORTED",
+            "AmlCase",
+            amlCase.RequestId,
+            JsonSerializer.Serialize(new
+            {
+                amlCaseId,
+                amlCase.UifReportRef,
+                FileName = $"goaml-{amlCaseId:N}.xml"
+            }),
+            ct);
+        await _db.SaveChangesAsync(ct);
+
         return new UifGoAmlExportResult(
             amlCaseId,
             $"goaml-{amlCaseId:N}.xml",

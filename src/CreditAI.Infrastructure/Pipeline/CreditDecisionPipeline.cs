@@ -134,6 +134,23 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 "Match positivo de sancoes; pipeline bloqueado e caso AML aberto.");
         }
 
+        if (AmlSolvencyCompliancePolicy.RequiresEnhancedDueDiligence(amlResult.PepFlag, amlResult.RiskRating))
+        {
+            await EscalateToHumanReviewAsync(
+                requestId,
+                riskClass: amlResult.RiskRating,
+                recommendation: "PEP ou risco AML elevado - diligencia reforcada (EDD) obrigatoria",
+                auditEventType: "AML_PEP_ENHANCED_DUE_DILIGENCE",
+                auditPayload: new
+                {
+                    requestId,
+                    amlResult.CaseId,
+                    amlResult.PepFlag,
+                    amlResult.RiskRating
+                },
+                ct);
+        }
+
         var collectionContext = new CollectionContext(
             requestId,
             request.Segment.ToString(),
@@ -371,13 +388,33 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
 
         var narrativeResult = await _narrativeWriter.WriteDossierAsync(score, proposal, ct);
         var aiRecommendation = proposal.DecisionRecommendation;
+        var persistableNarrative = NarrativeCompliancePolicy.PersistableNarrativeText(
+            narrativeResult.Narrative,
+            narrativeResult.IsGrounded);
 
         await PipelineStepAuditor.LogStepAsync(_dbContext, "NARRATIVE", requestId, new
         {
             narrativeResult.IsGrounded,
             narrativeResult.LlmModelVersion,
-            HasText = !string.IsNullOrWhiteSpace(narrativeResult.Narrative)
+            HasText = !string.IsNullOrWhiteSpace(persistableNarrative)
         }, ct);
+
+        if (!narrativeResult.IsGrounded)
+        {
+            await AuditLogChainHelper.AppendAsync(
+                _dbContext,
+                "NARRATIVE_GROUNDING_FAILED",
+                "CreditRequest",
+                requestId,
+                JsonSerializer.Serialize(new
+                {
+                    requestId,
+                    narrativeResult.LlmModelVersion,
+                    outputModelVersion
+                }),
+                ct);
+        }
+
         await _dbContext.SaveChangesAsync(ct);
 
         await PipelineStepAuditor.LogStepAsync(_dbContext, "PACKAGE", requestId, new { aiRecommendation }, ct);
@@ -389,7 +426,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 score,
                 outputModelVersion,
                 proposal,
-                narrativeResult.Narrative,
+                persistableNarrative,
                 narrativeResult.IsGrounded,
                 narrativeResult.LlmModelVersion,
                 aiRecommendation,
@@ -404,7 +441,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             score.RiskClass.ToString().ToUpperInvariant(),
             outputModelVersion,
             score.ReasonCodes.Select(r => r.Description).ToList(),
-            narrativeResult.Narrative,
+            persistableNarrative,
             narrativeResult.IsGrounded,
             amlResult.RiskRating,
             AmlSanctionsClear: !amlResult.SanctionsHit,

@@ -110,6 +110,19 @@ public sealed class ArchitectureBoundaryTests
     }
 
     [Fact]
+    public void GuardedNarrativeWriter_ShouldNotDependOnScoringEngine()
+    {
+        var result = Types.InAssembly(typeof(GuardedNarrativeWriter).Assembly)
+            .That()
+            .HaveName(nameof(GuardedNarrativeWriter))
+            .ShouldNot()
+            .HaveDependencyOn(nameof(IScoringEngine))
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, BuildFailureMessage(result));
+    }
+
+    [Fact]
     public void Scoring_ShouldNotDependOnNarrativeImplementation()
     {
         var result = Types.InAssembly(typeof(SegmentAwareScoringEngine).Assembly)
