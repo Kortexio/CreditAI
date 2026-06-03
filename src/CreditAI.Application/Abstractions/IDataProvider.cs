@@ -20,7 +20,8 @@ public sealed record DataProviderFetchCommand(
     Guid RequestId,
     string SubjectRef,
     string Segment,
-    string ApplicantType
+    string ApplicantType,
+    string? Purpose = null
 );
 
 public sealed record ProviderFetchResult(

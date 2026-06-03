@@ -1,0 +1,211 @@
+@page "/requests/{RequestId:guid}/manual-data"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
+@using CreditAI.Application.Abstractions
+@using CreditAI.Web.Services
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Dados manuais</PageTitle>
+
+@if (_loading)
+{
+    <p class="text-muted">A carregar formulário…</p>
+}
+else if (_form is null)
+{
+    <div class="alert alert-warning">Formulário indisponível.</div>
+}
+else if (!_form.FormEnabled)
+{
+    <div class="alert alert-info">
+        Nenhuma entrada manual está habilitada para este pedido. As integrações devolveram dados completos ou já foram preenchidas.
+    </div>
+    <a class="btn btn-outline-secondary" href="/requests/@RequestId">← Dossier</a>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h1 class="h5 mb-1">Entrada manual de dados</h1>
+            <p class="text-muted small mb-0">
+                Pedido <code>@RequestId</code> · @_form.Segment · estado @_form.RequestStatus
+            </p>
+            <p class="text-warning small mb-0">
+                Formulários visíveis apenas quando a API falhou, devolveu vazio ou dados incompletos.
+            </p>
+        </div>
+        <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId">← Dossier</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+    }
+
+    @foreach (var source in _form.Sources.Where(s => s.FormEnabled))
+    {
+        <div class="card mb-3">
+            <div class="card-header">
+                <h2 class="h6 mb-0">@source.DisplayName</h2>
+                <small class="text-muted">Motivo: @source.OutcomeReason — @(source.ApiFailureReason ?? "sem detalhe API")</small>
+            </div>
+            <div class="card-body">
+                @foreach (var field in source.Fields)
+                {
+                    <div class="mb-3">
+                        <label class="form-label">
+                            @field.Label @(field.Required ? "*" : "")
+                        </label>
+                        @if (field.DataType == "boolean")
+                        {
+                            <select class="form-select"
+                                    @bind="_values[source.SourceKey][field.Key]">
+                                <option value="">— selecionar —</option>
+                                <option value="false">Não</option>
+                                <option value="true">Sim</option>
+                            </select>
+                        }
+                        else
+                        {
+                            <input class="form-control" type="number" step="any"
+                                   @bind="_values[source.SourceKey][field.Key]" />
+                        }
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label class="form-label">Justificação *</label>
+                    <textarea class="form-control" rows="2"
+                              @bind="_justifications[source.SourceKey]"
+                              placeholder="Ex.: CRC indisponível — dados validados em documento interno"></textarea>
+                </div>
+
+                <AuthorizeView Policy="CreditWrite">
+                    <button class="btn btn-primary"
+                            disabled="@_submitting"
+                            @onclick="() => SubmitSourceAsync(source.SourceKey)">
+                        Guardar @source.DisplayName
+                    </button>
+                </AuthorizeView>
+            </div>
+        </div>
+    }
+
+    <div class="card">
+        <div class="card-body d-flex gap-2 flex-wrap">
+            <AuthorizeView Policy="CreditWrite">
+                <button class="btn btn-success" disabled="@_submitting" @onclick="ResumePipelineAsync">
+                    Retomar pipeline de decisão
+                </button>
+            </AuthorizeView>
+            <a class="btn btn-outline-secondary" href="/requests">Lista de pedidos</a>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private ManualDataEntryFormDto? _form;
+    private bool _loading = true;
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+    private readonly Dictionary<string, Dictionary<string, string>> _values = new();
+    private readonly Dictionary<string, string> _justifications = new();
+    private const string DefaultAnalyst = "analyst@creditai.local";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _message = null;
+        try
+        {
+            _form = await ApiClient.GetManualDataFormAsync(RequestId, CancellationToken.None);
+            _values.Clear();
+            _justifications.Clear();
+            foreach (var source in _form.Sources.Where(s => s.FormEnabled))
+            {
+                _values[source.SourceKey] = source.Fields.ToDictionary(f => f.Key, _ => string.Empty);
+                _justifications[source.SourceKey] = string.Empty;
+            }
+        }
+        catch (Exception ex)
+        {
+            _message = ex.Message;
+            _messageIsError = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SubmitSourceAsync(string sourceKey)
+    {
+        _submitting = true;
+        _message = null;
+        try
+        {
+            if (!_justifications.TryGetValue(sourceKey, out var justification)
+                || string.IsNullOrWhiteSpace(justification))
+            {
+                _message = "Informe a justificação.";
+                _messageIsError = true;
+                return;
+            }
+
+            var result = await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                sourceKey,
+                DefaultAnalyst,
+                justification,
+                _values[sourceKey],
+                CancellationToken.None);
+
+            _message = result.AllGapsResolved
+                ? $"Dados de {sourceKey} guardados. Todas as lacunas resolvidas — pode retomar o pipeline."
+                : $"Dados de {sourceKey} guardados. Ainda há fontes pendentes.";
+            _messageIsError = false;
+            _form = await ApiClient.GetManualDataFormAsync(RequestId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _message = ex.Message;
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private async Task ResumePipelineAsync()
+    {
+        _submitting = true;
+        _message = null;
+        try
+        {
+            var result = await ApiClient.ResumePipelineAfterManualDataAsync(RequestId, CancellationToken.None);
+            if (result.ManualDataStillRequired)
+            {
+                _message = "Ainda existem dados manuais pendentes.";
+                _messageIsError = true;
+                _form = await ApiClient.GetManualDataFormAsync(RequestId, CancellationToken.None);
+                return;
+            }
+
+            Navigation.NavigateTo($"/requests/{RequestId}");
+        }
+        catch (Exception ex)
+        {
+            _message = ex.Message;
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+}

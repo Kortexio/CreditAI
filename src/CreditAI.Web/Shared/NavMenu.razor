@@ -28,6 +28,14 @@
             </AuthorizeView>
         </div>
         <div class="nav-item px-3">
+            <AuthorizeView Policy="CreditRead">
+                <NavLink class="nav-link" href="/manual-data" Match="NavLinkMatch.Prefix">
+                    <span class="oi oi-pencil" aria-hidden="true"></span>
+                    <span class="nav-label">Dados manuais</span>
+                </NavLink>
+            </AuthorizeView>
+        </div>
+        <div class="nav-item px-3">
             <AuthorizeView Policy="HumanReviewRead">
                 <NavLink class="nav-link" href="/human-review">
                     <span class="oi oi-check" aria-hidden="true"></span>

@@ -31,6 +31,17 @@ public sealed class StubOpenBankingProvider : IDataProvider
                 DateTimeOffset.UtcNow));
         }
 
+        if (command.Purpose?.Contains("PROVIDER-FAIL-Yapily", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return Task.FromResult(new ProviderFetchResult(
+                command.RequestId,
+                ProviderName,
+                Success: false,
+                Metrics: new Dictionary<string, double>(),
+                FailureReason: "Open banking indisponivel (simulacao).",
+                DateTimeOffset.UtcNow));
+        }
+
         var seed = Math.Abs(command.RequestId.GetHashCode()) % 10;
         var monthlyNet = 2200 + seed * 180;
         var avgBalance = monthlyNet * 1.4;

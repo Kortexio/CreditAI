@@ -37,6 +37,8 @@ public sealed class CreditAiDbContext : DbContext
     public DbSet<ModelBacktestReportEntity> ModelBacktestReports => Set<ModelBacktestReportEntity>();
     public DbSet<EarlyWarningSignalEntity> EarlyWarningSignals => Set<EarlyWarningSignalEntity>();
     public DbSet<WatchlistEntryEntity> WatchlistEntries => Set<WatchlistEntryEntity>();
+    public DbSet<ProviderIntegrationOutcomeEntity> ProviderIntegrationOutcomes => Set<ProviderIntegrationOutcomeEntity>();
+    public DbSet<ManualProviderDataEntity> ManualProviderData => Set<ManualProviderDataEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -266,6 +268,28 @@ public sealed class CreditAiDbContext : DbContext
             entity.Property(x => x.Reason).HasMaxLength(500).IsRequired();
             entity.HasIndex(x => x.RequestId);
             entity.HasIndex(x => new { x.Status, x.CreatedAt });
+        });
+
+        modelBuilder.Entity<ProviderIntegrationOutcomeEntity>(entity =>
+        {
+            entity.ToTable("provider_integration_outcomes");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.SourceKey).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.OutcomeReason).HasMaxLength(20);
+            entity.Property(x => x.FailureReason).HasMaxLength(500);
+            entity.Property(x => x.MetricsJson).HasColumnType("jsonb").IsRequired();
+            entity.HasIndex(x => new { x.RequestId, x.SourceKey }).IsUnique();
+        });
+
+        modelBuilder.Entity<ManualProviderDataEntity>(entity =>
+        {
+            entity.ToTable("manual_provider_data");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.SourceKey).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.ValuesJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(x => x.EnteredBy).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Justification).HasMaxLength(500).IsRequired();
+            entity.HasIndex(x => new { x.RequestId, x.SourceKey }).IsUnique();
         });
     }
 }
@@ -511,4 +535,27 @@ public sealed class WatchlistEntryEntity
     public string Reason { get; set; } = string.Empty;
     public bool EscalatedToHumanReview { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+}
+
+public sealed class ProviderIntegrationOutcomeEntity
+{
+    public Guid Id { get; set; }
+    public Guid RequestId { get; set; }
+    public string SourceKey { get; set; } = string.Empty;
+    public bool ApiSuccess { get; set; }
+    public string? OutcomeReason { get; set; }
+    public string? FailureReason { get; set; }
+    public string MetricsJson { get; set; } = "{}";
+    public DateTimeOffset RecordedAt { get; set; }
+}
+
+public sealed class ManualProviderDataEntity
+{
+    public Guid Id { get; set; }
+    public Guid RequestId { get; set; }
+    public string SourceKey { get; set; } = string.Empty;
+    public string ValuesJson { get; set; } = "{}";
+    public string EnteredBy { get; set; } = string.Empty;
+    public string Justification { get; set; } = string.Empty;
+    public DateTimeOffset EnteredAt { get; set; }
 }

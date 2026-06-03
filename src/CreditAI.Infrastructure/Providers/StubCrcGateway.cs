@@ -1,5 +1,6 @@
-using System.Diagnostics;
 using CreditAI.Application.Abstractions;
+using CreditAI.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace CreditAI.Infrastructure.Providers;
 
@@ -8,19 +9,39 @@ namespace CreditAI.Infrastructure.Providers;
 /// </summary>
 public sealed class StubCrcGateway : ICrcGateway
 {
-    public Task<CrcConsultationResult> ConsultAsync(Guid requestId, CancellationToken ct)
+    private readonly CreditAiDbContext _dbContext;
+
+    public StubCrcGateway(CreditAiDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<CrcConsultationResult> ConsultAsync(Guid requestId, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+
+        var purpose = await _dbContext.CreditRequests.AsNoTracking()
+            .Where(x => x.Id == requestId)
+            .Select(x => x.Purpose)
+            .FirstOrDefaultAsync(ct);
+
+        if (!string.IsNullOrEmpty(purpose)
+            && purpose.Contains("CRC-UNAVAILABLE", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new CrcConsultationUnavailableException(
+                requestId,
+                "CRC stub indisponivel (simulacao de falha BPnet).");
+        }
 
         var contracts = Math.Abs(requestId.GetHashCode()) % 4;
         var hasIncidents = contracts >= 3;
 
-        return Task.FromResult(new CrcConsultationResult(
+        return new CrcConsultationResult(
             requestId,
             HasActiveIncidents: hasIncidents,
             ActiveContracts: contracts,
             ConsultedAt: DateTimeOffset.UtcNow,
-            SourceSystem: "CRC-STUB"));
+            SourceSystem: "CRC-STUB");
     }
 
     public Task<CrcMonthlyReportResult> SubmitMonthlyReportAsync(CrcMonthlyReportCommand command, CancellationToken ct)
@@ -40,13 +61,11 @@ public sealed class StubCrcGateway : ICrcGateway
     public Task<ProviderHealthDto> CheckHealthAsync(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var sw = Stopwatch.StartNew();
-        sw.Stop();
         return Task.FromResult(new ProviderHealthDto(
             "CRC-STUB",
             IsRegulatorySource: true,
             Healthy: true,
-            (int)sw.ElapsedMilliseconds,
+            0,
             "BPnet stub disponivel"));
     }
 }

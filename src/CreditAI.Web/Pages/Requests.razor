@@ -231,6 +231,10 @@
                                     <td>@request.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
                                     <td>
                                         <a class="btn btn-sm btn-outline-primary" href="/requests/@request.Id">Dossier</a>
+                                        @if (request.Status == CreditAI.Domain.Entities.CreditRequestStatus.AwaitingManualData)
+                                        {
+                                            <a class="btn btn-sm btn-warning ms-1" href="/requests/@request.Id/manual-data">Dados manuais</a>
+                                        }
                                     </td>
                                 </tr>
                             }
@@ -301,7 +305,14 @@
                 consents,
                 CancellationToken.None);
 
-            _lastSnapshot = await ApiClient.GetCreditDecisionAsync(created.Id, CancellationToken.None);
+            _lastSnapshot = (await ApiClient.BuildCreditDecisionAsync(created.Id, CancellationToken.None)).Snapshot;
+
+            if (_lastSnapshot is null)
+            {
+                _formSuccess = "Integração indisponível ou dados incompletos — preencha os dados manuais para continuar.";
+                await ReloadLatestAsync();
+                return;
+            }
 
             var needsHumanReview = _form.EnqueueToHumanReview
                 || string.Equals(_lastSnapshot.ProcessPhase, "AWAITING_HUMAN_REVIEW", StringComparison.Ordinal);

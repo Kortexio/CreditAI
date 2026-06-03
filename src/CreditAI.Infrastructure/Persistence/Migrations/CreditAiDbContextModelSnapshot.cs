@@ -532,6 +532,45 @@ namespace CreditAI.Infrastructure.Persistence.Migrations
                     b.ToTable("human_review_decisions", (string)null);
                 });
 
+            modelBuilder.Entity("CreditAI.Infrastructure.Persistence.ManualProviderDataEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("EnteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EnteredBy")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Justification")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("ValuesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "SourceKey")
+                        .IsUnique();
+
+                    b.ToTable("manual_provider_data", (string)null);
+                });
+
             modelBuilder.Entity("CreditAI.Infrastructure.Persistence.ModelBacktestReportEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -783,6 +822,46 @@ namespace CreditAI.Infrastructure.Persistence.Migrations
                     b.HasIndex("Segment", "CreatedAt");
 
                     b.ToTable("model_score_observations", (string)null);
+                });
+
+            modelBuilder.Entity("CreditAI.Infrastructure.Persistence.ProviderIntegrationOutcomeEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("ApiSuccess")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("MetricsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("OutcomeReason")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId", "SourceKey")
+                        .IsUnique();
+
+                    b.ToTable("provider_integration_outcomes", (string)null);
                 });
 
             modelBuilder.Entity("CreditAI.Infrastructure.Persistence.SolvencyAssessmentEntity", b =>

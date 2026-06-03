@@ -16,7 +16,7 @@ public sealed class CrcMonthlyReportTests
             .Options;
 
         await using var db = new CreditAiDbContext(options);
-        var service = new CrcMonthlyReportService(new StubCrcGateway(), db);
+        var service = new CrcMonthlyReportService(new StubCrcGateway(db), db);
 
         var requestId = Guid.NewGuid();
         var result = await service.SubmitAsync(

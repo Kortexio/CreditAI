@@ -27,6 +27,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
     private readonly IModelDriftMonitor _modelDriftMonitor;
     private readonly ModelRiskOptions _modelRiskOptions;
     private readonly F1ComplianceOptions _f1Options;
+    private readonly IManualDataEntryService _manualDataEntry;
 
     public CreditDecisionPipeline(
         IScoringEngine scoringEngine,
@@ -43,7 +44,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         IChallengerScoringEngine challengerScoringEngine,
         IModelDriftMonitor modelDriftMonitor,
         IOptions<ModelRiskOptions> modelRiskOptions,
-        IOptions<F1ComplianceOptions> f1Options)
+        IOptions<F1ComplianceOptions> f1Options,
+        IManualDataEntryService manualDataEntry)
     {
         _scoringEngine = scoringEngine;
         _narrativeWriter = narrativeWriter;
@@ -60,6 +62,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         _modelDriftMonitor = modelDriftMonitor;
         _modelRiskOptions = modelRiskOptions.Value;
         _f1Options = f1Options.Value;
+        _manualDataEntry = manualDataEntry;
     }
 
     public async Task<CreditDecisionSnapshot> BuildDecisionSnapshotAsync(Guid requestId, CancellationToken ct)
@@ -67,6 +70,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         var request = await _creditRequestIntakeService.GetByIdAsync(requestId, ct);
         if (request is null)
             throw new InvalidOperationException("Pedido de credito nao encontrado.");
+
+        await _manualDataEntry.MarkIntakeInProgressAsync(requestId, ct);
 
         await PipelineStepAuditor.LogStepAsync(_dbContext, "INTAKE", requestId, new
         {
@@ -80,31 +85,57 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         try
         {
             crcResult = await _crcGateway.ConsultAsync(requestId, ct);
+            await _manualDataEntry.RecordProviderFetchOutcomeAsync(
+                requestId,
+                ManualDataSources.Crc,
+                apiSuccess: true,
+                failureReason: null,
+                new Dictionary<string, double>
+                {
+                    ["has_active_incidents"] = crcResult.HasActiveIncidents ? 1 : 0,
+                    ["active_contracts"] = crcResult.ActiveContracts
+                },
+                ct);
             await AppendCrcConsultAuditLogAsync(crcResult, ct);
             await _dbContext.SaveChangesAsync(ct);
         }
         catch (CrcConsultationUnavailableException ex)
         {
-            await EscalateToHumanReviewAsync(
-                requestId,
-                riskClass: "UNKNOWN",
-                recommendation: "CRC indisponivel - revisao humana obrigatoria",
-                auditEventType: "CRC_CONSULTATION_FAILED",
-                auditPayload: new { requestId, reason = ex.Message },
-                ct);
-            throw new InvalidOperationException(
-                "Fonte regulatoria CRC indisponivel; pedido escalado para revisao humana.",
-                ex);
+            await _manualDataEntry.RecordCrcFailureAsync(requestId, ex.Message, ct);
+            var manualCrc = await _manualDataEntry.TryGetManualCrcAsync(requestId, ct);
+            if (manualCrc is null)
+            {
+                await EnsureManualDataOrThrowAsync(request, ct);
+                throw new InvalidOperationException(
+                    "Fonte regulatoria CRC indisponivel; dados manuais obrigatorios.",
+                    ex);
+            }
+
+            crcResult = manualCrc;
+            await AppendCrcConsultAuditLogAsync(crcResult, ct);
+            await _dbContext.SaveChangesAsync(ct);
         }
 
-        var amlResult = await _amlScreeningService.ScreenAsync(
-            new AmlScreeningCommand(
-                requestId,
-                request.ApplicantType.ToString(),
-                request.Segment.ToString(),
-                request.AmountRequested,
-                request.Purpose),
-            ct);
+        AmlScreeningResult amlResult;
+        try
+        {
+            amlResult = await _amlScreeningService.ScreenAsync(
+                new AmlScreeningCommand(
+                    requestId,
+                    request.ApplicantType.ToString(),
+                    request.Segment.ToString(),
+                    request.AmountRequested,
+                    request.Purpose),
+                ct);
+        }
+        catch (WorldCheckScreeningUnavailableException ex)
+        {
+            await _manualDataEntry.RecordWorldCheckFailureAsync(requestId, ex.ProviderReference, ct);
+            await EnsureManualDataOrThrowAsync(request, ct);
+            throw new InvalidOperationException(
+                "World-Check indisponivel; dados manuais de triagem AML obrigatorios.",
+                ex);
+        }
 
         await PipelineStepAuditor.LogStepAsync(_dbContext, "AML", requestId, new
         {
@@ -176,7 +207,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             requestId,
             requestId.ToString("N"),
             request.Segment.ToString(),
-            request.ApplicantType.ToString());
+            request.ApplicantType.ToString(),
+            request.Purpose);
 
         foreach (var provider in _dataProviders)
         {
@@ -184,12 +216,56 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 continue;
 
             var fetch = await provider.FetchAsync(providerFetchCommand, ct);
-            if (fetch.Success && string.Equals(provider.ProviderName, "Yapily-STUB", StringComparison.OrdinalIgnoreCase))
+            var sourceKey = ManualDataEntryPolicy.NormalizeSourceKey(fetch.ProviderName);
+            await _manualDataEntry.RecordProviderFetchOutcomeAsync(
+                requestId,
+                sourceKey,
+                fetch.Success,
+                fetch.FailureReason,
+                fetch.Metrics,
+                ct);
+
+            var gapReason = ManualDataEntryPolicy.ClassifyProviderFetch(fetch.Success, fetch.Metrics, sourceKey);
+            IReadOnlyDictionary<string, double> effectiveMetrics;
+            var usedManual = false;
+            if (gapReason is null)
+            {
+                effectiveMetrics = fetch.Metrics;
+            }
+            else
+            {
+                var manualMetrics = await _manualDataEntry.TryGetManualMetricsAsync(requestId, sourceKey, ct);
+                if (manualMetrics is null)
+                {
+                    await AppendAuditLogAsync(
+                        "PROVIDER_FETCHED",
+                        "CreditRequest",
+                        requestId,
+                        JsonSerializer.Serialize(new
+                        {
+                            requestId,
+                            fetch.ProviderName,
+                            sourceKey,
+                            fetch.Success,
+                            fetch.FailureReason,
+                            gapReason,
+                            requiresManualEntry = true,
+                            fetch.FetchedAt
+                        }),
+                        ct);
+                    continue;
+                }
+
+                effectiveMetrics = manualMetrics;
+                usedManual = true;
+            }
+
+            if (sourceKey == ManualDataSources.Yapily)
             {
                 openBankingUsed = true;
-                if (fetch.Metrics.TryGetValue("monthly_net_income", out var monthly))
+                if (effectiveMetrics.TryGetValue("monthly_net_income", out var monthly))
                     openBankingMonthlyIncome = (decimal)monthly;
-                if (fetch.Metrics.TryGetValue("income_stability_index", out var stability))
+                if (effectiveMetrics.TryGetValue("income_stability_index", out var stability))
                     openBankingStabilityIndex = stability;
             }
 
@@ -201,12 +277,16 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 {
                     requestId,
                     fetch.ProviderName,
+                    sourceKey,
                     fetch.Success,
                     fetch.FailureReason,
+                    usedManual,
                     fetch.FetchedAt
                 }),
                 ct);
         }
+
+        await EnsureManualDataOrThrowAsync(request, ct);
 
         await _dbContext.SaveChangesAsync(ct);
 
@@ -532,6 +612,18 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             },
             ct,
             score.ScorePoints);
+    }
+
+    private async Task EnsureManualDataOrThrowAsync(CreditRequestDto request, CancellationToken ct)
+    {
+        if (!await _manualDataEntry.HasUnresolvedGapsAsync(request.Id, request.Segment, ct))
+            return;
+
+        await _manualDataEntry.MarkAwaitingManualDataAsync(request.Id, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        var pending = await _manualDataEntry.GetPendingSourceKeysAsync(request.Id, request.Segment, ct);
+        throw new ManualDataRequiredException(request.Id, pending);
     }
 
     private async Task EscalateToHumanReviewAsync(

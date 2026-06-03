@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using CreditAI.Application.Abstractions;
 using CreditAI.Domain.Entities;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace CreditAI.Web.Services;
@@ -397,6 +398,62 @@ public sealed class CreditAiApiClient
 
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<SolvencyAssessmentDto>(cancellationToken: ct);
+    }
+
+    public async Task<IReadOnlyList<ManualDataPendingItemDto>> GetManualDataPendingAsync(int take, CancellationToken ct)
+    {
+        var data = await _http.GetFromJsonAsync<List<ManualDataPendingItemDto>>($"/api/manual-data/pending?take={take}", ct);
+        return data ?? [];
+    }
+
+    public async Task<ManualDataEntryFormDto> GetManualDataFormAsync(Guid requestId, CancellationToken ct)
+    {
+        var dto = await _http.GetFromJsonAsync<ManualDataEntryFormDto>($"/api/manual-data/{requestId}/form", ct);
+        return dto ?? throw new InvalidOperationException("Formulario manual indisponivel.");
+    }
+
+    public async Task<ManualDataSubmitResult> SubmitManualDataAsync(
+        Guid requestId,
+        string sourceKey,
+        string enteredBy,
+        string justification,
+        IReadOnlyDictionary<string, string> values,
+        CancellationToken ct)
+    {
+        var response = await _http.PostAsJsonAsync($"/api/manual-data/{requestId}/submit", new
+        {
+            SourceKey = sourceKey,
+            EnteredBy = enteredBy,
+            Justification = justification,
+            Values = values
+        }, ct);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<ManualDataSubmitResult>(cancellationToken: ct);
+        return result ?? throw new InvalidOperationException("Resposta invalida ao submeter dados manuais.");
+    }
+
+    public async Task<BuildCreditDecisionResult> BuildCreditDecisionAsync(Guid requestId, CancellationToken ct)
+    {
+        var response = await _http.GetAsync($"/api/credit-decisions/{requestId}", ct);
+        if ((int)response.StatusCode == StatusCodes.Status422UnprocessableEntity)
+        {
+            return new BuildCreditDecisionResult(null, true);
+        }
+
+        response.EnsureSuccessStatusCode();
+        var snapshot = await response.Content.ReadFromJsonAsync<CreditDecisionSnapshot>(cancellationToken: ct);
+        return new BuildCreditDecisionResult(snapshot, false);
+    }
+
+    public async Task<ResumePipelineResult> ResumePipelineAfterManualDataAsync(Guid requestId, CancellationToken ct)
+    {
+        var response = await _http.PostAsync($"/api/manual-data/{requestId}/resume-pipeline", null, ct);
+        if ((int)response.StatusCode == StatusCodes.Status422UnprocessableEntity)
+            return new ResumePipelineResult(null, true);
+
+        response.EnsureSuccessStatusCode();
+        var snapshot = await response.Content.ReadFromJsonAsync<CreditDecisionSnapshot>(cancellationToken: ct);
+        return new ResumePipelineResult(snapshot, false);
     }
 
     private static Dictionary<string, string?> BuildAuditQuery(

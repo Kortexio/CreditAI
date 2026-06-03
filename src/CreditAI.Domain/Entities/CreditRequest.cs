@@ -17,6 +17,7 @@ public enum CreditRequestStatus
 {
     Intake,
     KycInProgress,
+    AwaitingManualData,
     Scored,
     HumanReview,
     Decided

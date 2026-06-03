@@ -1,9 +1,8 @@
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
 using CreditAI.Domain.Entities;
 using CreditAI.Infrastructure.Intake;
 using CreditAI.Infrastructure.Persistence;
-using CreditAI.Infrastructure.Pipeline;
-using CreditAI.Infrastructure.Scoring;
 using Microsoft.EntityFrameworkCore;
 
 namespace CreditAI.IntegrationTests;
@@ -11,7 +10,7 @@ namespace CreditAI.IntegrationTests;
 public sealed class CrcFailureEscalationTests
 {
     [Fact]
-    public async Task BuildDecisionSnapshot_WhenCrcUnavailable_ShouldEscalateToHumanReview_AndAuditFailure()
+    public async Task BuildDecisionSnapshot_WhenCrcUnavailable_ShouldRequireManualData_AndAudit()
     {
         var options = new DbContextOptionsBuilder<CreditAiDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
@@ -30,20 +29,16 @@ public sealed class CrcFailureEscalationTests
 
         var pipeline = PipelineTestFactory.Create(db, intake, new FailingCrcGateway());
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ManualDataRequiredException>(() =>
             pipeline.BuildDecisionSnapshotAsync(created.Id, CancellationToken.None));
 
-        Assert.Contains("CRC", ex.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("revis", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(ManualDataSources.Crc, ex.PendingSources);
 
         var request = await db.CreditRequests.AsNoTracking().SingleAsync(x => x.Id == created.Id);
-        Assert.Equal(CreditRequestStatus.HumanReview.ToString().ToUpperInvariant(), request.Status);
-
-        var reviewCase = await db.HumanReviewCases.AsNoTracking().SingleAsync(x => x.RequestId == created.Id);
-        Assert.Equal("UNKNOWN", reviewCase.RiskClass);
+        Assert.Equal(CreditRequestStatus.AwaitingManualData.ToString().ToUpperInvariant(), request.Status);
 
         var failureAudit = await db.AuditLogs.AsNoTracking()
-            .Where(x => x.EventType == "CRC_CONSULTATION_FAILED" && x.EntityId == created.Id)
+            .Where(x => x.EventType == "MANUAL_DATA_REQUIRED" && x.EntityId == created.Id)
             .ToListAsync();
 
         Assert.Single(failureAudit);

@@ -8,7 +8,7 @@ public sealed class OllamaOptions
 
     public string BaseUrl { get; set; } = "http://localhost:11434";
 
-    public string Model { get; set; } = "qwen3:8b";
+    public string Model { get; set; } = "qwen3.5:9b";
 
     public double Temperature { get; set; } = 0.1;
 

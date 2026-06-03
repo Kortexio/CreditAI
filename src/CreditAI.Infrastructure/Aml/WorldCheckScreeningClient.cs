@@ -76,6 +76,14 @@ public sealed class StubWorldCheckScreeningClient : IWorldCheckScreeningClient
 {
     public Task<WorldCheckScreeningResponse> ScreenAsync(WorldCheckScreeningRequest request, CancellationToken ct)
     {
+        if (request.Purpose.Contains("WORLD-CHECK-UNAVAILABLE", StringComparison.OrdinalIgnoreCase))
+        {
+            return Task.FromResult(new WorldCheckScreeningResponse(
+                false,
+                false,
+                "WC-ERR-503"));
+        }
+
         var sanctions = request.Purpose.Contains(AmlScreeningMarkers.SanctionsTest, StringComparison.OrdinalIgnoreCase);
         var pep = request.Purpose.Contains(AmlScreeningMarkers.PepTest, StringComparison.OrdinalIgnoreCase);
         return Task.FromResult(new WorldCheckScreeningResponse(sanctions, pep, $"WC-STUB-{request.RequestId:N}"[..24]));

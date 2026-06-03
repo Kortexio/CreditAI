@@ -22,6 +22,13 @@ else
                 @_dossier.Request.Segment · @_dossier.Request.AmountRequested.ToString("C0")
                 · estado @_dossier.Request.Status
             </p>
+            @if (_dossier.Request.Status == CreditAI.Domain.Entities.CreditRequestStatus.AwaitingManualData)
+            {
+                <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small">
+                    Integrações incompletas —
+                    <a href="/requests/@RequestId/manual-data">preencher dados manuais</a>
+                </div>
+            }
         </div>
         <a class="btn btn-sm btn-outline-secondary" href="/requests">← Pedidos</a>
     </div>

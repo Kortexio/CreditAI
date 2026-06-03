@@ -24,6 +24,16 @@ public sealed class CreditDecisionController : ControllerBase
             var snapshot = await _pipeline.BuildDecisionSnapshotAsync(requestId, ct);
             return Ok(snapshot);
         }
+        catch (ManualDataRequiredException ex)
+        {
+            return UnprocessableEntity(new ProblemDetails
+            {
+                Title = "Dados manuais obrigatórios",
+                Detail = ex.Message,
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Extensions = { ["pendingSources"] = ex.PendingSources, ["requestId"] = ex.RequestId }
+            });
+        }
         catch (InvalidOperationException ex) when (IsNotFound(ex))
         {
             return StatusCode(StatusCodes.Status404NotFound, new ProblemDetails

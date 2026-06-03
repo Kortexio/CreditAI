@@ -11,11 +11,16 @@ public sealed class AmlScreeningService : IAmlScreeningService
 {
     private readonly CreditAiDbContext _dbContext;
     private readonly IWorldCheckScreeningClient _worldCheck;
+    private readonly IManualDataEntryService _manualData;
 
-    public AmlScreeningService(CreditAiDbContext dbContext, IWorldCheckScreeningClient worldCheck)
+    public AmlScreeningService(
+        CreditAiDbContext dbContext,
+        IWorldCheckScreeningClient worldCheck,
+        IManualDataEntryService manualData)
     {
         _dbContext = dbContext;
         _worldCheck = worldCheck;
+        _manualData = manualData;
     }
 
     public async Task<AmlScreeningResult> ScreenAsync(AmlScreeningCommand command, CancellationToken ct)
@@ -27,6 +32,10 @@ public sealed class AmlScreeningService : IAmlScreeningService
         if (existing is not null)
             return MapToResult(existing);
 
+        var manual = await _manualData.TryGetManualAmlAsync(command.RequestId, ct);
+        if (manual is not null)
+            return await CreateCaseAsync(command, manual.SanctionsHit, manual.PepFlag, manual.ProviderReference, ct);
+
         var wc = await _worldCheck.ScreenAsync(
             new WorldCheckScreeningRequest(
                 command.RequestId,
@@ -35,8 +44,19 @@ public sealed class AmlScreeningService : IAmlScreeningService
                 command.Purpose),
             ct);
 
-        var sanctionsHit = wc.SanctionsHit;
-        var pepFlag = wc.PepFlag;
+        if (ManualDataEntryPolicy.WorldCheckApiFailed(wc.ProviderReference))
+            throw new WorldCheckScreeningUnavailableException(command.RequestId, wc.ProviderReference);
+
+        return await CreateCaseAsync(command, wc.SanctionsHit, wc.PepFlag, wc.ProviderReference, ct);
+    }
+
+    private async Task<AmlScreeningResult> CreateCaseAsync(
+        AmlScreeningCommand command,
+        bool sanctionsHit,
+        bool pepFlag,
+        string providerReference,
+        CancellationToken ct)
+    {
         var riskRating = AmlSolvencyCompliancePolicy.ResolveRiskRating(
             sanctionsHit,
             pepFlag,
@@ -50,10 +70,12 @@ public sealed class AmlScreeningService : IAmlScreeningService
 
         var screeningRefs = new Dictionary<string, string>
         {
-            ["provider"] = wc.ProviderReference.StartsWith("WC-STUB", StringComparison.Ordinal)
-                ? "WORLD-CHECK-STUB"
-                : "WORLD-CHECK",
-            ["reference"] = wc.ProviderReference,
+            ["provider"] = providerReference.StartsWith("WC-MANUAL", StringComparison.Ordinal)
+                ? "WORLD-CHECK-MANUAL"
+                : providerReference.StartsWith("WC-STUB", StringComparison.Ordinal)
+                    ? "WORLD-CHECK-STUB"
+                    : "WORLD-CHECK",
+            ["reference"] = providerReference,
             ["screenedAt"] = DateTimeOffset.UtcNow.ToString("O"),
             ["riskFactors"] = string.Join("; ", riskFactors)
         };

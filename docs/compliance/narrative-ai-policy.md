@@ -23,4 +23,4 @@
 
 ## Ollama (produção)
 
-Configurar `Ollama:Enabled=true`, `BaseUrl` interno, modelo local (ex. `qwen3:14b`). Ver `appsettings.Production.json`.
+Configurar `Ollama:Enabled=true`, `BaseUrl` interno, modelo local `qwen3.5:9b`. Ver `appsettings.Production.json`.

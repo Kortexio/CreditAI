@@ -5,6 +5,7 @@ using CreditAI.Infrastructure.Aml;
 using CreditAI.Infrastructure.DecisionPackage;
 using CreditAI.Infrastructure.Intake;
 using CreditAI.Infrastructure.HumanReview;
+using CreditAI.Infrastructure.ManualData;
 using CreditAI.Infrastructure.ModelRisk;
 using CreditAI.Infrastructure.Persistence;
 using CreditAI.Infrastructure.Pipeline;
@@ -36,8 +37,10 @@ internal static class PipelineTestFactory
         ICrcGateway? crcGateway = null,
         IModelRegistryService? modelRegistry = null,
         IOptions<ModelRiskOptions>? modelRiskOptions = null,
-        IOptions<F1ComplianceOptions>? f1Options = null) =>
-        new(
+        IOptions<F1ComplianceOptions>? f1Options = null)
+    {
+        var manualData = new ManualDataEntryService(db);
+        return new CreditDecisionPipeline(
             new SegmentAwareScoringEngine(CreateOnnxScoring()),
             NarrativeTestFactory.CreateWriter(),
             intake,
@@ -46,13 +49,15 @@ internal static class PipelineTestFactory
             CreateCollectionOrchestrator(),
             db,
             modelRegistry ?? ModelRegistryTestFactory.CreateService("consumer-v1.0.0"),
-            new AmlScreeningService(db, new CreditAI.Infrastructure.Aml.StubWorldCheckScreeningClient()),
+            new AmlScreeningService(db, new CreditAI.Infrastructure.Aml.StubWorldCheckScreeningClient(), manualData),
             new DeterministicSolvencyAssessor(db),
             new CreditDecisionPackageService(db),
             new SegmentAwareChallengerScoringEngine(),
             new ModelDriftMonitorService(db, modelRiskOptions ?? DefaultModelRiskOptions),
             modelRiskOptions ?? DefaultModelRiskOptions,
-            f1Options ?? DefaultF1Options);
+            f1Options ?? DefaultF1Options,
+            manualData);
+    }
 
     public static HumanReviewService CreateHumanReviewService(
         CreditAiDbContext db,

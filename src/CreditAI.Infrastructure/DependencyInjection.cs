@@ -78,6 +78,7 @@ public static class DependencyInjection
         services.AddScoped<ICreditDecisionPackageService, CreditDecisionPackageService>();
         services.AddScoped<ICreditDossierService, CreditDossierService>();
         services.AddScoped<IUifGoAmlExportService, UifGoAmlExportService>();
+        services.AddScoped<IManualDataEntryService, ManualData.ManualDataEntryService>();
         services.AddScoped<IAmlScreeningService, AmlScreeningService>();
         services.AddScoped<ISolvencyAssessor, DeterministicSolvencyAssessor>();
         services.AddScoped<ICreditDecisionPipeline, CreditDecisionPipeline>();

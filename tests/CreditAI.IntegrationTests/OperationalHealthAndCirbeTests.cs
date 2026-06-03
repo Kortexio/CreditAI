@@ -14,8 +14,13 @@ public sealed class OperationalHealthAndCirbeTests
     [Fact]
     public async Task OperationalHealth_ShouldReportCrcAndOpenBanking()
     {
+        var options = new DbContextOptionsBuilder<CreditAiDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options;
+
+        await using var db = new CreditAiDbContext(options);
         var health = new OperationalHealthService(
-            new StubCrcGateway(),
+            new StubCrcGateway(db),
             [new StubOpenBankingProvider()]);
 
         var report = await health.GetReportAsync(CancellationToken.None);

@@ -1,5 +1,6 @@
 using CreditAI.Application.Abstractions;
 using CreditAI.Infrastructure.Aml;
+using CreditAI.Infrastructure.ManualData;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,7 @@ public sealed class AmlScreeningServiceTests
             .Options;
 
         await using var db = new CreditAiDbContext(options);
-        var service = new AmlScreeningService(db, new CreditAI.Infrastructure.Aml.StubWorldCheckScreeningClient());
+        var service = new AmlScreeningService(db, new CreditAI.Infrastructure.Aml.StubWorldCheckScreeningClient(), new ManualDataEntryService(db));
 
         var screened = await service.ScreenAsync(
             new AmlScreeningCommand(

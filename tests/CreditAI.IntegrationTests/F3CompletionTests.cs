@@ -5,6 +5,7 @@ using CreditAI.Domain.Entities;
 using CreditAI.Infrastructure.Aml;
 using CreditAI.Infrastructure.DecisionPackage;
 using CreditAI.Infrastructure.Intake;
+using CreditAI.Infrastructure.ManualData;
 using CreditAI.Infrastructure.Persistence;
 using CreditAI.Infrastructure.Providers;
 using CreditAI.Infrastructure.Regulatory;
@@ -26,7 +27,7 @@ public sealed class F3CompletionTests
     public async Task ScreenAsync_ShouldPersistRiskFactorsInScreeningRefs()
     {
         await using var db = CreateDb();
-        var service = new AmlScreeningService(db, new StubWorldCheckScreeningClient());
+        var service = new AmlScreeningService(db, new StubWorldCheckScreeningClient(), new ManualDataEntryService(db));
         var requestId = Guid.NewGuid();
 
         await service.ScreenAsync(
@@ -42,7 +43,7 @@ public sealed class F3CompletionTests
     public async Task ExportGoAml_AfterUifReport_ShouldReturnValidXmlAndAudit()
     {
         await using var db = CreateDb();
-        var aml = new AmlScreeningService(db, new StubWorldCheckScreeningClient());
+        var aml = new AmlScreeningService(db, new StubWorldCheckScreeningClient(), new ManualDataEntryService(db));
         var export = new UifGoAmlExportService(db);
         var requestId = Guid.NewGuid();
 
@@ -116,7 +117,7 @@ public sealed class F3CompletionTests
             intake,
             new CreditDecisionPackageService(db),
             new DeterministicSolvencyAssessor(db),
-            new AmlScreeningService(db, new StubWorldCheckScreeningClient()),
+            new AmlScreeningService(db, new StubWorldCheckScreeningClient(), new ManualDataEntryService(db)),
             new ApplicantExplanationService(db)).GetDossierAsync(created.Id, CancellationToken.None);
 
         Assert.NotNull(dossier);
@@ -129,7 +130,7 @@ public sealed class F3CompletionTests
     public async Task CrcMonthlyReport_ShouldAppendAuditViaChainHelper()
     {
         await using var db = CreateDb();
-        var service = new CrcMonthlyReportService(new StubCrcGateway(), db);
+        var service = new CrcMonthlyReportService(new StubCrcGateway(db), db);
         var requestId = Guid.NewGuid();
 
         await service.SubmitAsync(

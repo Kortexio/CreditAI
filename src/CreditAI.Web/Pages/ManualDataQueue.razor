@@ -1,0 +1,75 @@
+@page "/manual-data"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
+@using CreditAI.Application.Abstractions
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+
+<PageTitle>Dados manuais pendentes</PageTitle>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h1 class="h5 mb-0">Pedidos aguardando dados manuais</h1>
+        <button class="btn btn-sm btn-outline-secondary" @onclick="LoadAsync">Atualizar</button>
+    </div>
+    <div class="card-body p-0">
+        @if (_loading)
+        {
+            <div class="p-3 text-muted">A carregar…</div>
+        }
+        else if (_items.Count == 0)
+        {
+            <div class="p-3 text-muted">Nenhum pedido pendente de entrada manual.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Pedido</th>
+                            <th>Segmento</th>
+                            <th>Montante</th>
+                            <th>Fontes pendentes</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _items)
+                        {
+                            <tr>
+                                <td class="font-monospace small">@item.RequestId.ToString("N")[..8]…</td>
+                                <td>@item.Segment</td>
+                                <td>@item.AmountRequested.ToString("C0")</td>
+                                <td class="small">@string.Join(", ", item.PendingSources)</td>
+                                <td>
+                                    <a class="btn btn-sm btn-warning" href="/requests/@item.RequestId/manual-data">Preencher</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<ManualDataPendingItemDto> _items = new();
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _items.Clear();
+        try
+        {
+            _items.AddRange(await ApiClient.GetManualDataPendingAsync(50, CancellationToken.None));
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}
