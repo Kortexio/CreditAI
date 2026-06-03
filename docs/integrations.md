@@ -62,7 +62,7 @@ Registar app API (scope `access_as_user`) e app Web (OIDC). Atribuir roles `Anal
 Produção (`appsettings.Production.json`):
 
 ```json
-"Ollama": { "Enabled": true, "BaseUrl": "http://ollama.internal:11434", "Model": "qwen3:14b" }
+"Ollama": { "Enabled": true, "BaseUrl": "http://192.168.68.67:11434", "Model": "qwen3:14b" }
 ```
 
 Variáveis legadas: `OLLAMA_ENABLED`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`.
