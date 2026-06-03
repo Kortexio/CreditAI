@@ -1,4 +1,7 @@
+using System.Text.Json;
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
+using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,9 +9,6 @@ namespace CreditAI.Infrastructure.Regulatory;
 
 public sealed class CirbeExportService : ICirbeExportService
 {
-    private const string FormatVersion = "CIRBE-STUB-1.0";
-    private const string InstitutionCode = "PT-CREDITAI";
-
     private readonly CreditAiDbContext _dbContext;
 
     public CirbeExportService(CreditAiDbContext dbContext)
@@ -61,13 +61,31 @@ public sealed class CirbeExportService : ICirbeExportService
                 "EUR",
                 score?.RiskClass ?? "UNKNOWN",
                 decision.DecidedAt,
-                InstitutionCode));
+                CompetitiveMonitoringPolicy.CirbeInstitutionCode));
         }
 
-        return new CirbeExportDto(
+        var export = new CirbeExportDto(
             DateTimeOffset.UtcNow,
-            FormatVersion,
+            CompetitiveMonitoringPolicy.CirbeFormatVersion,
             records.Count,
             records);
+
+        await AuditLogChainHelper.AppendAsync(
+            _dbContext,
+            CompetitiveMonitoringPolicy.AuditCirbeExportBuilt,
+            "CirbeExport",
+            Guid.Empty,
+            JsonSerializer.Serialize(new
+            {
+                export.FormatVersion,
+                export.RecordCount,
+                from,
+                to,
+                query.TenantId
+            }),
+            ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return export;
     }
 }

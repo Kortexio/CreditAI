@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
 using CreditAI.Domain.Entities;
 using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
@@ -9,8 +10,6 @@ namespace CreditAI.Infrastructure.Monitoring;
 
 public sealed class PostConcessionMonitoringService : IEarlyWarningMonitorService
 {
-    private const decimal DstiAlertThreshold = 0.48m;
-
     private readonly CreditAiDbContext _dbContext;
     private readonly IEnumerable<IDataProvider> _dataProviders;
 
@@ -59,11 +58,11 @@ public sealed class PostConcessionMonitoringService : IEarlyWarningMonitorServic
             await TryAddOpenBankingStressSignalAsync(request, detected, ct);
         }
 
-        if (solvency is not null && solvency.Dsti >= DstiAlertThreshold)
+        if (solvency is not null && solvency.Dsti >= CompetitiveMonitoringPolicy.DstiAlertThreshold)
         {
             detected.Add(CreateSignal(requestId, "DSTI_DETERIORATION", "MEDIUM",
                 $"DSTI elevado ({solvency.Dsti:P1}) face ao limiar de alerta.",
-                new { solvency.Dsti, threshold = DstiAlertThreshold }));
+                new { solvency.Dsti, threshold = CompetitiveMonitoringPolicy.DstiAlertThreshold }));
         }
 
         if (request.Purpose.Contains(EarlyWarningMarkers.DstiDeterioration, StringComparison.OrdinalIgnoreCase))
@@ -99,13 +98,13 @@ public sealed class PostConcessionMonitoringService : IEarlyWarningMonitorServic
 
         var addedToWatchlist = false;
         var escalated = false;
-        var requiresWatchlist = newSignals.Any(s => s.Severity is "HIGH")
-            || newSignals.Count(s => s.Severity is "MEDIUM") >= 2;
+        var requiresWatchlist = CompetitiveMonitoringPolicy.RequiresWatchlistEntry(
+            newSignals.Select(s => s.Severity));
 
         if (requiresWatchlist)
         {
             var onWatchlist = await _dbContext.WatchlistEntries
-                .AnyAsync(x => x.RequestId == requestId && x.Status == "ACTIVE", ct);
+                .AnyAsync(x => x.RequestId == requestId && x.Status == CompetitiveMonitoringPolicy.WatchlistActiveStatus, ct);
 
             if (!onWatchlist)
             {
@@ -114,7 +113,7 @@ public sealed class PostConcessionMonitoringService : IEarlyWarningMonitorServic
                 {
                     Id = Guid.NewGuid(),
                     RequestId = requestId,
-                    Status = "ACTIVE",
+                    Status = CompetitiveMonitoringPolicy.WatchlistActiveStatus,
                     Reason = reason,
                     EscalatedToHumanReview = false,
                     CreatedAt = DateTimeOffset.UtcNow
@@ -124,11 +123,11 @@ public sealed class PostConcessionMonitoringService : IEarlyWarningMonitorServic
                 await AppendAuditLogAsync("WATCHLIST_ADDED", requestId, new { requestId, reason }, ct);
             }
 
-            if (newSignals.Any(s => s.Severity is "HIGH"))
+            if (CompetitiveMonitoringPolicy.RequiresHumanReviewEscalation(newSignals.Select(s => s.Severity)))
             {
                 escalated = await EscalateToHumanReviewAsync(requestId, reason: "EWI HIGH — revisao pos-concessao", ct);
                 var entry = await _dbContext.WatchlistEntries
-                    .FirstOrDefaultAsync(x => x.RequestId == requestId && x.Status == "ACTIVE", ct);
+                    .FirstOrDefaultAsync(x => x.RequestId == requestId && x.Status == CompetitiveMonitoringPolicy.WatchlistActiveStatus, ct);
                 if (entry is not null)
                 {
                     entry.EscalatedToHumanReview = escalated;
@@ -201,7 +200,8 @@ public sealed class PostConcessionMonitoringService : IEarlyWarningMonitorServic
         if (!fetch.Success)
             return;
 
-        if (fetch.Metrics.TryGetValue("income_stability_index", out var stability) && stability < 0.5)
+        if (fetch.Metrics.TryGetValue("income_stability_index", out var stability)
+            && CompetitiveMonitoringPolicy.OpenBankingIncomeIndicatesStress((decimal)stability))
         {
             detected.Add(CreateSignal(request.Id, "OPEN_BANKING_STRESS", "MEDIUM",
                 $"Indice de estabilidade de rendimento baixo ({stability:F2}).",

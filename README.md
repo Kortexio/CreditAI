@@ -107,7 +107,7 @@ O Web propaga o `access_token` OIDC para a API (`Authorization: Bearer`).
 - Desligar base local: `docker compose down`
 - Desligar e remover volume: `docker compose down -v`
 
-## Conformidade (F1 / F2)
+## Conformidade (F1–F5)
 
 | Fase | Estado | Referencia |
 |------|--------|------------|
@@ -115,6 +115,7 @@ O Web propaga o `access_token` OIDC para a API (`Authorization: Bearer`).
 | **F2** — Model Risk (registry, gate MRM, model cards, ONNX) | 100% repo | `docs/F2-completion-checklist.md` |
 | **F3** — AML + solvabilidade (sancoes, PEP/EDD, DSTI/LTI, UIF/goAML, CRC reporte) | 100% repo | `docs/F3-completion-checklist.md` |
 | **F4** — Multi-segmento + narrativa (grounding, Ollama, open banking) | 100% repo | `docs/F4-completion-checklist.md` |
+| **F5** — Competitivo (EWI, watchlist, export supervisor/CIRBE, dashboard risco) | 100% repo | `docs/F5-completion-checklist.md` |
 
 Documentacao: `docs/compliance/`, `docs/architecture/ADR-001-llm-scoring-separation.md`.
 

@@ -1,4 +1,7 @@
+using System.Text.Json;
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
+using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -70,7 +73,7 @@ public sealed class SupervisorExportService : ISupervisorExportService
         var amlHits = await _dbContext.AmlCases.AsNoTracking()
             .CountAsync(x => x.SanctionsHit && x.CreatedAt >= from && x.CreatedAt <= to, ct);
 
-        return new SupervisorExportDto(
+        var export = new SupervisorExportDto(
             DateTimeOffset.UtcNow,
             from,
             to,
@@ -80,5 +83,23 @@ public sealed class SupervisorExportService : ISupervisorExportService
             driftCount,
             amlHits,
             summaries);
+
+        await AuditLogChainHelper.AppendAsync(
+            _dbContext,
+            CompetitiveMonitoringPolicy.AuditSupervisorExportBuilt,
+            "SupervisorExport",
+            Guid.Empty,
+            JsonSerializer.Serialize(new
+            {
+                export.DecisionsCount,
+                export.EarlyWarningSignalsCount,
+                export.WatchlistActiveCount,
+                from,
+                to
+            }),
+            ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return export;
     }
 }
