@@ -1,0 +1,188 @@
+@page "/monitoring"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
+@using CreditAI.Application.Abstractions
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+
+<PageTitle>Monitorizacao pos-concessao</PageTitle>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h1 class="h5 mb-0">Early warning (EWI)</h1>
+                <button class="btn btn-outline-secondary btn-sm" @onclick="LoadAsync">Atualizar</button>
+            </div>
+            <div class="card-body p-0">
+                @if (_loading)
+                {
+                    <div class="p-3 text-muted">A carregar sinais...</div>
+                }
+                else if (_signals.Count == 0)
+                {
+                    <div class="p-3 text-muted">Sem sinais EWI. Avalie pedidos decididos com POST /api/monitoring/evaluate.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Pedido</th>
+                                    <th>Tipo</th>
+                                    <th>Severidade</th>
+                                    <th>Detetado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var s in _signals)
+                                {
+                                    <tr class="@SeverityRowClass(s.Severity)">
+                                        <td class="small font-monospace">@s.RequestId.ToString("N")[..8]...</td>
+                                        <td>@s.SignalType</td>
+                                        <td>@s.Severity</td>
+                                        <td class="small">@s.DetectedAt.ToLocalTime().ToString("g")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h5 mb-0">Watchlist ativa</h2>
+            </div>
+            <div class="card-body p-0">
+                @if (_watchlist.Count == 0)
+                {
+                    <div class="p-3 text-muted">Nenhuma entrada na watchlist.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Pedido</th>
+                                    <th>Motivo</th>
+                                    <th>Escalado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var w in _watchlist.Where(x => x.Status == "ACTIVE"))
+                                {
+                                    <tr>
+                                        <td class="small font-monospace">@w.RequestId.ToString("N")[..8]...</td>
+                                        <td class="small">@w.Reason</td>
+                                        <td>@(w.EscalatedToHumanReview ? "Sim" : "Nao")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Avaliar pedido decidido</h2>
+    </div>
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label">ID do pedido</label>
+                <InputText class="form-control font-monospace" @bind-Value="_evaluateRequestIdText" />
+            </div>
+            <div class="col-md-4">
+                <AuthorizeView Policy="CreditWrite">
+                    <button class="btn btn-primary w-100" @onclick="EvaluateAsync" disabled="@_evaluating">Executar EWI</button>
+                </AuthorizeView>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(_evaluateMessage))
+        {
+            <div class="alert alert-info mt-3 mb-0 small">@_evaluateMessage</div>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-danger mt-3">@_error</div>
+}
+
+@code {
+    private readonly List<EarlyWarningSignalDto> _signals = new();
+    private readonly List<WatchlistEntryDto> _watchlist = new();
+    private bool _loading = true;
+    private bool _evaluating;
+    private string? _error;
+    private string? _evaluateMessage;
+    private string _evaluateRequestIdText = "";
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _signals.Clear();
+            _signals.AddRange(await ApiClient.GetEarlyWarningSignalsAsync(50, CancellationToken.None));
+            _watchlist.Clear();
+            _watchlist.AddRange(await ApiClient.GetWatchlistAsync(50, CancellationToken.None));
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task EvaluateAsync()
+    {
+        if (!Guid.TryParse(_evaluateRequestIdText, out var requestId))
+        {
+            _evaluateMessage = "ID invalido.";
+            return;
+        }
+
+        _evaluating = true;
+        _evaluateMessage = null;
+        try
+        {
+            var result = await ApiClient.EvaluateEarlyWarningAsync(requestId, CancellationToken.None);
+            _evaluateMessage = result.AddedToWatchlist
+                ? $"Watchlist atualizada; {result.Signals.Count} sinal(is); escalado={result.EscalatedToHumanReview}"
+                : $"Avaliacao concluida; {result.Signals.Count} sinal(is).";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _evaluating = false;
+        }
+    }
+
+    private static string? SeverityRowClass(string severity) =>
+        severity switch
+        {
+            "HIGH" => "table-danger",
+            "MEDIUM" => "table-warning",
+            _ => null
+        };
+}

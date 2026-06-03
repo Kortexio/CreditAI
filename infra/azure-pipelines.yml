@@ -1,0 +1,120 @@
+# CreditAI CI — build, testes de arquitetura, integração e gates PostgreSQL (audit_log imutável)
+stages:
+  - stage: ci
+    displayName: Build and test
+    jobs:
+      - job: build_and_unit
+        displayName: Build + architecture + integration (in-memory)
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+            fetchDepth: 0
+
+          - task: UseDotNet@2
+            displayName: Install .NET 9 SDK
+            inputs:
+              packageType: sdk
+              version: 9.0.x
+
+          - script: dotnet restore CreditAI.sln
+            displayName: Restore
+
+          - script: dotnet build CreditAI.sln -c Release --no-restore
+            displayName: Build
+
+          - script: >
+              dotnet test tests/CreditAI.ArchitectureTests/CreditAI.ArchitectureTests.csproj
+              -c Release --no-build --verbosity normal
+              --logger "trx;LogFileName=architecture-tests.trx"
+            displayName: Architecture tests (regulatory boundaries)
+
+          - script: >
+              dotnet test tests/CreditAI.IntegrationTests/CreditAI.IntegrationTests.csproj
+              -c Release --no-build --verbosity normal
+              --filter "Category!=Postgres"
+              --logger "trx;LogFileName=integration-tests.trx"
+            displayName: Integration tests (in-memory / stubs, incl. gate MRM e open banking)
+
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: "**/*.trx"
+              mergeTestResults: true
+              failTaskOnFailedTests: true
+
+      - job: postgres_regulatory_gates
+        displayName: PostgreSQL regulatory gates (audit_log triggers)
+        dependsOn: build_and_unit
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+
+          - task: UseDotNet@2
+            displayName: Install .NET 9 SDK
+            inputs:
+              packageType: sdk
+              version: 9.0.x
+
+          - script: dotnet restore CreditAI.sln
+            displayName: Restore
+
+          - script: dotnet build tests/CreditAI.IntegrationTests/CreditAI.IntegrationTests.csproj -c Release --no-restore
+            displayName: Build integration tests
+
+          - script: >
+              dotnet test tests/CreditAI.IntegrationTests/CreditAI.IntegrationTests.csproj
+              -c Release --no-build --verbosity normal
+              --filter "Category=Postgres"
+              --logger "trx;LogFileName=postgres-tests.trx"
+            displayName: PostgreSQL immutability tests (Testcontainers)
+
+          - task: PublishTestResults@2
+            displayName: Publish PostgreSQL test results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: "**/postgres-tests.trx"
+              failTaskOnFailedTests: true
+
+      - job: e2e_playwright
+        displayName: E2E Playwright (API + Web + PostgreSQL)
+        dependsOn: build_and_unit
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+
+          - task: UseDotNet@2
+            displayName: Install .NET 9 SDK
+            inputs:
+              packageType: sdk
+              version: 9.0.x
+
+          - script: dotnet restore CreditAI.sln
+            displayName: Restore
+
+          - script: dotnet build tests/CreditAI.E2ETests/CreditAI.E2ETests.csproj -c Release
+            displayName: Build E2E tests
+
+          - script: >
+              pwsh tests/CreditAI.E2ETests/bin/Release/net9.0/playwright.ps1 install --with-deps chromium
+            displayName: Install Playwright browsers
+
+          - script: >
+              dotnet test tests/CreditAI.E2ETests/CreditAI.E2ETests.csproj
+              -c Release --no-build --verbosity normal
+              --filter "Category=E2E"
+              --logger "trx;LogFileName=e2e-tests.trx"
+            displayName: Run E2E tests
+
+          - task: PublishTestResults@2
+            displayName: Publish E2E test results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: "**/e2e-tests.trx"
+              failTaskOnFailedTests: true

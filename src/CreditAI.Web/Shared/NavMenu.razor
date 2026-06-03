@@ -1,0 +1,85 @@
+﻿<div class="top-row ps-3 navbar navbar-dark brand-bar">
+    <div class="container-fluid px-2">
+        <a class="navbar-brand d-flex flex-column" href="/">
+            <span class="brand-title">CreditAI Intelligence</span>
+            <small class="brand-subtitle">Banking Edition</small>
+        </a>
+        <button title="Menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
+    <nav class="flex-column nav-menu-body">
+        <div class="nav-section-label px-3">Operações</div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
+                <span class="oi oi-dashboard" aria-hidden="true"></span>
+                <span class="nav-label">Dashboard</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <AuthorizeView Policy="CreditRead">
+                <NavLink class="nav-link" href="/requests">
+                    <span class="oi oi-list-rich" aria-hidden="true"></span>
+                    <span class="nav-label">Pedidos</span>
+                </NavLink>
+            </AuthorizeView>
+        </div>
+        <div class="nav-item px-3">
+            <AuthorizeView Policy="HumanReviewRead">
+                <NavLink class="nav-link" href="/human-review">
+                    <span class="oi oi-check" aria-hidden="true"></span>
+                    <span class="nav-label">Revisão humana</span>
+                </NavLink>
+            </AuthorizeView>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="/models">
+                <span class="oi oi-graph" aria-hidden="true"></span>
+                <span class="nav-label">Modelos</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <AuthorizeView Policy="CreditRead">
+                <NavLink class="nav-link" href="/monitoring">
+                    <span class="oi oi-pulse" aria-hidden="true"></span>
+                    <span class="nav-label">Pos-concessao</span>
+                </NavLink>
+            </AuthorizeView>
+        </div>
+        <div class="nav-item px-3">
+            <AuthorizeView Policy="CreditRead">
+                <NavLink class="nav-link" href="/regulatory">
+                    <span class="oi oi-briefcase" aria-hidden="true"></span>
+                    <span class="nav-label">Regulatorio</span>
+                </NavLink>
+            </AuthorizeView>
+        </div>
+        <div class="nav-item px-3">
+            <AuthorizeView Policy="CreditRead">
+                <NavLink class="nav-link" href="/aml">
+                    <span class="oi oi-warning" aria-hidden="true"></span>
+                    <span class="nav-label">AML / UIF</span>
+                </NavLink>
+            </AuthorizeView>
+        </div>
+        <div class="nav-item px-3">
+            <AuthorizeView Policy="AuditRead">
+                <NavLink class="nav-link" href="/audit">
+                    <span class="oi oi-document" aria-hidden="true"></span>
+                    <span class="nav-label">Auditoria</span>
+                </NavLink>
+            </AuthorizeView>
+        </div>
+    </nav>
+</div>
+
+@code {
+    private bool _collapseNavMenu = true;
+
+    private string? NavMenuCssClass => _collapseNavMenu ? "collapse" : null;
+
+    private void ToggleNavMenu() => _collapseNavMenu = !_collapseNavMenu;
+}

@@ -1,0 +1,137 @@
+@page "/aml"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
+@using CreditAI.Application.Abstractions
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+
+<PageTitle>AML / UIF</PageTitle>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h1 class="h5 mb-0">Casos AML e reporte UIF</h1>
+        <button class="btn btn-outline-secondary btn-sm" @onclick="LoadAsync">Atualizar</button>
+    </div>
+    <div class="card-body p-0">
+        @if (_loading)
+        {
+            <div class="p-3 text-muted">A carregar casos...</div>
+        }
+        else if (_cases.Count == 0)
+        {
+            <div class="p-3 text-muted">Sem casos AML. Os casos são criados na triagem do pipeline de decisão.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Pedido</th>
+                            <th>Risco</th>
+                            <th>Sanções</th>
+                            <th>PEP</th>
+                            <th>UIF</th>
+                            <th>Criado</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _cases)
+                        {
+                            <tr class="@(item.SanctionsHit ? "table-danger" : null)">
+                                <td class="small font-monospace">@item.RequestId.ToString("N")[..8]...</td>
+                                <td>@item.RiskRating</td>
+                                <td>@(item.SanctionsHit ? "Sim" : "Não")</td>
+                                <td>@(item.PepFlag ? "Sim" : "Não")</td>
+                                <td>
+                                    @if (item.UifReported)
+                                    {
+                                        <span class="text-success" title="@item.UifReportRef">Reportado</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Pendente</span>
+                                    }
+                                </td>
+                                <td class="small">@item.CreatedAt.ToLocalTime().ToString("g")</td>
+                                <td>
+                                    @if (!item.UifReported && (item.SanctionsHit || item.PepFlag))
+                                    {
+                                        <AuthorizeView Policy="CreditWrite">
+                                            <button class="btn btn-sm btn-outline-primary"
+                                                    disabled="@_reportingCaseId.HasValue"
+                                                    @onclick="() => ReportUifAsync(item.Id)">
+                                                Reportar UIF
+                                            </button>
+                                        </AuthorizeView>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-danger mt-3">@_error</div>
+}
+@if (!string.IsNullOrWhiteSpace(_success))
+{
+    <div class="alert alert-success mt-3">@_success</div>
+}
+
+@code {
+    private readonly List<AmlCaseDto> _cases = [];
+    private bool _loading = true;
+    private Guid? _reportingCaseId;
+    private string? _error;
+    private string? _success;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        _success = null;
+        try
+        {
+            var items = await ApiClient.GetAmlCasesAsync(100, CancellationToken.None);
+            _cases.Clear();
+            _cases.AddRange(items);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ReportUifAsync(Guid caseId)
+    {
+        _reportingCaseId = caseId;
+        _error = null;
+        _success = null;
+        try
+        {
+            await ApiClient.ReportAmlToUifAsync(caseId, "supervisor@creditai.local", CancellationToken.None);
+            _success = "Caso reportado à UIF com sucesso.";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _reportingCaseId = null;
+        }
+    }
+}

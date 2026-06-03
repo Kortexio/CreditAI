@@ -1,0 +1,305 @@
+@page "/audit"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "AuditRead")]
+@using System.Text
+@using CreditAI.Web.Services
+
+<PageTitle>Auditoria</PageTitle>
+
+<div class="dashboard-hero mb-4">
+    <div>
+        <h1 class="mb-1">Registo imutavel</h1>
+        <p class="text-muted mb-0">Pesquisa de eventos append-only com cadeia de hash para integridade.</p>
+    </div>
+    <button class="btn btn-outline-primary" @onclick="() => LoadAsync(0)">Atualizar</button>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="h5 mb-0">Filtros</h2>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Event type</label>
+                <input class="form-control" @bind="_eventType" placeholder="HUMAN_REVIEW_DECISION_REGISTERED" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">RequestId</label>
+                <input class="form-control" @bind="_entityIdText" placeholder="GUID opcional" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">De</label>
+                <input class="form-control" type="datetime-local" @bind="_from" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Ate</label>
+                <input class="form-control" type="datetime-local" @bind="_to" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label">Limite</label>
+                <input class="form-control" type="number" min="1" max="200" @bind="_take" />
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button class="btn btn-primary w-100" @onclick="() => LoadAsync(0)">Pesquisar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Eventos</h2>
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-secondary" @onclick='() => ExportAsync("csv")'>Exportar CSV</button>
+            <button class="btn btn-sm btn-outline-secondary" @onclick='() => ExportAsync("json")'>Exportar JSON</button>
+            <span class="badge bg-secondary">@_entries.Count resultados</span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Evento</th>
+                        <th>Entidade</th>
+                        <th>RequestId</th>
+                        <th>Row Hash</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_entries.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-muted">Sem eventos para os filtros atuais.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in _entries)
+                        {
+                            <tr>
+                                <td>@item.EventAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                <td>@item.EventType</td>
+                                <td>@item.EntityType</td>
+                                <td>@item.EntityId</td>
+                                <td><code>@item.RowHash[..16]</code></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center p-3 border-top">
+            <span class="small text-muted">Total: @_totalCount · Pagina: @(_skip / _take + 1)</span>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" disabled="@(_skip == 0)" @onclick="PrevPage">Anterior</button>
+                <button class="btn btn-sm btn-outline-secondary" disabled="@(_skip + _take >= _totalCount)" @onclick="NextPage">Proxima</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h2 class="h5 mb-0">Verificação de integridade</h2>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Hash esperado (SHA-256)</label>
+                <input class="form-control" @bind="_expectedHash" placeholder="colar hash esperado" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Ultimo hash de exportação</label>
+                <input class="form-control" value="@_lastExportHash" readonly />
+            </div>
+            <div class="col-12">
+                <label class="form-label">Ficheiro para verificar</label>
+                <InputFile OnChange="OnFileSelectedAsync" class="form-control" accept=".csv,.json,.txt" />
+                @if (!string.IsNullOrWhiteSpace(_uploadedFileName))
+                {
+                    <div class="form-text">Ficheiro carregado: @_uploadedFileName</div>
+                }
+            </div>
+            <div class="col-12">
+                <label class="form-label">Conteúdo para verificar (opcional)</label>
+                <textarea class="form-control" rows="4" @bind="_verificationContent" placeholder="Alternativa: colar conteúdo exportado"></textarea>
+            </div>
+            <div class="col-12 d-flex gap-2 flex-wrap">
+                <button class="btn btn-primary" @onclick="VerifyContentHashAsync">Verificar conteúdo</button>
+                <button class="btn btn-outline-primary" disabled="@string.IsNullOrWhiteSpace(_uploadedFileName)" @onclick="VerifyUploadedFileHashAsync">Verificar ficheiro</button>
+                <button class="btn btn-outline-secondary" @onclick="UseLastExportHash">Usar hash do último export</button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_calculatedHash))
+        {
+            <div class="mt-3 small">
+                <div><strong>Hash calculado:</strong> <code>@_calculatedHash</code></div>
+                @if (!string.IsNullOrWhiteSpace(_verificationStatus))
+                {
+                    <div class="mt-1 @(_verificationOk ? "text-success" : "text-danger")"><strong>@_verificationStatus</strong></div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private const long MaxVerificationFileBytes = 10 * 1024 * 1024;
+
+    [Microsoft.AspNetCore.Components.Inject]
+    public CreditAiApiClient ApiClient { get; set; } = default!;
+
+    [Microsoft.AspNetCore.Components.Inject]
+    public Microsoft.JSInterop.IJSRuntime JSRuntime { get; set; } = default!;
+
+    private readonly List<CreditAI.Application.Abstractions.AuditLogEntryDto> _entries = new();
+    private string? _eventType;
+    private string? _entityIdText;
+    private DateTime? _from;
+    private DateTime? _to;
+    private int _take = 50;
+    private int _skip;
+    private int _totalCount;
+    private string? _lastExportHash;
+    private string? _expectedHash;
+    private string? _verificationContent;
+    private string? _uploadedFileName;
+    private byte[]? _uploadedFileBytes;
+    private string? _calculatedHash;
+    private string? _verificationStatus;
+    private bool _verificationOk;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync(0);
+    }
+
+    private async Task LoadAsync(int skip)
+    {
+        Guid? entityId = null;
+        if (Guid.TryParse(_entityIdText, out var parsed))
+            entityId = parsed;
+
+        DateTimeOffset? from = _from.HasValue ? new DateTimeOffset(_from.Value) : null;
+        DateTimeOffset? to = _to.HasValue ? new DateTimeOffset(_to.Value) : null;
+        var result = await ApiClient.SearchAuditLogAsync(_eventType, entityId, from, to, skip, _take, CancellationToken.None);
+
+        _skip = result.Skip;
+        _totalCount = result.TotalCount;
+        _entries.Clear();
+        _entries.AddRange(result.Items);
+    }
+
+    private Task PrevPage() => LoadAsync(Math.Max(0, _skip - _take));
+
+    private Task NextPage() => LoadAsync(_skip + _take);
+
+    private async Task ExportAsync(string format)
+    {
+        Guid? entityId = null;
+        if (Guid.TryParse(_entityIdText, out var parsed))
+            entityId = parsed;
+
+        DateTimeOffset? from = _from.HasValue ? new DateTimeOffset(_from.Value) : null;
+        DateTimeOffset? to = _to.HasValue ? new DateTimeOffset(_to.Value) : null;
+
+        var exportFormat = string.Equals(format, "json", StringComparison.OrdinalIgnoreCase) ? "json" : "csv";
+        var (content, shaHeader) = await ApiClient.ExportAuditLogAsync(
+            exportFormat,
+            _eventType,
+            entityId,
+            from,
+            to,
+            5000,
+            CancellationToken.None);
+
+        if (content.Length == 0)
+            return;
+
+        _lastExportHash = shaHeader ?? ComputeSha256Hex(content);
+        var contentType = exportFormat == "json" ? "application/json" : "text/csv";
+        var filename = exportFormat == "json" ? "audit-log.json" : "audit-log.csv";
+        var text = Encoding.UTF8.GetString(content);
+        await JSRuntime.InvokeVoidAsync("auditDownloadFile", filename, contentType, text);
+    }
+
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null)
+            return;
+
+        if (file.Size > MaxVerificationFileBytes)
+        {
+            _uploadedFileName = null;
+            _uploadedFileBytes = null;
+            _verificationOk = false;
+            _verificationStatus = "Ficheiro demasiado grande (limite 10 MB).";
+            _calculatedHash = null;
+            return;
+        }
+
+        await using var stream = file.OpenReadStream(MaxVerificationFileBytes);
+        using var memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        _uploadedFileBytes = memory.ToArray();
+        _uploadedFileName = file.Name;
+        _verificationStatus = null;
+        _calculatedHash = null;
+    }
+
+    private async Task VerifyContentHashAsync()
+    {
+        var content = _verificationContent ?? string.Empty;
+        _calculatedHash = await JSRuntime.InvokeAsync<string>("auditComputeSha256", content);
+        ApplyVerificationResult("conteúdo");
+    }
+
+    private Task VerifyUploadedFileHashAsync()
+    {
+        if (_uploadedFileBytes is null || _uploadedFileBytes.Length == 0)
+        {
+            _verificationOk = false;
+            _verificationStatus = "Nenhum ficheiro carregado.";
+            return Task.CompletedTask;
+        }
+
+        _calculatedHash = ComputeSha256Hex(_uploadedFileBytes);
+        ApplyVerificationResult(_uploadedFileName ?? "ficheiro");
+        return Task.CompletedTask;
+    }
+
+    private void ApplyVerificationResult(string sourceLabel)
+    {
+        if (string.IsNullOrWhiteSpace(_expectedHash))
+        {
+            _verificationOk = false;
+            _verificationStatus = "Hash esperado não informado.";
+            return;
+        }
+
+        _verificationOk = string.Equals(
+            NormalizeHash(_expectedHash),
+            NormalizeHash(_calculatedHash),
+            StringComparison.Ordinal);
+
+        _verificationStatus = _verificationOk
+            ? $"Integridade validada ({sourceLabel}): hashes coincidem."
+            : $"Falha de integridade ({sourceLabel}): hashes diferentes.";
+    }
+
+    private void UseLastExportHash()
+    {
+        _expectedHash = _lastExportHash;
+    }
+
+    private static string ComputeSha256Hex(byte[] bytes)
+    {
+        var hash = System.Security.Cryptography.SHA256.HashData(bytes);
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    private static string NormalizeHash(string? value)
+        => (value ?? string.Empty).Trim().ToLowerInvariant();
+}

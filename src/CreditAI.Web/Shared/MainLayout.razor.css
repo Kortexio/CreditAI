@@ -1,0 +1,93 @@
+.page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.main-area {
+    flex: 1;
+    background: #f4f7fb;
+}
+
+.sidebar {
+    background: linear-gradient(180deg, #0f2746 0%, #132f53 70%, #0b1f3a 100%);
+    box-shadow: 4px 0 18px rgba(9, 23, 43, 0.16);
+}
+
+.top-row {
+    background-color: #ffffff;
+    border-bottom: 1px solid #dbe3ef;
+    min-height: 4.4rem;
+    display: flex;
+    align-items: center;
+}
+
+.page-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #16324f;
+    letter-spacing: 0.01em;
+}
+
+.user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid #d8e0ed;
+    border-radius: 999px;
+    background: #f9fbff;
+    color: #36516f;
+    font-size: 0.9rem;
+}
+
+.content {
+    padding-top: 1.65rem;
+    padding-bottom: 1.2rem;
+}
+
+:global(.card) {
+    border: 1px solid #dde5f0;
+    border-radius: 0.65rem;
+    box-shadow: 0 8px 20px rgba(15, 39, 70, 0.06);
+}
+
+:global(.card-header) {
+    background: #f8fbff;
+    border-bottom: 1px solid #dde5f0;
+    font-weight: 600;
+}
+
+:global(.table) {
+    --bs-table-striped-bg: #f8fbff;
+}
+
+@media (max-width: 640.98px) {
+    .top-row.auth {
+        justify-content: space-between;
+    }
+
+    .page-title {
+        font-size: 0.95rem;
+    }
+}
+
+@media (min-width: 641px) {
+    .page {
+        flex-direction: row;
+    }
+
+    .sidebar {
+        width: 312px;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+    }
+
+    .top-row {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+}

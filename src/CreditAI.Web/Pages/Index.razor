@@ -1,0 +1,123 @@
+﻿@page "/"
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+
+<PageTitle>Dashboard</PageTitle>
+
+<div class="dashboard-hero mb-4">
+    <div>
+        <h1 class="mb-1">Executive Credit Dashboard</h1>
+        <p class="text-muted mb-0">Monitorização inicial da pipeline de decisão de crédito com governança e trilho de auditoria.</p>
+    </div>
+    <a class="btn btn-primary" href="/requests">Novo pedido</a>
+</div>
+
+@if (_kpisLoading)
+{
+    <div class="text-muted mb-3">A carregar KPIs...</div>
+}
+else if (_kpis is not null)
+{
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+        <div class="col"><div class="kpi-card kpi-info"><span class="kpi-label">Pedidos ativos</span><span class="kpi-value">@_kpis.ActiveRequests</span></div></div>
+        <div class="col"><div class="kpi-card kpi-primary"><span class="kpi-label">Em revisão</span><span class="kpi-value">@_kpis.HumanReviewQueue</span></div></div>
+        <div class="col"><div class="kpi-card kpi-success"><span class="kpi-label">Aprovados hoje</span><span class="kpi-value">@_kpis.ApprovedToday</span></div></div>
+        <div class="col"><div class="kpi-card kpi-warning"><span class="kpi-label">Escalados AML</span><span class="kpi-value">@_kpis.AmlEscalations</span></div></div>
+        <div class="col"><div class="kpi-card kpi-neutral"><span class="kpi-label">Taxa aprovação</span><span class="kpi-value">@_kpis.ApprovalRatePercent%</span></div></div>
+    </div>
+    <div class="row row-cols-3 g-3 mb-4">
+        <div class="col"><div class="kpi-card kpi-warning"><span class="kpi-label">Watchlist</span><span class="kpi-value">@_kpis.WatchlistActive</span></div></div>
+        <div class="col"><div class="kpi-card kpi-info"><span class="kpi-label">Drift (7d)</span><span class="kpi-value">@_kpis.DriftAlertsLast7Days</span></div></div>
+        <div class="col"><div class="kpi-card kpi-primary"><span class="kpi-label">EWI (7d)</span><span class="kpi-value">@_kpis.EwiSignalsLast7Days</span></div></div>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h3 class="h5 mb-0">Snapshot da decisão</h3>
+        <button class="btn btn-outline-primary btn-sm" @onclick="LoadSnapshotAsync">Carregar último pedido</button>
+    </div>
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(_snapshotError))
+        {
+            <div class="alert alert-warning mb-0">@_snapshotError</div>
+        }
+        else if (_snapshot is null)
+        {
+            <p class="text-muted mb-0">Clique em "Carregar último pedido" para ver o snapshot do pedido mais recente.</p>
+        }
+        else
+        {
+            <div class="row g-3">
+                <div class="col-md-3"><strong>Score:</strong> @_snapshot.ScorePoints</div>
+                <div class="col-md-3"><strong>PD 12m:</strong> @_snapshot.Pd12m.ToString("P2")</div>
+                <div class="col-md-3"><strong>Risco:</strong> @_snapshot.RiskClass</div>
+                <div class="col-md-3"><strong>Modelo:</strong> @_snapshot.ModelVersion</div>
+                <div class="col-12">
+                    <strong>Motivos principais:</strong>
+                    <ul class="mb-0 mt-2">
+                        @foreach (var reason in _snapshot.MainReasons)
+                        {
+                            <li>@reason</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<MudPaper Elevation="0" Class="p-3">
+    <MudText Typo="Typo.subtitle1">Estado da Fase 1 (núcleo conforme)</MudText>
+    <ul class="mb-0 mt-2">
+        <li>Pipeline determinística pronta para extensão por providers.</li>
+        <li>Separação regulatória entre scoring e narrativa implementada por contrato.</li>
+        <li>Dashboard com visual corporativo alinhado ao KYC.</li>
+    </ul>
+</MudPaper>
+
+@code {
+    private CreditAI.Application.Abstractions.CreditDecisionSnapshot? _snapshot;
+    private CreditAI.Application.Abstractions.RiskDashboardKpisDto? _kpis;
+    private bool _kpisLoading = true;
+    private string? _snapshotError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _kpis = await ApiClient.GetRiskDashboardKpisAsync(null, CancellationToken.None);
+        }
+        catch
+        {
+            // Dashboard continua utilizavel sem KPIs
+        }
+        finally
+        {
+            _kpisLoading = false;
+        }
+    }
+
+    private async Task LoadSnapshotAsync()
+    {
+        _snapshot = null;
+        _snapshotError = null;
+
+        var latest = await ApiClient.GetLatestCreditRequestsAsync(1, CancellationToken.None);
+        var request = latest.FirstOrDefault();
+        if (request is null)
+        {
+            _snapshotError = "Não existem pedidos. Crie um pedido na página Pedidos.";
+            return;
+        }
+
+        try
+        {
+            _snapshot = await ApiClient.GetCreditDecisionAsync(request.Id, CancellationToken.None);
+        }
+        catch (HttpRequestException ex)
+        {
+            _snapshotError = ex.Message;
+        }
+    }
+}

@@ -1,0 +1,45 @@
+using System.Diagnostics;
+using CreditAI.Application.Abstractions;
+
+namespace CreditAI.Infrastructure.Ops;
+
+public sealed class OperationalHealthService : IOperationalHealthService
+{
+    private readonly ICrcGateway _crcGateway;
+    private readonly IEnumerable<IDataProvider> _dataProviders;
+
+    public OperationalHealthService(ICrcGateway crcGateway, IEnumerable<IDataProvider> dataProviders)
+    {
+        _crcGateway = crcGateway;
+        _dataProviders = dataProviders;
+    }
+
+    public async Task<OperationalHealthReportDto> GetReportAsync(CancellationToken ct)
+    {
+        var crc = await _crcGateway.CheckHealthAsync(ct);
+        var providers = new List<ProviderHealthDto> { crc };
+
+        foreach (var provider in _dataProviders)
+        {
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                var health = await provider.CheckHealthAsync(ct);
+                sw.Stop();
+                providers.Add(health with { LatencyMs = (int)sw.ElapsedMilliseconds });
+            }
+            catch (Exception ex)
+            {
+                sw.Stop();
+                providers.Add(new ProviderHealthDto(
+                    provider.ProviderName,
+                    provider.IsRegulatorySource,
+                    Healthy: false,
+                    (int)sw.ElapsedMilliseconds,
+                    ex.Message));
+            }
+        }
+
+        return new OperationalHealthReportDto(DateTimeOffset.UtcNow, crc.Healthy, providers);
+    }
+}

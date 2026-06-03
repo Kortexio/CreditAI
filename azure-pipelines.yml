@@ -1,0 +1,15 @@
+# Ponto de entrada Azure DevOps — template em infra/azure-pipelines.yml
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+      - feature/*
+
+pr:
+  branches:
+    include:
+      - '*'
+
+extends:
+  template: infra/azure-pipelines.yml

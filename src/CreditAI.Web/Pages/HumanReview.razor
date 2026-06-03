@@ -1,0 +1,556 @@
+@page "/human-review"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "HumanReviewRead")]
+@inject CreditAI.Web.Services.CreditAiApiClient ApiClient
+@inject Microsoft.JSInterop.IJSRuntime JSRuntime
+
+<PageTitle>Revisão humana</PageTitle>
+
+<div class="dashboard-hero mb-4">
+    <div>
+        <h1 class="mb-1">Fila de revisão significativa</h1>
+        <p class="text-muted mb-0">Decisões com intervenção humana para conformidade com Art. 22, com registo de override e justificação.</p>
+    </div>
+    <button class="btn btn-outline-primary" @onclick="RefreshQueueAsync">Atualizar fila</button>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Enfileirar pedido por RequestId</h2>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">RequestId</label>
+                <input class="form-control" @bind="_enqueueRequestIdText" placeholder="GUID do pedido" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Revisor</label>
+                <input class="form-control" @bind="_enqueueReviewer" placeholder="analyst@creditai.local" />
+            </div>
+            <div class="col-12">
+                <AuthorizeView Policy="HumanReviewWrite">
+                    <button class="btn btn-primary" @onclick="EnqueueByRequestIdAsync" disabled="@_enqueueSubmitting">Enfileirar para revisão</button>
+                </AuthorizeView>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(_enqueueError))
+        {
+            <div class="alert alert-danger mt-3 mb-0">@_enqueueError</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(_enqueueSuccess))
+        {
+            <div class="alert alert-success mt-3 mb-0">@_enqueueSuccess</div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Casos pendentes</h2>
+        <span class="badge bg-secondary">@FilteredQueue.Count pendentes (filtrados)</span>
+    </div>
+    <div class="card-body border-bottom">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Filtrar por risco</label>
+                <select class="form-select" @bind="_riskFilter" @bind:after="SavePreferencesSafeAsync">
+                    <option value="">Todos</option>
+                    <option value="LOW">LOW</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="VERYHIGH">VERYHIGH</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Filtrar por revisor</label>
+                <input class="form-control" @bind="_reviewerFilter" @bind:after="SavePreferencesSafeAsync" placeholder="analyst@creditai.local" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Procurar RequestId</label>
+                <input class="form-control" @bind="_requestIdFilter" @bind:after="SavePreferencesSafeAsync" placeholder="prefixo do GUID" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Ordenar por</label>
+                <select class="form-select" @bind="_sortBy" @bind:after="SavePreferencesSafeAsync">
+                    <option value="createdAt">Data</option>
+                    <option value="score">Score</option>
+                    <option value="risk">Risco</option>
+                    <option value="reviewer">Revisor</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Direção</label>
+                <select class="form-select" @bind="_sortDirection" @bind:after="SavePreferencesSafeAsync">
+                    <option value="desc">Descendente</option>
+                    <option value="asc">Ascendente</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Itens/página</label>
+                <select class="form-select" @bind="_pageSize" @bind:after="OnPageSizeChangedAsync">
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                <tr>
+                    <th style="width: 40px;">
+                        <input type="checkbox" class="form-check-input" checked="@IsAllVisibleSelected" @onchange="ToggleSelectAllVisible" />
+                    </th>
+                    <th>RequestId</th>
+                    <th>Score</th>
+                    <th>Risco</th>
+                    <th>Recomendação</th>
+                    <th>Revisor</th>
+                    <th style="width: 330px">Ação</th>
+                </tr>
+                </thead>
+                <tbody>
+                @if (PagedQueue.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted">Sem casos para os filtros atuais.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in PagedQueue)
+                    {
+                        <tr>
+                            <td>
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       checked="@IsSelected(item.RequestId)"
+                                       @onchange="args => ToggleSelection(item.RequestId, args.Value)" />
+                            </td>
+                            <td class="fw-semibold">@item.RequestId.ToString()[..8]</td>
+                            <td>@item.ScorePoints</td>
+                            <td><span class="status-pill @RiskClass(item.RiskClass)">@item.RiskClass</span></td>
+                            <td>@item.Recommendation</td>
+                            <td>@item.Reviewer</td>
+                            <td>
+                                <AuthorizeView Policy="HumanReviewWrite">
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <button class="btn btn-sm btn-success" @onclick='() => Decide(item, "APPROVED")'>Aprovar</button>
+                                        <button class="btn btn-sm btn-warning" @onclick='() => Decide(item, "CONDITIONAL")'>Condicional</button>
+                                        <button class="btn btn-sm btn-danger" @onclick='() => Decide(item, "REFUSED")'>Recusar</button>
+                                    </div>
+                                </AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="small text-muted">
+            Página @CurrentPage de @TotalPages
+            (itens @PageStartItem-@PageEndItem de @FilteredQueue.Count)
+        </div>
+        <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-secondary" @onclick="PreviousPage" disabled="@(CurrentPage <= 1)">Anterior</button>
+            <button class="btn btn-outline-secondary" @onclick="NextPage" disabled="@(CurrentPage >= TotalPages)">Próxima</button>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Ações em lote</h2>
+        <span class="badge bg-primary">@_selectedRequestIds.Count selecionados</span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Decisão</label>
+                <select class="form-select" @bind="_batchDecision">
+                    <option value="APPROVED">APPROVED</option>
+                    <option value="CONDITIONAL">CONDITIONAL</option>
+                    <option value="REFUSED">REFUSED</option>
+                </select>
+            </div>
+            <div class="col-md-8">
+                <label class="form-label">Justificação comum</label>
+                <input class="form-control" @bind="_batchJustification" placeholder="Justificação para todos os casos selecionados" />
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <AuthorizeView Policy="HumanReviewWrite">
+                    <button class="btn btn-primary" @onclick="ApplyBatchDecisionAsync" disabled="@(_batchSubmitting || _selectedRequestIds.Count == 0)">Aplicar decisão em lote</button>
+                </AuthorizeView>
+                <button class="btn btn-outline-secondary" @onclick="ClearSelection">Limpar seleção</button>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(_batchError))
+        {
+            <div class="alert alert-danger mt-3 mb-0">@_batchError</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(_batchSuccess))
+        {
+            <div class="alert alert-success mt-3 mb-0">@_batchSuccess</div>
+        }
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Histórico recente de decisões</h2>
+        <button class="btn btn-sm btn-outline-secondary" @onclick="RefreshHistoryAsync">Atualizar histórico</button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>RequestId</th>
+                    <th>Decisão</th>
+                    <th>Revisor</th>
+                    <th>Override</th>
+                    <th>Duração</th>
+                    <th>Quando</th>
+                </tr>
+                </thead>
+                <tbody>
+                @if (_history.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted">Sem decisões registadas ainda.</td></tr>
+                }
+                else
+                {
+                    @foreach (var decision in _history)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@decision.RequestId.ToString()[..8]</td>
+                            <td>@decision.Decision</td>
+                            <td>@decision.Reviewer</td>
+                            <td>@(decision.OverrideFlag ? "Sim" : "Não")</td>
+                            <td>@decision.ReviewDurationMs ms</td>
+                            <td>@decision.DecidedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (_lastDecision is not null)
+{
+    <div class="alert alert-info mt-3 mb-0">
+        Decisão registada: <strong>@_lastDecision.Decision</strong> para request
+        <strong>@_lastDecision.RequestId.ToString()[..8]</strong> por @_lastDecision.Reviewer.
+    </div>
+}
+
+@code {
+    private readonly List<CreditAI.Application.Abstractions.HumanReviewQueueItemDto> _queue = new();
+    private readonly List<CreditAI.Application.Abstractions.HumanReviewDecisionHistoryDto> _history = new();
+    private CreditAI.Application.Abstractions.HumanReviewDecisionDto? _lastDecision;
+    private string _enqueueRequestIdText = string.Empty;
+    private string _enqueueReviewer = "analyst@creditai.local";
+    private bool _enqueueSubmitting;
+    private string? _enqueueError;
+    private string? _enqueueSuccess;
+    private string _riskFilter = string.Empty;
+    private string _reviewerFilter = string.Empty;
+    private string _requestIdFilter = string.Empty;
+    private string _sortBy = "createdAt";
+    private string _sortDirection = "desc";
+    private int _pageSize = 20;
+    private int _pageNumber = 1;
+    private readonly HashSet<Guid> _selectedRequestIds = new();
+    private string _batchDecision = "APPROVED";
+    private string _batchJustification = "Decisão em lote aplicada pelo analista.";
+    private bool _batchSubmitting;
+    private string? _batchError;
+    private string? _batchSuccess;
+    private bool _preferencesLoaded;
+    private const string PreferencesStorageKey = "creditai.humanreview.preferences";
+
+    private List<CreditAI.Application.Abstractions.HumanReviewQueueItemDto> FilteredQueue =>
+        SortQueue(
+            _queue
+            .Where(x => string.IsNullOrWhiteSpace(_riskFilter) || string.Equals(x.RiskClass, _riskFilter, StringComparison.OrdinalIgnoreCase))
+            .Where(x => string.IsNullOrWhiteSpace(_reviewerFilter) || x.Reviewer.Contains(_reviewerFilter, StringComparison.OrdinalIgnoreCase))
+            .Where(x => string.IsNullOrWhiteSpace(_requestIdFilter) || x.RequestId.ToString("N").Contains(_requestIdFilter.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToList());
+
+    private List<CreditAI.Application.Abstractions.HumanReviewQueueItemDto> PagedQueue =>
+        FilteredQueue
+            .Skip((CurrentPage - 1) * _pageSize)
+            .Take(_pageSize)
+            .ToList();
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(FilteredQueue.Count / (double)_pageSize));
+    private int CurrentPage => Math.Min(Math.Max(1, _pageNumber), TotalPages);
+    private int PageStartItem => FilteredQueue.Count == 0 ? 0 : ((CurrentPage - 1) * _pageSize) + 1;
+    private int PageEndItem => FilteredQueue.Count == 0 ? 0 : Math.Min(CurrentPage * _pageSize, FilteredQueue.Count);
+    private bool IsAllVisibleSelected => PagedQueue.Count > 0 && PagedQueue.All(x => _selectedRequestIds.Contains(x.RequestId));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshQueueAsync();
+        await RefreshHistoryAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _preferencesLoaded)
+            return;
+
+        await LoadPreferencesAsync();
+        _preferencesLoaded = true;
+        StateHasChanged();
+    }
+
+    private async Task RefreshQueueAsync()
+    {
+        _queue.Clear();
+        var queue = await ApiClient.GetHumanReviewQueueAsync(CancellationToken.None);
+        _queue.AddRange(queue);
+        _selectedRequestIds.RemoveWhere(id => _queue.All(q => q.RequestId != id));
+    }
+
+    private List<CreditAI.Application.Abstractions.HumanReviewQueueItemDto> SortQueue(List<CreditAI.Application.Abstractions.HumanReviewQueueItemDto> queue)
+    {
+        var isAsc = string.Equals(_sortDirection, "asc", StringComparison.OrdinalIgnoreCase);
+        var ordered = _sortBy switch
+        {
+            "score" => isAsc ? queue.OrderBy(x => x.ScorePoints) : queue.OrderByDescending(x => x.ScorePoints),
+            "risk" => isAsc ? queue.OrderBy(x => RiskRank(x.RiskClass)) : queue.OrderByDescending(x => RiskRank(x.RiskClass)),
+            "reviewer" => isAsc ? queue.OrderBy(x => x.Reviewer) : queue.OrderByDescending(x => x.Reviewer),
+            _ => isAsc ? queue.OrderBy(x => x.CreatedAt) : queue.OrderByDescending(x => x.CreatedAt)
+        };
+
+        return ordered.ToList();
+    }
+
+    private async Task EnqueueByRequestIdAsync()
+    {
+        _enqueueSubmitting = true;
+        _enqueueError = null;
+        _enqueueSuccess = null;
+
+        try
+        {
+            if (!Guid.TryParse(_enqueueRequestIdText, out var requestId))
+            {
+                _enqueueError = "RequestId inválido (GUID).";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_enqueueReviewer))
+            {
+                _enqueueError = "Informe o revisor.";
+                return;
+            }
+
+            await ApiClient.EnqueueHumanReviewAsync(requestId, _enqueueReviewer.Trim(), CancellationToken.None);
+
+            _enqueueSuccess = $"Pedido {requestId.ToString()[..8]} enfileirado para revisão.";
+            _enqueueRequestIdText = string.Empty;
+            await RefreshQueueAsync();
+        }
+        catch (Exception ex)
+        {
+            _enqueueError = ex.Message;
+        }
+        finally
+        {
+            _enqueueSubmitting = false;
+        }
+    }
+
+    private async Task Decide(CreditAI.Application.Abstractions.HumanReviewQueueItemDto item, string decision)
+    {
+        _lastDecision = await ApiClient.RegisterHumanReviewDecisionAsync(
+            item.RequestId,
+            item.Reviewer,
+            decision,
+            $"Decisão {decision} registada por {item.Reviewer}.",
+            reviewDurationMs: 12000,
+            overrideFlag: false,
+            CancellationToken.None);
+        _queue.Remove(item);
+        _selectedRequestIds.Remove(item.RequestId);
+        await RefreshHistoryAsync();
+    }
+
+    private bool IsSelected(Guid requestId) => _selectedRequestIds.Contains(requestId);
+
+    private void ToggleSelection(Guid requestId, object? value)
+    {
+        var isChecked = value as bool? == true;
+        if (isChecked)
+            _selectedRequestIds.Add(requestId);
+        else
+            _selectedRequestIds.Remove(requestId);
+    }
+
+    private void ToggleSelectAllVisible(ChangeEventArgs args)
+    {
+        var isChecked = args.Value as bool? == true;
+        if (isChecked)
+        {
+            foreach (var item in PagedQueue)
+                _selectedRequestIds.Add(item.RequestId);
+        }
+        else
+        {
+            foreach (var item in PagedQueue)
+                _selectedRequestIds.Remove(item.RequestId);
+        }
+    }
+
+    private void ClearSelection()
+    {
+        _selectedRequestIds.Clear();
+    }
+
+    private async Task ApplyBatchDecisionAsync()
+    {
+        _batchSubmitting = true;
+        _batchError = null;
+        _batchSuccess = null;
+
+        try
+        {
+            if (_selectedRequestIds.Count == 0)
+            {
+                _batchError = "Selecione pelo menos um caso.";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_batchJustification))
+            {
+                _batchError = "Informe uma justificação comum para o lote.";
+                return;
+            }
+
+            var selectedItems = _queue
+                .Where(x => _selectedRequestIds.Contains(x.RequestId))
+                .ToList();
+
+            var decisions = await ApiClient.RegisterBatchHumanReviewDecisionAsync(
+                Guid.NewGuid(),
+                selectedItems.Select(x => x.RequestId).ToList(),
+                _batchDecision,
+                $"{_batchJustification} [batch]",
+                reviewDurationMs: 15000,
+                overrideFlag: false,
+                CancellationToken.None);
+
+            _lastDecision = decisions.LastOrDefault();
+            _batchSuccess = $"{decisions.Count} caso(s) atualizados com decisão {_batchDecision}.";
+            _selectedRequestIds.Clear();
+            await RefreshQueueAsync();
+            await RefreshHistoryAsync();
+        }
+        catch (Exception ex)
+        {
+            _batchError = ex.Message;
+        }
+        finally
+        {
+            _batchSubmitting = false;
+        }
+    }
+
+    private async Task RefreshHistoryAsync()
+    {
+        _history.Clear();
+        var history = await ApiClient.GetHumanReviewHistoryAsync(20, CancellationToken.None);
+        _history.AddRange(history);
+    }
+
+    private async Task SavePreferencesSafeAsync()
+    {
+        if (!_preferencesLoaded)
+            return;
+
+        _pageNumber = 1;
+        await SavePreferencesAsync();
+    }
+
+    private async Task OnPageSizeChangedAsync()
+    {
+        _pageNumber = 1;
+        await SavePreferencesSafeAsync();
+    }
+
+    private async Task SavePreferencesAsync()
+    {
+        var dto = new HumanReviewPreferencesDto(_riskFilter, _reviewerFilter, _requestIdFilter, _sortBy, _sortDirection, _pageSize);
+        var json = System.Text.Json.JsonSerializer.Serialize(dto);
+        await JSRuntime.InvokeVoidAsync("creditAiStorageSet", PreferencesStorageKey, json);
+    }
+
+    private async Task LoadPreferencesAsync()
+    {
+        var raw = await JSRuntime.InvokeAsync<string?>("creditAiStorageGet", PreferencesStorageKey);
+        if (string.IsNullOrWhiteSpace(raw))
+            return;
+
+        try
+        {
+            var dto = System.Text.Json.JsonSerializer.Deserialize<HumanReviewPreferencesDto>(raw);
+            if (dto is null)
+                return;
+
+            _riskFilter = dto.RiskFilter ?? string.Empty;
+            _reviewerFilter = dto.ReviewerFilter ?? string.Empty;
+            _requestIdFilter = dto.RequestIdFilter ?? string.Empty;
+            _sortBy = string.IsNullOrWhiteSpace(dto.SortBy) ? "createdAt" : dto.SortBy;
+            _sortDirection = string.IsNullOrWhiteSpace(dto.SortDirection) ? "desc" : dto.SortDirection;
+            _pageSize = dto.PageSize is 10 or 20 or 50 or 100 ? dto.PageSize.Value : 20;
+        }
+        catch
+        {
+            // Ignora payloads antigos/corrompidos de localStorage.
+        }
+    }
+
+    private void PreviousPage()
+    {
+        if (_pageNumber > 1)
+            _pageNumber--;
+    }
+
+    private void NextPage()
+    {
+        if (_pageNumber < TotalPages)
+            _pageNumber++;
+    }
+
+    private static int RiskRank(string riskClass) => riskClass.ToUpperInvariant() switch
+    {
+        "LOW" => 1,
+        "MEDIUM" => 2,
+        "HIGH" => 3,
+        _ => 4
+    };
+
+    private static string RiskClass(string riskClass) => riskClass switch
+    {
+        "LOW" => "status-ok",
+        "MEDIUM" => "status-neutral",
+        "HIGH" => "status-warn",
+        _ => "status-bad"
+    };
+
+    private sealed record HumanReviewPreferencesDto(
+        string? RiskFilter,
+        string? ReviewerFilter,
+        string? RequestIdFilter,
+        string? SortBy,
+        string? SortDirection,
+        int? PageSize = null);
+
+}

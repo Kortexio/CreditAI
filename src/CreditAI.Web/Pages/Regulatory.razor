@@ -1,0 +1,167 @@
+@page "/regulatory"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
+@using CreditAI.Application.Abstractions
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+
+<PageTitle>Regulatorio</PageTitle>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h1 class="h5 mb-0">Reporte mensal CRC</h1>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label">Ano</label>
+                        <InputNumber class="form-control" @bind-Value="_reportYear" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Mes</label>
+                        <InputNumber class="form-control" @bind-Value="_reportMonth" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">ID pedido (exposicao)</label>
+                        <InputText class="form-control font-monospace" @bind-Value="_crcRequestIdText" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Montante exposicao</label>
+                        <InputNumber class="form-control" @bind-Value="_exposureAmount" />
+                    </div>
+                </div>
+                <AuthorizeView Policy="CreditWrite">
+                    <button class="btn btn-primary mt-3" @onclick="SubmitCrcReportAsync" disabled="@_submitting">Submeter reporte CRC</button>
+                </AuthorizeView>
+                @if (!string.IsNullOrWhiteSpace(_crcSuccess))
+                {
+                    <div class="alert alert-success mt-3 mb-0 small">@_crcSuccess</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h5 mb-0">Exportacao supervisor</h2>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">Resumo de decisoes, EWI, watchlist, drift e AML para pedidos de informacao (BdP/SREP).</p>
+                <AuthorizeView Policy="AuditRead">
+                    <button class="btn btn-outline-primary" @onclick="LoadSupervisorExportAsync" disabled="@_exportLoading">Gerar resumo</button>
+                </AuthorizeView>
+                @if (_export is not null)
+                {
+                    <ul class="small mt-3 mb-0">
+                        <li>Decisoes: @_export.DecisionsCount</li>
+                        <li>Sinais EWI: @_export.EarlyWarningSignalsCount</li>
+                        <li>Watchlist ativa: @_export.WatchlistActiveCount</li>
+                        <li>Alertas drift: @_export.ModelDriftAlertsCount</li>
+                        <li>Hits sancoes AML: @_export.AmlSanctionsHitsCount</li>
+                    </ul>
+                }
+                <AuthorizeView Policy="AuditRead">
+                    <button class="btn btn-outline-secondary btn-sm mt-3" @onclick="LoadCirbeExportAsync" disabled="@_cirbeLoading">Export CIRBE (stub)</button>
+                </AuthorizeView>
+                @if (_cirbe is not null)
+                {
+                    <div class="small text-muted mt-2">CIRBE @_cirbe.FormatVersion: @_cirbe.RecordCount registo(s)</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-danger mt-3">@_error</div>
+}
+
+@code {
+    private int _reportYear = 2026;
+    private int _reportMonth = 6;
+    private string _crcRequestIdText = "";
+    private decimal _exposureAmount = 10000;
+    private bool _submitting;
+    private bool _exportLoading;
+    private string? _crcSuccess;
+    private string? _error;
+    private SupervisorExportDto? _export;
+    private CirbeExportDto? _cirbe;
+    private bool _cirbeLoading;
+
+    private async Task SubmitCrcReportAsync()
+    {
+        if (!Guid.TryParse(_crcRequestIdText, out var requestId))
+        {
+            _error = "ID do pedido invalido.";
+            return;
+        }
+
+        _submitting = true;
+        _error = null;
+        _crcSuccess = null;
+        try
+        {
+            var result = await ApiClient.SubmitCrcMonthlyReportAsync(
+                _reportYear,
+                _reportMonth,
+                [new CrcMonthlyReportEntryRequest(requestId, _exposureAmount)],
+                CancellationToken.None);
+            _crcSuccess = $"Reporte submetido: {result.SubmissionReference} ({result.EntryCount} entradas).";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private async Task LoadSupervisorExportAsync()
+    {
+        _exportLoading = true;
+        _error = null;
+        try
+        {
+            _export = await ApiClient.GetSupervisorExportAsync(
+                DateTimeOffset.UtcNow.AddDays(-30),
+                DateTimeOffset.UtcNow,
+                200,
+                CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _exportLoading = false;
+        }
+    }
+
+    private async Task LoadCirbeExportAsync()
+    {
+        _cirbeLoading = true;
+        _error = null;
+        try
+        {
+            _cirbe = await ApiClient.GetCirbeExportAsync(
+                DateTimeOffset.UtcNow.AddDays(-30),
+                DateTimeOffset.UtcNow,
+                null,
+                CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _cirbeLoading = false;
+        }
+    }
+}

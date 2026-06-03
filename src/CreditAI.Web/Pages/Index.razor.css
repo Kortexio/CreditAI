@@ -1,0 +1,46 @@
+.dashboard-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.kpi-card {
+    border-radius: 0.65rem;
+    padding: 0.95rem 1rem;
+    border: 1px solid #dde5f0;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.kpi-label {
+    color: #49607d;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+}
+
+.kpi-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #16324f;
+}
+
+.kpi-primary {
+    background: linear-gradient(180deg, #f3f8ff 0%, #edf5ff 100%);
+}
+
+.kpi-success {
+    background: linear-gradient(180deg, #effaf4 0%, #e7f7ee 100%);
+}
+
+.kpi-warning {
+    background: linear-gradient(180deg, #fff8ee 0%, #fff2e0 100%);
+}
+
+.kpi-neutral {
+    background: linear-gradient(180deg, #f5f7fb 0%, #edf1f8 100%);
+}

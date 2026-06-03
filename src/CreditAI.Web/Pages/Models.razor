@@ -1,0 +1,296 @@
+@page "/models"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
+@using CreditAI.Application.Abstractions
+@using CreditAI.Domain.Entities
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+
+<PageTitle>Modelos</PageTitle>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h1 class="h5 mb-0">Model registry e valida˜˜o independente</h1>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Segmento</label>
+                <InputSelect class="form-select" @bind-Value="_newSegment">
+                    @foreach (var value in Enum.GetValues<ApplicantSegment>())
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Vers˜o do modelo</label>
+                <InputText class="form-control" @bind-Value="_newModelVersion" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Resumo de valida˜˜o</label>
+                <InputText class="form-control" @bind-Value="_newValidationSummary" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Criado por</label>
+                <InputText class="form-control" @bind-Value="_newCreatedBy" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Model card URI</label>
+                <InputText class="form-control" @bind-Value="_newModelCardUri" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Validador independente</label>
+                <InputText class="form-control" @bind-Value="_newValidator" />
+            </div>
+            <div class="col-md-3">
+                <div class="form-check mt-4">
+                    <InputCheckbox class="form-check-input" @bind-Value="_newFairnessPassed" />
+                    <label class="form-check-label">Fairness OK</label>
+                </div>
+            </div>
+            <div class="col-12">
+                <AuthorizeView Policy="ModelRiskWrite">
+                    <button class="btn btn-primary" @onclick="RegisterDraftAsync" disabled="@_registerSubmitting">Registar draft</button>
+                </AuthorizeView>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_registerError))
+        {
+            <div class="alert alert-danger mt-3 mb-0">@_registerError</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(_registerSuccess))
+        {
+            <div class="alert alert-success mt-3 mb-0">@_registerSuccess</div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Entradas do registry</h2>
+        <button class="btn btn-outline-secondary btn-sm" @onclick="LoadAsync">Atualizar</button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                <tr>
+                    <th>Segmento</th>
+                    <th>Vers˜o</th>
+                    <th>Status</th>
+                    <th>Criado em</th>
+                    <th>Aprovado por</th>
+                    <th>A˜˜o</th>
+                </tr>
+                </thead>
+                <tbody>
+                @if (_entries.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted">Sem modelos registados.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in _entries)
+                    {
+                        <tr>
+                            <td>@item.Segment</td>
+                            <td>@item.ModelVersion</td>
+                            <td>
+                                <span class="badge @(item.Status == "APPROVED" ? "bg-success" : item.Status == "RETIRED" ? "bg-secondary" : "bg-warning text-dark")">
+                                    @item.Status
+                                </span>
+                            </td>
+                            <td>@item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@(item.ApprovedBy ?? "-")</td>
+                            <td>
+                                @if (item.Status is "DRAFT" or "VALIDATED")
+                                {
+                                    <AuthorizeView Policy="ModelRiskWrite">
+                                        <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => RunBacktestAsync(item.Id)" disabled="@_backtestSubmitting">Backtest</button>
+                                        <button class="btn btn-sm btn-success" @onclick="() => ApproveAsync(item.Id)" disabled="@_approveSubmitting">Aprovar</button>
+                                    </AuthorizeView>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_approveError))
+{
+    <div class="alert alert-danger mt-3 mb-0">@_approveError</div>
+}
+@if (!string.IsNullOrWhiteSpace(_approveSuccess))
+{
+    <div class="alert alert-success mt-3 mb-0">@_approveSuccess</div>
+}
+
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Alertas de drift / PSI</h2>
+        <button class="btn btn-outline-secondary btn-sm" @onclick="LoadDriftAlertsAsync">Atualizar</button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                <tr>
+                    <th>Pedido</th>
+                    <th>Segmento</th>
+                    <th>PSI</th>
+                    <th>Diverg. PD</th>
+                    <th>N?vel</th>
+                    <th>Modelo / Challenger</th>
+                    <th>Quando</th>
+                </tr>
+                </thead>
+                <tbody>
+                @if (_driftAlerts.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-muted">Sem alertas de drift.</td></tr>
+                }
+                else
+                {
+                    @foreach (var alert in _driftAlerts)
+                    {
+                        <tr class="@(alert.AlertLevel == "HIGH" ? "table-danger" : "table-warning")">
+                            <td class="small font-monospace">@alert.RequestId.ToString("N")[..8]...</td>
+                            <td>@alert.Segment</td>
+                            <td>@alert.PsiScore.ToString("F3")</td>
+                            <td>@alert.PdDivergence.ToString("P2")</td>
+                            <td>@alert.AlertLevel</td>
+                            <td class="small">@alert.ModelVersion / @(alert.ChallengerVersion ?? "-")</td>
+                            <td class="small">@alert.CreatedAt.ToLocalTime().ToString("g")</td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly List<ModelRegistryEntryDto> _entries = [];
+    private readonly List<ModelDriftAlertDto> _driftAlerts = [];
+
+    private ApplicantSegment _newSegment = ApplicantSegment.Consumer;
+    private string _newModelVersion = "consumer-v1.1.0";
+    private string _newValidationSummary = "Backtesting aprovado; PSI < 0.1";
+    private string _newCreatedBy = "modelrisk@creditai.local";
+    private string _newModelCardUri = "https://model-cards.creditai.local/consumer-v1.1.0";
+    private string _newValidator = "validator@creditai.local";
+    private bool _newFairnessPassed = true;
+    private static readonly ModelMetricsDto _defaultMetrics = new(0.78, 0.56, 0.32, 0.12, 0.08);
+
+    private bool _registerSubmitting;
+    private bool _backtestSubmitting;
+    private string? _registerError;
+    private string? _registerSuccess;
+
+    private bool _approveSubmitting;
+    private string? _approveError;
+    private string? _approveSuccess;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        await LoadDriftAlertsAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var items = await ApiClient.GetModelRegistryAsync(null, CancellationToken.None);
+        _entries.Clear();
+        _entries.AddRange(items);
+    }
+
+    private async Task LoadDriftAlertsAsync()
+    {
+        var alerts = await ApiClient.GetModelDriftAlertsAsync(null, 50, CancellationToken.None);
+        _driftAlerts.Clear();
+        _driftAlerts.AddRange(alerts);
+    }
+
+    private async Task RegisterDraftAsync()
+    {
+        _registerSubmitting = true;
+        _registerError = null;
+        _registerSuccess = null;
+
+        try
+        {
+            var draft = await ApiClient.RegisterModelDraftAsync(
+                _newSegment,
+                _newModelVersion,
+                _newValidationSummary,
+                _newCreatedBy,
+                _newModelCardUri,
+                _defaultMetrics,
+                _newFairnessPassed,
+                _newValidator,
+                CancellationToken.None);
+
+            _registerSuccess = $"Modelo draft registado ({draft.Id}). Execute backtest antes de aprovar.";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _registerError = ex.Message;
+        }
+        finally
+        {
+            _registerSubmitting = false;
+        }
+    }
+
+    private async Task RunBacktestAsync(Guid modelId)
+    {
+        _backtestSubmitting = true;
+        _approveError = null;
+        _approveSuccess = null;
+        try
+        {
+            var report = await ApiClient.RunModelBacktestAsync(modelId, "modelrisk@creditai.local", CancellationToken.None);
+            _approveSuccess = report.Pass
+                ? "Backtest PASS ˜ modelo VALIDATED, pronto para aprovacao."
+                : "Backtest FAIL ˜ reveja metricas antes de aprovar.";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _approveError = ex.Message;
+        }
+        finally
+        {
+            _backtestSubmitting = false;
+        }
+    }
+
+    private async Task ApproveAsync(Guid modelId)
+    {
+        _approveSubmitting = true;
+        _approveError = null;
+        _approveSuccess = null;
+
+        try
+        {
+            await ApiClient.ApproveModelAsync(modelId, "supervisor@creditai.local", "Aprovado ap˜s valida˜˜o independente.", CancellationToken.None);
+            _approveSuccess = "Modelo aprovado e vers˜es anteriores do segmento foram retiradas.";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _approveError = ex.Message;
+        }
+        finally
+        {
+            _approveSubmitting = false;
+        }
+    }
+}

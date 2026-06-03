@@ -1,0 +1,36 @@
+# Build
+bin/
+obj/
+out/
+*.user
+*.suo
+*.cache
+*.dll
+*.pdb
+*.exe
+
+# IDE
+.vs/
+.idea/
+*.swp
+
+# Secrets / local env
+.env
+*.pfx
+secrets.json
+
+# Playwright / test artifacts
+.playwright/
+TestResults/
+*.trx
+
+# OS
+Thumbs.db
+.DS_Store
+
+# NuGet
+packages/
+*.nupkg
+
+# ONNX artifacts (optional — uncomment to version control)
+# artifacts/onnx/*.onnx
