@@ -1,15 +1,14 @@
-# Artefactos ONNX (scoring)
+# Artefactos ONNX
 
-Coloque aqui os modelos exportados do Azure ML, um ficheiro por versão:
+Ficheiros `{modelVersion}.onnx` consumidos por `OnnxScoringService` (`Scoring:Onnx:ArtifactsDirectory`).
 
-- `consumer-v1.0.0.onnx`
-- `sme-v1.0.0.onnx`
-- `corporate-v1.0.0.onnx`
+Gerar localmente:
 
-Entrada esperada: tensor `feature_vector` com shape `[1, 5]` na ordem:
+```bash
+pip install numpy scikit-learn skl2onnx onnx
+python tools/export_scorecard_onnx.py --output artifacts/onnx
+```
 
-`debt_ratio`, `income_stability`, `external_incidents_12m`, `leverage_ratio`, `sector_risk`
+Versoes de producao: `consumer-v1.0.0`, `sme-v1.0.0`, `corporate-v1.0.0`.
 
-Saída: tensor escalar com PD 12 meses (0–1).
-
-Ative em `Scoring:Onnx:Enabled=true`. Sem ficheiro, o motor usa o scorecard determinístico (ou simulador em dev com `UseSimulatorWhenArtifactMissing=true`).
+Os `.onnx` podem estar no `.gitignore`; em CI/dev usa-se `UseSimulatorWhenArtifactMissing=true` se o ficheiro nao existir.

@@ -9,14 +9,19 @@ public interface ICreditRequestIntakeService
     Task<IReadOnlyList<CreditRequestDto>> GetLatestAsync(int take, CancellationToken ct);
 }
 
+public sealed record CreditRequestConsents(
+    bool CreditAssessment,
+    bool RegulatoryCompliance,
+    bool OpenBanking = false);
+
 public sealed record CreateCreditRequestCommand(
     Guid TenantId,
     ApplicantType ApplicantType,
     ApplicantSegment Segment,
     decimal AmountRequested,
     int TermMonths,
-    string Purpose
-);
+    string Purpose,
+    CreditRequestConsents? Consents = null);
 
 public sealed record CreditRequestDto(
     Guid Id,
@@ -27,5 +32,6 @@ public sealed record CreditRequestDto(
     int TermMonths,
     string Purpose,
     CreditRequestStatus Status,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    CreditRequestConsents Consents
 );

@@ -24,6 +24,17 @@ stages:
             displayName: Build
 
           - script: >
+              dotnet run --project tools/CreditAI.MrmGate/CreditAI.MrmGate.csproj
+              -c Release --no-build
+            displayName: Gate MRM (model cards + seccoes obrigatorias)
+
+          - script: >
+              dotnet test tests/CreditAI.UnitTests/CreditAI.UnitTests.csproj
+              -c Release --no-build --verbosity normal
+              --logger "trx;LogFileName=unit-tests.trx"
+            displayName: Unit tests (MRM gate, model cards)
+
+          - script: >
               dotnet test tests/CreditAI.ArchitectureTests/CreditAI.ArchitectureTests.csproj
               -c Release --no-build --verbosity normal
               --logger "trx;LogFileName=architecture-tests.trx"

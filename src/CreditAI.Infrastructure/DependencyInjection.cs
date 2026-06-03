@@ -1,4 +1,6 @@
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
+using CreditAI.Infrastructure.Agents;
 using CreditAI.Infrastructure.Aml;
 using CreditAI.Infrastructure.DecisionPackage;
 using CreditAI.Infrastructure.Audit;
@@ -10,6 +12,7 @@ using CreditAI.Infrastructure.Monitoring;
 using CreditAI.Infrastructure.Narrative;
 using CreditAI.Infrastructure.Persistence;
 using CreditAI.Infrastructure.Pipeline;
+using CreditAI.Infrastructure.Integrations;
 using CreditAI.Infrastructure.Providers;
 using CreditAI.Infrastructure.Regulatory;
 using CreditAI.Infrastructure.Scoring;
@@ -28,13 +31,12 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCreditAiInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("CreditAiDatabase")
-            ?? "Host=localhost;Port=5432;Database=creditai;Username=postgres;Password=postgres";
-
-        services.AddDbContext<CreditAiDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddCreditAiIntegrations(configuration);
+        services.AddCreditAiDbContext(configuration);
 
         services.Configure<OllamaOptions>(configuration.GetSection(OllamaOptions.SectionName));
         services.Configure<ModelRiskOptions>(configuration.GetSection(ModelRiskOptions.SectionName));
+        services.Configure<F1ComplianceOptions>(configuration.GetSection(F1ComplianceOptions.SectionName));
         services.Configure<ModelPromotionThresholds>(configuration.GetSection(ModelPromotionThresholds.SectionName));
         services.Configure<OnnxScoringOptions>(configuration.GetSection(OnnxScoringOptions.SectionName));
         services.Configure<EarlyWarningBatchOptions>(configuration.GetSection(EarlyWarningBatchOptions.SectionName));
@@ -53,12 +55,14 @@ public static class DependencyInjection
         services.AddScoped<IModelDriftMonitor, ModelDriftMonitorService>();
         services.AddScoped<INarrativeGroundingChecker, NumericNarrativeGroundingChecker>();
         services.AddScoped<INarrativeWriter, GuardedNarrativeWriter>();
-        services.AddScoped<ICrcGateway, StubCrcGateway>();
-        services.AddScoped<StubOpenBankingProvider>();
-        services.AddScoped<IDataProvider>(sp =>
-            new InstrumentedDataProvider(
-                sp.GetRequiredService<StubOpenBankingProvider>(),
-                sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<InstrumentedDataProvider>>()));
+
+        services.AddScoped<ICollectionAgent, BehavioralCollectionAgent>();
+        services.AddScoped<ICollectionAgent, FinancialCollectionAgent>();
+        services.AddScoped<ICollectionAgent, LegalStructureCollectionAgent>();
+        services.AddScoped<ICollectionAgent, SectorMacroCollectionAgent>();
+        services.AddScoped<ICollectionAgent, SanctionsAmlCollectionAgent>();
+        services.AddScoped<ICollectionAgent, IncomeCollectionAgent>();
+        services.AddScoped<ICollectionAgentOrchestrator, CollectionAgentOrchestrator>();
         services.AddScoped<ICrcMonthlyReportService, CrcMonthlyReportService>();
         services.AddScoped<IEarlyWarningMonitorService, PostConcessionMonitoringService>();
         services.AddScoped<IEarlyWarningBatchRunner, EarlyWarningBatchRunner>();
@@ -66,10 +70,14 @@ public static class DependencyInjection
         services.AddScoped<ICirbeExportService, CirbeExportService>();
         services.AddScoped<IOperationalHealthService, OperationalHealthService>();
         services.AddScoped<IRiskDashboardService, RiskDashboardService>();
+        services.AddScoped<IModelCardValidator, ModelCardValidator>();
+        services.AddScoped<ModelPromotionGate>();
         services.AddScoped<IModelRegistryService, ModelRegistryService>();
         services.AddScoped<IModelBacktestingService, ModelBacktestingService>();
         services.AddScoped<IApplicantExplanationService, ApplicantExplanationService>();
         services.AddScoped<ICreditDecisionPackageService, CreditDecisionPackageService>();
+        services.AddScoped<ICreditDossierService, CreditDossierService>();
+        services.AddScoped<IUifGoAmlExportService, UifGoAmlExportService>();
         services.AddScoped<IAmlScreeningService, AmlScreeningService>();
         services.AddScoped<ISolvencyAssessor, DeterministicSolvencyAssessor>();
         services.AddScoped<ICreditDecisionPipeline, CreditDecisionPipeline>();

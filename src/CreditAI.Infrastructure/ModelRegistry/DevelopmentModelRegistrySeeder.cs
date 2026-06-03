@@ -64,7 +64,7 @@ public sealed class DevelopmentModelRegistrySeeder : IHostedService
                         version,
                         "Seed desenvolvimento — validacao independente",
                         "seed@creditai.local",
-                        $"https://model-cards.creditai.local/{version}",
+                        $"repo://ml/model_cards/{version}.md",
                         new ModelMetricsDto(0.78, 0.56, 0.32, 0.12, 0.08),
                         true,
                         "validator@creditai.local"),

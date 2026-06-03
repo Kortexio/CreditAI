@@ -1,0 +1,43 @@
+@page
+@model CreditAI.Web.Areas.Identity.Pages.Account.Manage.IndexModel
+@{
+    ViewData["Title"] = "Perfil";
+    ViewData["ActivePage"] = ManageNavPages.Index;
+}
+
+<h2>@ViewData["Title"]</h2>
+<partial name="_StatusMessage" model="Model.StatusMessage" />
+
+<form id="profile-form" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    <div class="mb-3">
+        <label class="form-label">Nome completo</label>
+        <input class="form-control" value="@Model.FullName" disabled />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input class="form-control" value="@Model.Email" disabled />
+        <div class="form-text">
+            <a asp-page="./Email">Alterar email</a>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Nome de utilizador</label>
+        <input class="form-control" value="@Model.Username" disabled />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Input.PhoneNumber" class="form-label"></label>
+        <input asp-for="Input.PhoneNumber" class="form-control" />
+        <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+    </div>
+
+    <button id="update-profile-button" type="submit" class="btn btn-primary">Guardar</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

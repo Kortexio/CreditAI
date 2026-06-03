@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CreditAI.Application.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace CreditAI.API.Authentication;

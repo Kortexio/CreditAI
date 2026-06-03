@@ -14,16 +14,18 @@ public sealed class CreditProcessCompletionTests
     public async Task FullProcess_WithoutHumanReview_ShouldPersistPackageAndFinalize()
     {
         await using var db = CreateDb();
+        await ModelRegistryTestHelper.RegisterAllSegmentsApprovedAsync(db, CancellationToken.None);
         var intake = new CreditRequestIntakeService(db);
+        var (registry, _) = ModelRegistryTestHelper.CreateServices(db);
         var created = await intake.CreateAsync(new CreateCreditRequestCommand(
             Guid.NewGuid(),
-            ApplicantType.Natural,
-            ApplicantSegment.Consumer,
+            ApplicantType.Legal,
+            ApplicantSegment.Sme,
             18000,
             48,
-            "processo completo auto"), CancellationToken.None);
+            "processo completo auto pme"), CancellationToken.None);
 
-        var pipeline = PipelineTestFactory.Create(db, intake);
+        var pipeline = PipelineTestFactory.Create(db, intake, modelRegistry: registry);
         var snapshot = await pipeline.BuildDecisionSnapshotAsync(created.Id, CancellationToken.None);
 
         Assert.NotNull(snapshot.ProposalId);
@@ -57,8 +59,10 @@ public sealed class CreditProcessCompletionTests
     public async Task FullProcess_WithHumanReview_ShouldFinalizeAfterAnalystDecision()
     {
         await using var db = CreateDb();
+        await ModelRegistryTestHelper.RegisterAllSegmentsApprovedAsync(db, CancellationToken.None);
         var intake = new CreditRequestIntakeService(db);
-        var pipeline = PipelineTestFactory.Create(db, intake);
+        var (registry, _) = ModelRegistryTestHelper.CreateServices(db);
+        var pipeline = PipelineTestFactory.Create(db, intake, modelRegistry: registry);
         var humanReview = new HumanReviewService(
             db,
             pipeline,

@@ -56,7 +56,14 @@ public sealed class ApiErrorMappingTests
         var controller = new CreditRequestsController(new StubIntakeService());
 
         var response = await controller.Create(
-            new CreateCreditRequestRequest(Guid.NewGuid(), ApplicantType.Natural, ApplicantSegment.Consumer, 0, 48, "teste"),
+            new CreateCreditRequestRequest(
+                Guid.NewGuid(),
+                ApplicantType.Natural,
+                ApplicantSegment.Consumer,
+                0,
+                48,
+                "teste",
+                new CreditRequestConsents(true, true)),
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(response.Result);
@@ -187,7 +194,8 @@ public sealed class ApiErrorMappingTests
                 command.TermMonths,
                 command.Purpose,
                 CreditRequestStatus.Intake,
-                DateTimeOffset.UtcNow));
+                DateTimeOffset.UtcNow,
+                command.Consents ?? new CreditRequestConsents(true, true)));
         }
 
         public Task<CreditRequestDto?> GetByIdAsync(Guid requestId, CancellationToken ct) => Task.FromResult<CreditRequestDto?>(null);

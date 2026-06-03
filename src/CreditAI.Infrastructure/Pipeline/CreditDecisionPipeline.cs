@@ -1,4 +1,5 @@
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
 using CreditAI.Domain.Entities;
 using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.ModelRisk;
@@ -16,6 +17,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
     private readonly ICreditRequestIntakeService _creditRequestIntakeService;
     private readonly ICrcGateway _crcGateway;
     private readonly IReadOnlyList<IDataProvider> _dataProviders;
+    private readonly ICollectionAgentOrchestrator _collectionOrchestrator;
     private readonly CreditAiDbContext _dbContext;
     private readonly IModelRegistryService _modelRegistryService;
     private readonly IAmlScreeningService _amlScreeningService;
@@ -24,6 +26,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
     private readonly IChallengerScoringEngine _challengerScoringEngine;
     private readonly IModelDriftMonitor _modelDriftMonitor;
     private readonly ModelRiskOptions _modelRiskOptions;
+    private readonly F1ComplianceOptions _f1Options;
 
     public CreditDecisionPipeline(
         IScoringEngine scoringEngine,
@@ -31,6 +34,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         ICreditRequestIntakeService creditRequestIntakeService,
         ICrcGateway crcGateway,
         IEnumerable<IDataProvider> dataProviders,
+        ICollectionAgentOrchestrator collectionOrchestrator,
         CreditAiDbContext dbContext,
         IModelRegistryService modelRegistryService,
         IAmlScreeningService amlScreeningService,
@@ -38,13 +42,15 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         ICreditDecisionPackageService packageService,
         IChallengerScoringEngine challengerScoringEngine,
         IModelDriftMonitor modelDriftMonitor,
-        IOptions<ModelRiskOptions> modelRiskOptions)
+        IOptions<ModelRiskOptions> modelRiskOptions,
+        IOptions<F1ComplianceOptions> f1Options)
     {
         _scoringEngine = scoringEngine;
         _narrativeWriter = narrativeWriter;
         _creditRequestIntakeService = creditRequestIntakeService;
         _crcGateway = crcGateway;
         _dataProviders = dataProviders.ToList();
+        _collectionOrchestrator = collectionOrchestrator;
         _dbContext = dbContext;
         _modelRegistryService = modelRegistryService;
         _amlScreeningService = amlScreeningService;
@@ -53,6 +59,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         _challengerScoringEngine = challengerScoringEngine;
         _modelDriftMonitor = modelDriftMonitor;
         _modelRiskOptions = modelRiskOptions.Value;
+        _f1Options = f1Options.Value;
     }
 
     public async Task<CreditDecisionSnapshot> BuildDecisionSnapshotAsync(Guid requestId, CancellationToken ct)
@@ -60,6 +67,14 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         var request = await _creditRequestIntakeService.GetByIdAsync(requestId, ct);
         if (request is null)
             throw new InvalidOperationException("Pedido de credito nao encontrado.");
+
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "INTAKE", requestId, new
+        {
+            request.Segment,
+            request.ApplicantType,
+            request.AmountRequested
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
 
         CrcConsultationResult crcResult;
         try
@@ -91,6 +106,15 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 request.Purpose),
             ct);
 
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "AML", requestId, new
+        {
+            amlResult.CaseId,
+            amlResult.RiskRating,
+            amlResult.SanctionsHit,
+            amlResult.PepFlag
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
         if (amlResult.PipelineBlocked)
         {
             await EscalateToHumanReviewAsync(
@@ -110,48 +134,64 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 "Match positivo de sancoes; pipeline bloqueado e caso AML aberto.");
         }
 
+        var collectionContext = new CollectionContext(
+            requestId,
+            request.Segment.ToString(),
+            request.ApplicantType.ToString(),
+            request.AmountRequested,
+            request.TermMonths,
+            request.Purpose,
+            crcResult);
+
+        var agentCollection = await _collectionOrchestrator.CollectAllAsync(collectionContext, ct);
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "COLLECT", requestId, new
+        {
+            Agents = agentCollection.Agents.Select(a => a.AgentName).ToArray(),
+            agentCollection.AggregateDataQuality,
+            FieldCount = agentCollection.MergedFields.Count
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
         decimal? openBankingMonthlyIncome = null;
         var openBankingUsed = false;
         double? openBankingStabilityIndex = null;
-        ProviderFetchResult? openBankingFetch = null;
-        var openBankingProvider = _dataProviders.FirstOrDefault(p =>
-            string.Equals(p.ProviderName, "Yapily-STUB", StringComparison.OrdinalIgnoreCase));
+        var providerFetchCommand = new DataProviderFetchCommand(
+            requestId,
+            requestId.ToString("N"),
+            request.Segment.ToString(),
+            request.ApplicantType.ToString());
 
-        if (openBankingProvider is not null
-            && openBankingProvider.SupportedSegments.Contains(request.Segment.ToString(), StringComparer.OrdinalIgnoreCase))
+        foreach (var provider in _dataProviders)
         {
-            openBankingFetch = await openBankingProvider.FetchAsync(
-                new DataProviderFetchCommand(
-                    requestId,
-                    requestId.ToString("N"),
-                    request.Segment.ToString(),
-                    request.ApplicantType.ToString()),
-                ct);
+            if (!provider.SupportedSegments.Contains(request.Segment.ToString(), StringComparer.OrdinalIgnoreCase))
+                continue;
 
-            if (openBankingFetch.Success)
+            var fetch = await provider.FetchAsync(providerFetchCommand, ct);
+            if (fetch.Success && string.Equals(provider.ProviderName, "Yapily-STUB", StringComparison.OrdinalIgnoreCase))
             {
                 openBankingUsed = true;
-                if (openBankingFetch.Metrics.TryGetValue("monthly_net_income", out var monthly))
+                if (fetch.Metrics.TryGetValue("monthly_net_income", out var monthly))
                     openBankingMonthlyIncome = (decimal)monthly;
-                if (openBankingFetch.Metrics.TryGetValue("income_stability_index", out var stability))
+                if (fetch.Metrics.TryGetValue("income_stability_index", out var stability))
                     openBankingStabilityIndex = stability;
             }
 
             await AppendAuditLogAsync(
-                "OPEN_BANKING_FETCHED",
+                "PROVIDER_FETCHED",
                 "CreditRequest",
                 requestId,
                 JsonSerializer.Serialize(new
                 {
                     requestId,
-                    openBankingFetch.ProviderName,
-                    openBankingFetch.Success,
-                    openBankingFetch.FailureReason,
-                    openBankingFetch.FetchedAt
+                    fetch.ProviderName,
+                    fetch.Success,
+                    fetch.FailureReason,
+                    fetch.FetchedAt
                 }),
                 ct);
-            await _dbContext.SaveChangesAsync(ct);
         }
+
+        await _dbContext.SaveChangesAsync(ct);
 
         var normalizedAmount = Math.Clamp((double)(request.AmountRequested / 200000m), 0.05, 0.95);
         var normalizedTerm = Math.Clamp(request.TermMonths / 120.0, 0.1, 0.95);
@@ -183,6 +223,15 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             featureValues["sector_risk"] = Math.Clamp(0.25 + (Math.Abs(requestId.GetHashCode()) % 8) * 0.05, 0.2, 0.75);
         }
 
+        ApplyAgentFields(agentCollection.MergedFields, featureValues, request.Segment);
+
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "FEATURES", requestId, new
+        {
+            Features = featureValues.Keys.ToArray(),
+            agentCollection.AggregateDataQuality
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
         var features = new FeatureVector(featureValues)
         {
             SnapshotHash = $"{requestId:N}"
@@ -207,6 +256,21 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         var score = _scoringEngine.Score(scoringRequest);
         var challengerScore = _challengerScoringEngine.Score(challengerRequest);
         var outputModelVersion = approvedModel.ModelVersion;
+
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "SCORE", requestId, new
+        {
+            score.ScorePoints,
+            score.Pd12m,
+            RiskClass = score.RiskClass.ToString(),
+            outputModelVersion
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        await EnsureConsumerHumanReviewEscalationAsync(
+            request,
+            score,
+            aiRecommendation: null,
+            ct);
 
         var drift = await _modelDriftMonitor.RecordAndEvaluateAsync(
             new ModelDriftEvaluationCommand(
@@ -260,6 +324,15 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 openBankingUsed),
             ct);
 
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "SOLVENCY", requestId, new
+        {
+            solvency.Dsti,
+            solvency.Lti,
+            solvency.StressPass,
+            solvency.RequiresHumanReview
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
         if (solvency.RequiresHumanReview)
         {
             await EscalateToHumanReviewAsync(
@@ -281,8 +354,34 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             RateSpreadBps: score.RiskClass is RiskClass.Low ? 180 : 320,
             DecisionRecommendation: ResolveRecommendation(score, solvency));
 
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "PROPOSAL", requestId, new
+        {
+            proposal.SuggestedLimit,
+            proposal.TermMonths,
+            proposal.RateSpreadBps,
+            proposal.DecisionRecommendation
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        await EnsureConsumerHumanReviewEscalationAsync(
+            request,
+            score,
+            proposal.DecisionRecommendation,
+            ct);
+
         var narrativeResult = await _narrativeWriter.WriteDossierAsync(score, proposal, ct);
         var aiRecommendation = proposal.DecisionRecommendation;
+
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "NARRATIVE", requestId, new
+        {
+            narrativeResult.IsGrounded,
+            narrativeResult.LlmModelVersion,
+            HasText = !string.IsNullOrWhiteSpace(narrativeResult.Narrative)
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "PACKAGE", requestId, new { aiRecommendation }, ct);
+        await _dbContext.SaveChangesAsync(ct);
 
         var persisted = await _packageService.PersistScoreAndProposalAsync(
             new PersistCreditPackageCommand(
@@ -324,6 +423,31 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             drift.PsiAlertTriggered || drift.PdDivergenceAlertTriggered);
     }
 
+    private static void ApplyAgentFields(
+        IReadOnlyDictionary<string, double> merged,
+        Dictionary<string, double> featureValues,
+        ApplicantSegment segment)
+    {
+        if (merged.TryGetValue("income_stability_index", out var agentIncome)
+            && featureValues.TryGetValue("income_stability", out var currentIncome))
+            featureValues["income_stability"] = Math.Clamp((currentIncome + agentIncome) / 2.0, 0.35, 0.95);
+
+        if (merged.TryGetValue("behavioral_incident_score", out var behavioral)
+            && behavioral < 0.5)
+            featureValues["external_incidents_12m"] = Math.Max(featureValues["external_incidents_12m"], 2);
+
+        if (segment is ApplicantSegment.Sme or ApplicantSegment.Corporate
+            && merged.TryGetValue("sector_stress_index", out var sectorStress))
+            featureValues["sector_risk"] = Math.Clamp(sectorStress, 0.15, 0.9);
+
+        if (segment is ApplicantSegment.Sme or ApplicantSegment.Corporate
+            && merged.TryGetValue("group_complexity_index", out var complexity))
+            featureValues["leverage_ratio"] = Math.Clamp(
+                featureValues.GetValueOrDefault("leverage_ratio", 0.4) + complexity * 0.1,
+                0.15,
+                0.95);
+    }
+
     private static string ResolveRecommendation(ScoreResult score, SolvencyAssessmentResult solvency)
     {
         if (score.RiskClass is RiskClass.VeryHigh)
@@ -335,13 +459,52 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         return "APPROVED";
     }
 
+    private async Task EnsureConsumerHumanReviewEscalationAsync(
+        CreditRequestDto request,
+        ScoreResult score,
+        string? aiRecommendation,
+        CancellationToken ct)
+    {
+        if (!ConsumerCreditF1Policy.RequiresMandatoryHumanReview(
+                request.ApplicantType,
+                request.Segment,
+                aiRecommendation,
+                score.Pd12m,
+                score.RiskClass.ToString(),
+                _f1Options.MaxPd12mConsumer))
+        {
+            return;
+        }
+
+        var auditType = aiRecommendation is not null
+            ? "CONSUMER_ADVERSE_RECOMMENDATION"
+            : "CONSUMER_PD_OR_RISK_ESCALATION";
+
+        await EscalateToHumanReviewAsync(
+            request.Id,
+            score.RiskClass.ToString().ToUpperInvariant(),
+            aiRecommendation ?? "Revisao humana obrigatoria (Art. 22 RGPD)",
+            auditType,
+            new
+            {
+                request.Id,
+                score.Pd12m,
+                RiskClass = score.RiskClass.ToString(),
+                aiRecommendation,
+                maxPd12m = _f1Options.MaxPd12mConsumer
+            },
+            ct,
+            score.ScorePoints);
+    }
+
     private async Task EscalateToHumanReviewAsync(
         Guid requestId,
         string riskClass,
         string recommendation,
         string auditEventType,
         object auditPayload,
-        CancellationToken ct)
+        CancellationToken ct,
+        int scorePoints = 0)
     {
         var requestEntity = await _dbContext.CreditRequests.FirstOrDefaultAsync(x => x.Id == requestId, ct);
         if (requestEntity is not null)
@@ -358,7 +521,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             _dbContext.HumanReviewCases.Add(new HumanReviewCaseEntity
             {
                 RequestId = requestId,
-                ScorePoints = 0,
+                ScorePoints = scorePoints,
                 RiskClass = riskClass,
                 Recommendation = recommendation,
                 Reviewer = "system@creditai.local",
@@ -368,6 +531,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         }
         else
         {
+            if (scorePoints > 0)
+                existingCase.ScorePoints = scorePoints;
             existingCase.RiskClass = riskClass;
             existingCase.Recommendation = recommendation;
             existingCase.ConcurrencyVersion++;

@@ -40,7 +40,7 @@ public sealed class AuditLogChainTests
                 item.Reviewer,
                 "APPROVED",
                 "teste",
-                1000,
+                6000,
                 false),
             CancellationToken.None);
         await service.GetDecisionHistoryAsync(20, CancellationToken.None);

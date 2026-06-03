@@ -27,6 +27,9 @@ builder.Services.AddHttpClient<CreditAiApiClient>(client =>
 
 var app = builder.Build();
 
+var authOptions = app.Configuration.GetSection(WebAuthenticationOptions.SectionName).Get<WebAuthenticationOptions>()
+    ?? new WebAuthenticationOptions();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
@@ -43,7 +46,11 @@ app.UseAuthorization();
 
 app.MapCreditAiAccountEndpoints();
 
+if (!authOptions.IsEntraMode && !app.Environment.IsEnvironment("Testing"))
+    await IdentityAuthenticationExtensions.SeedCreditAiIdentityAsync(app.Services, app.Configuration);
+
 app.MapBlazorHub();
+app.MapRazorPages();
 app.MapFallbackToPage("/_Host");
 
 using (var scope = app.Services.CreateScope())

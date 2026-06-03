@@ -51,6 +51,21 @@
                             <label class="form-label">Finalidade</label>
                             <InputText class="form-control" @bind-Value="_form.Purpose" />
                         </div>
+                        <div class="col-12">
+                            <p class="form-label mb-1">Consentimentos RGPD (obrigatórios)</p>
+                            <div class="form-check">
+                                <InputCheckbox class="form-check-input" @bind-Value="_form.ConsentCreditAssessment" />
+                                <label class="form-check-label">Avaliação de crédito (Art. 6(1)(b))</label>
+                            </div>
+                            <div class="form-check">
+                                <InputCheckbox class="form-check-input" @bind-Value="_form.ConsentRegulatoryCompliance" />
+                                <label class="form-check-label">Obrigações regulatórias AML/solvabilidade/CRC (Art. 6(1)(c))</label>
+                            </div>
+                            <div class="form-check">
+                                <InputCheckbox class="form-check-input" @bind-Value="_form.ConsentOpenBanking" />
+                                <label class="form-check-label">Open banking (opcional)</label>
+                            </div>
+                        </div>
                         <div class="col-md-6">
                             <div class="form-check mt-2">
                                 <InputCheckbox class="form-check-input" @bind-Value="_form.EnqueueToHumanReview" />
@@ -195,12 +210,13 @@
                             <th>Prazo</th>
                             <th>Estado</th>
                             <th>Criado em</th>
+                            <th></th>
                         </tr>
                         </thead>
                         <tbody>
                         @if (_latestRequests.Count == 0)
                         {
-                            <tr><td colspan="6" class="text-muted">Sem pedidos registados.</td></tr>
+                            <tr><td colspan="7" class="text-muted">Sem pedidos registados.</td></tr>
                         }
                         else
                         {
@@ -213,6 +229,9 @@
                                     <td>@request.TermMonths</td>
                                     <td>@request.Status</td>
                                     <td>@request.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td>
+                                        <a class="btn btn-sm btn-outline-primary" href="/requests/@request.Id">Dossier</a>
+                                    </td>
                                 </tr>
                             }
                         }
@@ -261,6 +280,17 @@
                 return;
             }
 
+            if (!_form.ConsentCreditAssessment || !_form.ConsentRegulatoryCompliance)
+            {
+                _formError = "Aceite os consentimentos obrigatórios antes de submeter.";
+                return;
+            }
+
+            var consents = new CreditAI.Application.Abstractions.CreditRequestConsents(
+                _form.ConsentCreditAssessment,
+                _form.ConsentRegulatoryCompliance,
+                _form.ConsentOpenBanking);
+
             var created = await ApiClient.CreateCreditRequestAsync(
                 tenantId,
                 _form.ApplicantType,
@@ -268,14 +298,20 @@
                 _form.AmountRequested,
                 _form.TermMonths,
                 _form.Purpose,
+                consents,
                 CancellationToken.None);
 
             _lastSnapshot = await ApiClient.GetCreditDecisionAsync(created.Id, CancellationToken.None);
 
-            if (_form.EnqueueToHumanReview)
+            var needsHumanReview = _form.EnqueueToHumanReview
+                || string.Equals(_lastSnapshot.ProcessPhase, "AWAITING_HUMAN_REVIEW", StringComparison.Ordinal);
+
+            if (needsHumanReview)
             {
-                await ApiClient.EnqueueHumanReviewAsync(created.Id, _form.AssignedReviewer, CancellationToken.None);
-                _formSuccess = "Pedido processado e enviado para revisão humana. Aguarda decisão do analista.";
+                var queue = await ApiClient.GetHumanReviewQueueAsync(CancellationToken.None);
+                if (!queue.Any(x => x.RequestId == created.Id))
+                    await ApiClient.EnqueueHumanReviewAsync(created.Id, _form.AssignedReviewer, CancellationToken.None);
+                _formSuccess = "Pedido processado. Revisão humana obrigatória (Art. 22 ou fila). Aguarda decisão do analista.";
             }
             else
             {
@@ -320,6 +356,9 @@
         public decimal AmountRequested { get; set; } = 25000;
         public int TermMonths { get; set; } = 48;
         public string Purpose { get; set; } = "Expansão de negócio";
+        public bool ConsentCreditAssessment { get; set; } = true;
+        public bool ConsentRegulatoryCompliance { get; set; } = true;
+        public bool ConsentOpenBanking { get; set; }
         public bool EnqueueToHumanReview { get; set; } = true;
         public string AssignedReviewer { get; set; } = "analyst@creditai.local";
     }

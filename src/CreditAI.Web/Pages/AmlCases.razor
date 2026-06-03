@@ -3,6 +3,7 @@
 @using CreditAI.Application.Abstractions
 @using CreditAI.Web.Services
 @inject CreditAiApiClient ApiClient
+@inject IJSRuntime JS
 
 <PageTitle>AML / UIF</PageTitle>
 
@@ -57,11 +58,20 @@
                                 <td>
                                     @if (!item.UifReported && (item.SanctionsHit || item.PepFlag))
                                     {
-                                        <AuthorizeView Policy="CreditWrite">
+                                        <AuthorizeView Policy="AmlOfficerWrite">
                                             <button class="btn btn-sm btn-outline-primary"
                                                     disabled="@_reportingCaseId.HasValue"
                                                     @onclick="() => ReportUifAsync(item.Id)">
                                                 Reportar UIF
+                                            </button>
+                                        </AuthorizeView>
+                                    }
+                                    @if (item.UifReported)
+                                    {
+                                        <AuthorizeView Policy="AmlOfficerWrite">
+                                            <button class="btn btn-sm btn-outline-secondary ms-1"
+                                                    @onclick="() => DownloadGoAmlAsync(item.Id)">
+                                                goAML
                                             </button>
                                         </AuthorizeView>
                                     }
@@ -111,6 +121,22 @@
         finally
         {
             _loading = false;
+        }
+    }
+
+    private async Task DownloadGoAmlAsync(Guid caseId)
+    {
+        _error = null;
+        try
+        {
+            var (content, fileName) = await ApiClient.ExportGoAmlAsync(caseId, CancellationToken.None);
+            var xml = System.Text.Encoding.UTF8.GetString(content);
+            await JS.InvokeVoidAsync("auditDownloadFile", fileName, "application/xml", xml);
+            _success = $"Ficheiro goAML exportado: {fileName}";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
         }
     }
 

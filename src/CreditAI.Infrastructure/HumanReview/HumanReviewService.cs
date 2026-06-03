@@ -32,31 +32,36 @@ public sealed class HumanReviewService : IHumanReviewService
         if (request is null)
             throw new InvalidOperationException("RequestId não encontrado.");
 
+        var snapshot = await _decisionPipeline.BuildDecisionSnapshotAsync(command.RequestId, ct);
+
         var existing = await _dbContext.HumanReviewCases
             .FirstOrDefaultAsync(x => x.RequestId == command.RequestId, ct);
+
+        HumanReviewCaseEntity reviewCase;
         if (existing is not null)
         {
-            return new HumanReviewQueueItemDto(
-                existing.RequestId,
-                existing.ScorePoints,
-                existing.RiskClass,
-                existing.Recommendation,
-                existing.Reviewer,
-                existing.CreatedAt);
+            reviewCase = existing;
+            reviewCase.Reviewer = command.Reviewer;
+            if (reviewCase.ScorePoints <= 0)
+                reviewCase.ScorePoints = snapshot.ScorePoints;
+            reviewCase.RiskClass = snapshot.RiskClass;
+            reviewCase.Recommendation = $"IA: {snapshot.AiRecommendation} — revisão humana obrigatória";
+            reviewCase.ConcurrencyVersion++;
         }
-
-        var snapshot = await _decisionPipeline.BuildDecisionSnapshotAsync(command.RequestId, ct);
-        var reviewCase = new HumanReviewCaseEntity
+        else
         {
-            RequestId = command.RequestId,
-            ScorePoints = snapshot.ScorePoints,
-            RiskClass = snapshot.RiskClass,
-            Recommendation = $"IA: {snapshot.AiRecommendation} — revisão humana obrigatória",
-            Reviewer = command.Reviewer,
-            CreatedAt = DateTimeOffset.UtcNow,
-            ConcurrencyVersion = 0
-        };
-        _dbContext.HumanReviewCases.Add(reviewCase);
+            reviewCase = new HumanReviewCaseEntity
+            {
+                RequestId = command.RequestId,
+                ScorePoints = snapshot.ScorePoints,
+                RiskClass = snapshot.RiskClass,
+                Recommendation = $"IA: {snapshot.AiRecommendation} — revisão humana obrigatória",
+                Reviewer = command.Reviewer,
+                CreatedAt = DateTimeOffset.UtcNow,
+                ConcurrencyVersion = 0
+            };
+            _dbContext.HumanReviewCases.Add(reviewCase);
+        }
 
         var requestEntity = await _dbContext.CreditRequests.FirstOrDefaultAsync(x => x.Id == command.RequestId, ct);
         if (requestEntity is not null)
@@ -146,7 +151,8 @@ public sealed class HumanReviewService : IHumanReviewService
                 command.Justification,
                 command.ReviewDurationMs,
                 command.OverrideFlag,
-                UseAiRecommendationWhenAligned: false),
+                UseAiRecommendationWhenAligned: false,
+                HumanReviewCompleted: true),
             ct);
 
         _dbContext.HumanReviewDecisions.Add(decision);
@@ -227,7 +233,8 @@ public sealed class HumanReviewService : IHumanReviewService
                     command.Justification,
                     command.ReviewDurationMs,
                     command.OverrideFlag,
-                    UseAiRecommendationWhenAligned: false),
+                    UseAiRecommendationWhenAligned: false,
+                    HumanReviewCompleted: true),
                 ct);
 
             decisions.Add(new HumanReviewDecisionDto(

@@ -1,0 +1,37 @@
+@page
+@model CreditAI.Web.Areas.Identity.Pages.Account.LogoutModel
+@{
+    ViewData["Title"] = "Terminar sessão";
+    Layout = "/Pages/Shared/_LayoutAuth.cshtml";
+}
+
+<div class="auth-shell">
+    <section class="auth-hero">
+        <div class="auth-hero-content">
+            <span class="auth-badge">Credit Decision</span>
+            <h1>CreditAI</h1>
+            <p>Sessão segura para analistas de crédito e compliance.</p>
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <div class="auth-card-header">
+                <h2>Terminar sessão</h2>
+                <p>Confirme que deseja sair da plataforma.</p>
+            </div>
+
+            <form method="post" class="auth-form">
+                <p class="text-muted small mb-4">
+                    Será redirecionado para o ecrã de login após confirmar.
+                </p>
+                <button type="submit" class="btn btn-primary w-100 auth-submit">
+                    Terminar sessão e sair
+                </button>
+                <a class="btn btn-outline-secondary w-100 mt-2" href="/">
+                    Cancelar
+                </a>
+            </form>
+        </div>
+    </section>
+</div>

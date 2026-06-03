@@ -2,7 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
 using CreditAI.Domain.Entities;
+using Microsoft.Extensions.Options;
 using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +14,17 @@ namespace CreditAI.Infrastructure.DecisionPackage;
 public sealed class CreditDecisionPackageService : ICreditDecisionPackageService
 {
     private readonly CreditAiDbContext _dbContext;
+    private readonly F1ComplianceOptions _f1Options;
 
     public CreditDecisionPackageService(CreditAiDbContext dbContext)
+        : this(dbContext, Options.Create(new F1ComplianceOptions()))
+    {
+    }
+
+    public CreditDecisionPackageService(CreditAiDbContext dbContext, IOptions<F1ComplianceOptions> f1Options)
     {
         _dbContext = dbContext;
+        _f1Options = f1Options.Value;
     }
 
     public async Task<CreditPackagePersistResult> PersistScoreAndProposalAsync(
@@ -205,6 +214,7 @@ public sealed class CreditDecisionPackageService : ICreditDecisionPackageService
         }
 
         var request = await _dbContext.CreditRequests.FirstAsync(x => x.Id == command.RequestId, ct);
+        await EnforceF1FinalizeGateAsync(command, request, proposal, finalDecision, ct);
         var decidedById = CreateUserId(command.DecidedBy);
 
         var decisionEntity = new CreditDecisionEntity
@@ -280,6 +290,56 @@ public sealed class CreditDecisionPackageService : ICreditDecisionPackageService
             decisionEntity.OverrideFlag,
             explanationEntity.Id,
             decisionEntity.DecidedAt);
+    }
+
+    private async Task EnforceF1FinalizeGateAsync(
+        FinalizeCreditDecisionCommand command,
+        CreditRequestEntity request,
+        CreditProposalEntity proposal,
+        string finalDecision,
+        CancellationToken ct)
+    {
+        var applicantType = Enum.Parse<ApplicantType>(request.ApplicantType, true);
+        var segment = Enum.Parse<ApplicantSegment>(request.Segment, true);
+        var riskClass = proposal.Score?.RiskClass;
+        var pd12m = proposal.Score is not null ? (double?)proposal.Score.Pd12m : null;
+
+        var requiresMandatoryReview =
+            ConsumerCreditF1Policy.RequiresMandatoryHumanReview(
+                applicantType,
+                segment,
+                proposal.AiRecommendation,
+                pd12m,
+                riskClass,
+                _f1Options.MaxPd12mConsumer)
+            || ConsumerCreditF1Policy.RequiresMandatoryHumanReview(
+                applicantType,
+                segment,
+                finalDecision,
+                pd12m,
+                riskClass,
+                _f1Options.MaxPd12mConsumer);
+
+        var inHumanReviewQueue = await _dbContext.HumanReviewCases
+            .AnyAsync(x => x.RequestId == command.RequestId, ct);
+
+        var statusIsHumanReview = string.Equals(
+            request.Status,
+            CreditRequestStatus.HumanReview.ToString(),
+            StringComparison.OrdinalIgnoreCase);
+
+        if ((requiresMandatoryReview || inHumanReviewQueue || statusIsHumanReview) && !command.HumanReviewCompleted)
+        {
+            throw new InvalidOperationException(
+                "Revisao humana obrigatoria (Art. 22 RGPD) antes de finalizar. Utilize a fila de revisao humana.");
+        }
+
+        if (requiresMandatoryReview && command.HumanReviewCompleted
+            && command.ReviewDurationMs < _f1Options.MinReviewDurationMs)
+        {
+            throw new InvalidOperationException(
+                $"ReviewDurationMs minimo para revisao significativa: {_f1Options.MinReviewDurationMs} ms.");
+        }
     }
 
     private static string NormalizeDecision(string decision, string aiRecommendation, bool useAiWhenAligned)

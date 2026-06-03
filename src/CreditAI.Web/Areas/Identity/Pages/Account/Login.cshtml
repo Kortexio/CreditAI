@@ -1,0 +1,63 @@
+@page
+@model CreditAI.Web.Areas.Identity.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Entrar";
+    Layout = "/Pages/Shared/_LayoutAuth.cshtml";
+}
+
+<div class="auth-shell">
+    <section class="auth-hero">
+        <div class="auth-hero-content">
+            <span class="auth-badge">Credit Decision</span>
+            <h1>CreditAI</h1>
+            <p>Plataforma de scoring determinístico, revisão humana e compliance de crédito.</p>
+            <ul class="auth-hero-list">
+                <li>Motor de scoring versionado e auditável</li>
+                <li>Triagem AML e solvabilidade integradas</li>
+                <li>Workspace seguro para analistas e supervisores</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <div class="auth-card-header">
+                <h2>Bem-vindo de volta</h2>
+                <p>Inicie sessão para aceder ao workspace CreditAI.</p>
+            </div>
+
+            <form method="post" class="auth-form" asp-route-returnUrl="@Model.ReturnUrl">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Email" class="form-label">Email</label>
+                    <input asp-for="Input.Email" class="form-control form-control-lg" autocomplete="username" placeholder="admin@creditai.local" />
+                    <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Password" class="form-label">Password</label>
+                    <input asp-for="Input.Password" class="form-control form-control-lg" autocomplete="current-password" placeholder="••••••••" />
+                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input asp-for="Input.RememberMe" class="form-check-input" />
+                    <label asp-for="Input.RememberMe" class="form-check-label small">Manter sessão neste dispositivo</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 auth-submit">
+                    Entrar na plataforma
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                Ambiente local · contacte o administrador para novas contas
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

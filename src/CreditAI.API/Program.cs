@@ -1,10 +1,21 @@
+using Azure.Identity;
 using CreditAI.API.Authentication;
+using CreditAI.API.Middleware;
 using CreditAI.Application;
 using CreditAI.Infrastructure;
+using CreditAI.Infrastructure.Integrations;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var keyVaultUri = builder.Configuration["Integrations:KeyVault:VaultUri"];
+if (!string.IsNullOrWhiteSpace(keyVaultUri))
+{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(keyVaultUri),
+        new DefaultAzureCredential());
+}
 
 var appInsightsConnection = builder.Configuration["ApplicationInsights:ConnectionString"]
     ?? builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
@@ -27,6 +38,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
+app.UseMiddleware<TenantHeaderMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();

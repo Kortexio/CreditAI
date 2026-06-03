@@ -34,11 +34,11 @@ public sealed class OpenBankingPipelineTests
         var pipeline = PipelineTestFactory.Create(db, intake);
         await pipeline.BuildDecisionSnapshotAsync(created.Id, CancellationToken.None);
 
-        var obAudit = await db.AuditLogs
+        var providerAudits = await db.AuditLogs
             .AsNoTracking()
-            .Where(x => x.EntityId == created.Id && x.EventType == "OPEN_BANKING_FETCHED")
+            .Where(x => x.EntityId == created.Id && x.EventType == "PROVIDER_FETCHED")
             .ToListAsync();
-        Assert.NotEmpty(obAudit);
+        Assert.Contains(providerAudits, x => x.PayloadJson.Contains("Yapily-STUB", StringComparison.OrdinalIgnoreCase));
 
         var solvency = await new DeterministicSolvencyAssessor(db).GetByRequestIdAsync(created.Id, CancellationToken.None);
         Assert.NotNull(solvency);

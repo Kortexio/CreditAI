@@ -1,9 +1,8 @@
 using CreditAI.Application.Abstractions;
 using CreditAI.Domain.Entities;
+using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 
 namespace CreditAI.Infrastructure.Intake;
@@ -19,6 +18,12 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
 
     public async Task<CreditRequestDto> CreateAsync(CreateCreditRequestCommand command, CancellationToken ct)
     {
+        var consents = command.Consents ?? new CreditRequestConsents(
+            CreditAssessment: true,
+            RegulatoryCompliance: true,
+            OpenBanking: false);
+        CreditRequestConsentSerializer.ValidateRequired(consents);
+
         var request = new CreditRequestEntity
         {
             Id = Guid.NewGuid(),
@@ -29,12 +34,14 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
             TermMonths = command.TermMonths,
             Purpose = command.Purpose.Trim(),
             Status = CreditRequestStatus.Intake.ToString().ToUpperInvariant(),
+            ConsentsJson = CreditRequestConsentSerializer.ToJson(consents),
             CreatedAt = DateTimeOffset.UtcNow,
             ConcurrencyVersion = 0
         };
 
         _dbContext.CreditRequests.Add(request);
-        await AppendAuditLogAsync(request, ct);
+        await AppendAuditLogAsync(request, consents, ct);
+        await AppendConsentAuditLogAsync(request.Id, consents, ct);
         await _dbContext.SaveChangesAsync(ct);
 
         return ToDto(request);
@@ -61,7 +68,27 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
         return entities.Select(ToDto).ToList();
     }
 
-    private async Task AppendAuditLogAsync(CreditRequestEntity request, CancellationToken ct)
+    private Task AppendConsentAuditLogAsync(Guid requestId, CreditRequestConsents consents, CancellationToken ct)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            requestId,
+            consents.CreditAssessment,
+            consents.RegulatoryCompliance,
+            consents.OpenBanking,
+            recordedAt = DateTimeOffset.UtcNow
+        });
+
+        return AuditLogChainHelper.AppendAsync(
+            _dbContext,
+            "CONSENT_RECORDED",
+            "CreditRequest",
+            requestId,
+            payload,
+            ct);
+    }
+
+    private Task AppendAuditLogAsync(CreditRequestEntity request, CreditRequestConsents consents, CancellationToken ct)
     {
         var payload = JsonSerializer.Serialize(new
         {
@@ -73,31 +100,19 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
             request.TermMonths,
             request.Purpose,
             request.Status,
-            request.CreatedAt
+            request.CreatedAt,
+            consents.CreditAssessment,
+            consents.RegulatoryCompliance,
+            consents.OpenBanking
         });
 
-        var prevHash = await _dbContext.AuditLogs
-            .OrderByDescending(x => x.Id)
-            .Select(x => x.RowHash)
-            .FirstOrDefaultAsync(ct);
-
-        var rowHash = ComputeHash($"{prevHash}|{payload}|{request.Id}|{request.CreatedAt:O}");
-        _dbContext.AuditLogs.Add(new AuditLogEntity
-        {
-            EventAt = DateTimeOffset.UtcNow,
-            EventType = "CREDIT_REQUEST_INTAKE_CREATED",
-            EntityType = "CreditRequest",
-            EntityId = request.Id,
-            PayloadJson = payload,
-            PrevHash = prevHash,
-            RowHash = rowHash
-        });
-    }
-
-    private static string ComputeHash(string content)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(content));
-        return Convert.ToHexString(bytes).ToLowerInvariant();
+        return AuditLogChainHelper.AppendAsync(
+            _dbContext,
+            "CREDIT_REQUEST_INTAKE_CREATED",
+            "CreditRequest",
+            request.Id,
+            payload,
+            ct);
     }
 
     private static CreditRequestDto ToDto(CreditRequestEntity entity)
@@ -114,6 +129,7 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
             entity.TermMonths,
             entity.Purpose,
             status,
-            entity.CreatedAt);
+            entity.CreatedAt,
+            CreditRequestConsentSerializer.FromJson(entity.ConsentsJson));
     }
 }

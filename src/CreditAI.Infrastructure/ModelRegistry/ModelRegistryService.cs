@@ -12,10 +12,10 @@ public sealed class ModelRegistryService : IModelRegistryService
     private readonly CreditAiDbContext _dbContext;
     private readonly ModelPromotionGate _promotionGate;
 
-    public ModelRegistryService(CreditAiDbContext dbContext, IOptions<ModelPromotionThresholds> thresholds)
+    public ModelRegistryService(CreditAiDbContext dbContext, ModelPromotionGate promotionGate)
     {
         _dbContext = dbContext;
-        _promotionGate = new ModelPromotionGate(thresholds);
+        _promotionGate = promotionGate;
     }
 
     public async Task<IReadOnlyList<ModelRegistryEntryDto>> GetEntriesAsync(ApplicantSegment? segment, CancellationToken ct)

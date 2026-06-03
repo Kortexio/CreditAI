@@ -4,6 +4,8 @@ using CreditAI.Infrastructure.ModelRegistry;
 using CreditAI.Infrastructure.Persistence;
 using CreditAI.Infrastructure.ModelRisk;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace CreditAI.IntegrationTests;
@@ -20,7 +22,7 @@ internal static class ModelRegistryTestHelper
             modelVersion,
             "Validacao independente concluida",
             "modelrisk@creditai.local",
-            $"https://model-cards.creditai.local/{modelVersion}",
+            $"repo://ml/model_cards/{modelVersion}.md",
             CompliantMetrics,
             FairnessPassed: true,
             IndependentValidatedBy: "validator@creditai.local");
@@ -28,7 +30,30 @@ internal static class ModelRegistryTestHelper
     public static (ModelRegistryService Registry, ModelBacktestingService Backtesting) CreateServices(CreditAiDbContext db)
     {
         var thresholds = Options.Create(new ModelPromotionThresholds());
-        return (new ModelRegistryService(db, thresholds), new ModelBacktestingService(db, thresholds));
+        var env = new TestHostEnvironment();
+        var gate = new ModelPromotionGate(thresholds, new ModelCardValidator(env));
+        return (new ModelRegistryService(db, gate), new ModelBacktestingService(db, thresholds));
+    }
+
+    private sealed class TestHostEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Test";
+        public string ApplicationName { get; set; } = "CreditAI.Tests";
+        public string ContentRootPath { get; set; } = FindRepoRoot() ?? Directory.GetCurrentDirectory();
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+
+        private static string? FindRepoRoot()
+        {
+            var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+            while (dir is not null)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "CreditAI.sln")))
+                    return dir.FullName;
+                dir = dir.Parent;
+            }
+
+            return null;
+        }
     }
 
     public static async Task<ModelRegistryEntryDto> RegisterValidatedAndReadyAsync(

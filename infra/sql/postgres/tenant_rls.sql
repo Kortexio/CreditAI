@@ -13,4 +13,4 @@ $$ LANGUAGE plpgsql STABLE;
 
 -- Exemplo de politica (desativada por defeito no EF; ativar quando app seta app.tenant_id por sessao):
 -- CREATE POLICY credit_requests_tenant_isolation ON credit_requests
---   USING (tenant_id = creditai_current_tenant_id());
+--   USING ("TenantId" = creditai_current_tenant_id());

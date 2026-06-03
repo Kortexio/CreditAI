@@ -1,4 +1,6 @@
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
+using CreditAI.Infrastructure.Agents;
 using CreditAI.Infrastructure.Aml;
 using CreditAI.Infrastructure.DecisionPackage;
 using CreditAI.Infrastructure.Intake;
@@ -25,26 +27,32 @@ internal static class PipelineTestFactory
             MinObservationsForPsi = 5
         });
 
+    private static IOptions<F1ComplianceOptions> DefaultF1Options =>
+        Options.Create(new F1ComplianceOptions());
+
     public static CreditDecisionPipeline Create(
         CreditAiDbContext db,
         ICreditRequestIntakeService intake,
         ICrcGateway? crcGateway = null,
         IModelRegistryService? modelRegistry = null,
-        IOptions<ModelRiskOptions>? modelRiskOptions = null) =>
+        IOptions<ModelRiskOptions>? modelRiskOptions = null,
+        IOptions<F1ComplianceOptions>? f1Options = null) =>
         new(
             new SegmentAwareScoringEngine(CreateOnnxScoring()),
             NarrativeTestFactory.CreateWriter(),
             intake,
             crcGateway ?? new NonFailingCrcGateway(),
             [new StubOpenBankingProvider()],
+            CreateCollectionOrchestrator(),
             db,
             modelRegistry ?? ModelRegistryTestFactory.CreateService("consumer-v1.0.0"),
-            new AmlScreeningService(db),
+            new AmlScreeningService(db, new CreditAI.Infrastructure.Aml.StubWorldCheckScreeningClient()),
             new DeterministicSolvencyAssessor(db),
             new CreditDecisionPackageService(db),
             new SegmentAwareChallengerScoringEngine(),
             new ModelDriftMonitorService(db, modelRiskOptions ?? DefaultModelRiskOptions),
-            modelRiskOptions ?? DefaultModelRiskOptions);
+            modelRiskOptions ?? DefaultModelRiskOptions,
+            f1Options ?? DefaultF1Options);
 
     public static HumanReviewService CreateHumanReviewService(
         CreditAiDbContext db,
@@ -54,6 +62,14 @@ internal static class PipelineTestFactory
         pipeline ??= Create(db, intake);
         return new HumanReviewService(db, pipeline, intake, new CreditDecisionPackageService(db));
     }
+
+    private static CollectionAgentOrchestrator CreateCollectionOrchestrator() =>
+        new([
+            new BehavioralCollectionAgent(),
+            new FinancialCollectionAgent(),
+            new SanctionsAmlCollectionAgent(),
+            new IncomeCollectionAgent()
+        ]);
 
     internal static OnnxScoringService CreateOnnxScoring() =>
         new(Options.Create(new OnnxScoringOptions()), NullLogger<OnnxScoringService>.Instance);

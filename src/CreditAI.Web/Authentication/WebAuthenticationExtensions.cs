@@ -18,25 +18,31 @@ public static class WebAuthenticationExtensions
 
         services.Configure<WebAuthenticationOptions>(configuration.GetSection(WebAuthenticationOptions.SectionName));
 
-        var authenticationBuilder = services.AddAuthentication(options =>
-        {
-            options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-            options.DefaultChallengeScheme = authOptions.IsEntraMode
-                ? OpenIdConnectDefaults.AuthenticationScheme
-                : CookieAuthenticationDefaults.AuthenticationScheme;
-        }).AddCookie();
-
         if (authOptions.IsEntraMode)
-        {
-            if (string.IsNullOrWhiteSpace(authOptions.Authority)
-                || string.IsNullOrWhiteSpace(authOptions.ClientId)
-                || string.IsNullOrWhiteSpace(authOptions.ClientSecret))
-            {
-                throw new InvalidOperationException(
-                    "Authentication:Authority, ClientId e ClientSecret são obrigatórios quando Mode=Entra.");
-            }
+            return services.AddCreditAiEntraWebAuthentication(authOptions);
 
-            authenticationBuilder.AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
+        return services.AddCreditAiIdentityAuthentication(configuration);
+    }
+
+    private static IServiceCollection AddCreditAiEntraWebAuthentication(
+        this IServiceCollection services,
+        WebAuthenticationOptions authOptions)
+    {
+        if (string.IsNullOrWhiteSpace(authOptions.Authority)
+            || string.IsNullOrWhiteSpace(authOptions.ClientId)
+            || string.IsNullOrWhiteSpace(authOptions.ClientSecret))
+        {
+            throw new InvalidOperationException(
+                "Authentication:Authority, ClientId e ClientSecret são obrigatórios quando Mode=Entra.");
+        }
+
+        services.AddAuthentication(options =>
+            {
+                options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
+            })
+            .AddCookie()
+            .AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
             {
                 options.Authority = authOptions.Authority;
                 options.ClientId = authOptions.ClientId;
@@ -67,23 +73,8 @@ public static class WebAuthenticationExtensions
                     }
                 };
             });
-        }
 
-        services.AddAuthorization(options =>
-        {
-            options.AddPolicy("CreditRead", policy => policy.RequireRole(
-                "Analyst", "Supervisor", "Auditor", "RiskValidator", "AmlOfficer"));
-            options.AddPolicy("CreditWrite", policy => policy.RequireRole("Analyst", "Supervisor"));
-            options.AddPolicy("ModelRiskWrite", policy => policy.RequireRole("RiskValidator", "Supervisor"));
-            options.AddPolicy("AmlOfficerWrite", policy => policy.RequireRole("AmlOfficer", "Supervisor"));
-            options.AddPolicy("HumanReviewRead", policy => policy.RequireRole("Analyst", "Supervisor", "Auditor"));
-            options.AddPolicy("HumanReviewWrite", policy => policy.RequireRole("Analyst", "Supervisor"));
-            options.AddPolicy("AuditRead", policy => policy.RequireRole("Auditor", "Supervisor"));
-            options.FallbackPolicy = new AuthorizationPolicyBuilder()
-                .RequireAuthenticatedUser()
-                .Build();
-        });
-
+        services.AddCreditAiWebAuthorization();
         return services;
     }
 
@@ -93,63 +84,30 @@ public static class WebAuthenticationExtensions
             ?? new WebAuthenticationOptions();
 
         if (authOptions.IsEntraMode)
+            return app.MapCreditAiEntraAccountEndpoints();
+
+        return app.MapCreditAiIdentityAccountEndpoints();
+    }
+
+    private static WebApplication MapCreditAiEntraAccountEndpoints(this WebApplication app)
+    {
+        app.MapGet("/account/login", async (HttpContext context, string? returnUrl) =>
         {
-            app.MapGet("/account/login", async (HttpContext context, string? returnUrl) =>
+            var target = string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl;
+            await context.ChallengeAsync(OpenIdConnectDefaults.AuthenticationScheme, new AuthenticationProperties
             {
-                var target = string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl;
-                await context.ChallengeAsync(OpenIdConnectDefaults.AuthenticationScheme, new AuthenticationProperties
-                {
-                    RedirectUri = target
-                });
-            }).AllowAnonymous();
+                RedirectUri = target
+            });
+        }).AllowAnonymous();
 
-            app.MapGet("/account/logout", async (HttpContext context) =>
-            {
-                await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                await context.SignOutAsync(OpenIdConnectDefaults.AuthenticationScheme, new AuthenticationProperties
-                {
-                    RedirectUri = "/"
-                });
-            }).RequireAuthorization();
-        }
-        else
+        app.MapGet("/account/logout", async (HttpContext context) =>
         {
-            app.MapGet("/account/login", () => Results.Redirect("/account/dev-login")).AllowAnonymous();
-            app.MapGet("/account/dev-login", async (HttpContext context, string? returnUrl) =>
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await context.SignOutAsync(OpenIdConnectDefaults.AuthenticationScheme, new AuthenticationProperties
             {
-                var identity = new ClaimsIdentity(CookieAuthenticationDefaults.AuthenticationScheme);
-                identity.AddClaim(new Claim(ClaimTypes.Name, "dev-analyst@creditai.local"));
-                identity.AddClaim(new Claim("preferred_username", "dev-analyst@creditai.local"));
-                identity.AddClaim(new Claim("roles", "Analyst"));
-                identity.AddClaim(new Claim("roles", "Supervisor"));
-                identity.AddClaim(new Claim("roles", "Auditor"));
-                identity.AddClaim(new Claim("roles", "RiskValidator"));
-                identity.AddClaim(new Claim("roles", "AmlOfficer"));
-
-                var principal = new ClaimsPrincipal(identity);
-                var properties = new AuthenticationProperties
-                {
-                    RedirectUri = string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl
-                };
-                properties.StoreTokens(
-                [
-                    new AuthenticationToken { Name = "access_token", Value = "dev" }
-                ]);
-
-                await context.SignInAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme,
-                    principal,
-                    properties);
-
-                context.Response.Redirect(properties.RedirectUri);
-            }).AllowAnonymous();
-
-            app.MapGet("/account/logout", async (HttpContext context) =>
-            {
-                await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                context.Response.Redirect("/");
-            }).AllowAnonymous();
-        }
+                RedirectUri = "/"
+            });
+        }).RequireAuthorization();
 
         return app;
     }

@@ -9,10 +9,12 @@ namespace CreditAI.Infrastructure.Aml;
 public sealed class AmlScreeningService : IAmlScreeningService
 {
     private readonly CreditAiDbContext _dbContext;
+    private readonly IWorldCheckScreeningClient _worldCheck;
 
-    public AmlScreeningService(CreditAiDbContext dbContext)
+    public AmlScreeningService(CreditAiDbContext dbContext, IWorldCheckScreeningClient worldCheck)
     {
         _dbContext = dbContext;
+        _worldCheck = worldCheck;
     }
 
     public async Task<AmlScreeningResult> ScreenAsync(AmlScreeningCommand command, CancellationToken ct)
@@ -24,14 +26,24 @@ public sealed class AmlScreeningService : IAmlScreeningService
         if (existing is not null)
             return MapToResult(existing);
 
-        var sanctionsHit = DetectSanctionsHit(command);
-        var pepFlag = DetectPepFlag(command);
+        var wc = await _worldCheck.ScreenAsync(
+            new WorldCheckScreeningRequest(
+                command.RequestId,
+                command.ApplicantType,
+                command.Segment,
+                command.Purpose),
+            ct);
+
+        var sanctionsHit = wc.SanctionsHit;
+        var pepFlag = wc.PepFlag;
         var riskRating = ResolveRiskRating(sanctionsHit, pepFlag, command.AmountRequested);
 
         var screeningRefs = new Dictionary<string, string>
         {
-            ["provider"] = "WORLD-CHECK-STUB",
-            ["reference"] = $"WC-{command.RequestId:N}"[..24],
+            ["provider"] = wc.ProviderReference.StartsWith("WC-STUB", StringComparison.Ordinal)
+                ? "WORLD-CHECK-STUB"
+                : "WORLD-CHECK",
+            ["reference"] = wc.ProviderReference,
             ["screenedAt"] = DateTimeOffset.UtcNow.ToString("O")
         };
 
@@ -110,22 +122,6 @@ public sealed class AmlScreeningService : IAmlScreeningService
         await _dbContext.SaveChangesAsync(ct);
 
         return MapToDto(entity);
-    }
-
-    private static bool DetectSanctionsHit(AmlScreeningCommand command)
-    {
-        if (command.Purpose.Contains(AmlScreeningMarkers.SanctionsTest, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return Math.Abs(command.RequestId.GetHashCode()) % 997 == 0;
-    }
-
-    private static bool DetectPepFlag(AmlScreeningCommand command)
-    {
-        if (command.Purpose.Contains(AmlScreeningMarkers.PepTest, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return Math.Abs(command.RequestId.GetHashCode()) % 31 == 0;
     }
 
     private static string ResolveRiskRating(bool sanctionsHit, bool pepFlag, decimal amountRequested)

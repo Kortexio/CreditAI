@@ -51,16 +51,39 @@ public sealed class CreditRequestsController : ControllerBase
             });
         }
 
-        var command = new CreateCreditRequestCommand(
-            request.TenantId,
-            request.ApplicantType,
-            request.Segment,
-            request.AmountRequested,
-            request.TermMonths,
-            request.Purpose);
+        if (!request.Consents.CreditAssessment || !request.Consents.RegulatoryCompliance)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Consentimentos obrigatórios",
+                Detail = "CreditAssessment e RegulatoryCompliance devem ser aceites (RGPD Art. 6).",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
 
-        var created = await _intakeService.CreateAsync(command, ct);
-        return CreatedAtAction(nameof(GetById), new { requestId = created.Id }, created);
+        try
+        {
+            var command = new CreateCreditRequestCommand(
+                request.TenantId,
+                request.ApplicantType,
+                request.Segment,
+                request.AmountRequested,
+                request.TermMonths,
+                request.Purpose,
+                request.Consents);
+
+            var created = await _intakeService.CreateAsync(command, ct);
+            return CreatedAtAction(nameof(GetById), new { requestId = created.Id }, created);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Pedido inválido",
+                Detail = ex.Message,
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
     }
 
     [HttpGet("{requestId:guid}")]
@@ -89,5 +112,6 @@ public sealed record CreateCreditRequestRequest(
     ApplicantSegment Segment,
     decimal AmountRequested,
     int TermMonths,
-    string Purpose
+    string Purpose,
+    CreditRequestConsents Consents
 );

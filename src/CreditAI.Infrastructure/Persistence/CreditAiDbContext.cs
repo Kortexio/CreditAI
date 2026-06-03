@@ -97,6 +97,7 @@ public sealed class CreditAiDbContext : DbContext
             entity.Property(x => x.Segment).HasMaxLength(20).IsRequired();
             entity.Property(x => x.Purpose).HasMaxLength(250).IsRequired();
             entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.ConsentsJson).HasColumnType("jsonb").IsRequired();
             entity.Property(x => x.ConcurrencyVersion).IsConcurrencyToken().HasDefaultValue(0L);
             entity.HasIndex(x => x.CreatedAt);
         });
@@ -326,6 +327,7 @@ public sealed class CreditRequestEntity
     public int TermMonths { get; set; }
     public string Purpose { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string ConsentsJson { get; set; } = "{}";
     public DateTimeOffset CreatedAt { get; set; }
     public long ConcurrencyVersion { get; set; }
 }

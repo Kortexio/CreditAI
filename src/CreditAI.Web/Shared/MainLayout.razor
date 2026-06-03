@@ -21,14 +21,15 @@
                                 <span class="oi oi-person" aria-hidden="true"></span>
                                 <span>@(authState.User.Identity?.Name ?? "Utilizador autenticado")</span>
                             </div>
-                            <a class="btn btn-sm btn-outline-secondary" href="/account/logout">Terminar sessão</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="/Identity/Account/Manage">Conta</a>
+                            <a class="btn btn-sm btn-outline-danger" href="/Identity/Account/Logout">Sair</a>
                         </Authorized>
                         <NotAuthorized>
                             <div class="user-pill">
                                 <span class="oi oi-warning" aria-hidden="true"></span>
                                 <span>Sem autenticação</span>
                             </div>
-                            <a class="btn btn-sm btn-primary" href="/account/login?returnUrl=/">Entrar</a>
+                            <a class="btn btn-sm btn-primary" href="/Identity/Account/Login?returnUrl=/">Entrar</a>
                         </NotAuthorized>
                     </AuthorizeView>
                     <a class="btn btn-sm btn-outline-secondary" href="/admin/settings">Configurações</a>

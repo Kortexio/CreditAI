@@ -1,3 +1,4 @@
+using CreditAI.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authentication;
 
 namespace CreditAI.Web.Services;
@@ -19,6 +20,11 @@ public sealed class ApiAccessTokenHandler : DelegatingHandler
             var token = await context.GetTokenAsync("access_token");
             if (!string.IsNullOrWhiteSpace(token))
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+            var tenantClaim = context.User.FindFirst(HttpTenantContext.TenantClaimType)?.Value
+                ?? context.User.FindFirst("tid")?.Value;
+            if (Guid.TryParse(tenantClaim, out _) && !request.Headers.Contains(HttpTenantContext.TenantHeaderName))
+                request.Headers.TryAddWithoutValidation(HttpTenantContext.TenantHeaderName, tenantClaim);
         }
 
         return await base.SendAsync(request, cancellationToken);

@@ -39,8 +39,9 @@ public sealed record FinalizeCreditDecisionCommand(
     string Justification,
     int ReviewDurationMs,
     bool OverrideFlag,
-    bool UseAiRecommendationWhenAligned
-);
+    bool UseAiRecommendationWhenAligned,
+    /// <summary>Indica que a finalização decorre de <see cref="IHumanReviewService"/> (revisão significativa).</summary>
+    bool HumanReviewCompleted = false);
 
 public sealed record CreditProcessPackageDto(
     Guid RequestId,

@@ -27,6 +27,7 @@ public sealed class CreditAiApiClient
         decimal amountRequested,
         int termMonths,
         string purpose,
+        CreditRequestConsents consents,
         CancellationToken ct)
     {
         var response = await _http.PostAsJsonAsync("/api/credit-requests", new
@@ -36,17 +37,18 @@ public sealed class CreditAiApiClient
             Segment = segment,
             AmountRequested = amountRequested,
             TermMonths = termMonths,
-            Purpose = purpose
+            Purpose = purpose,
+            Consents = consents
         }, ct);
         response.EnsureSuccessStatusCode();
         var dto = await response.Content.ReadFromJsonAsync<CreditRequestDto>(cancellationToken: ct);
-        return dto ?? throw new InvalidOperationException("Resposta invùlida ao criar pedido.");
+        return dto ?? throw new InvalidOperationException("Resposta inv?lida ao criar pedido.");
     }
 
     public async Task<CreditDecisionSnapshot> GetCreditDecisionAsync(Guid requestId, CancellationToken ct)
     {
         var dto = await _http.GetFromJsonAsync<CreditDecisionSnapshot>($"/api/credit-decisions/{requestId}", ct);
-        return dto ?? throw new InvalidOperationException("Resposta invùlida ao obter decisùo.");
+        return dto ?? throw new InvalidOperationException("Resposta inv?lida ao obter decis?o.");
     }
 
     public async Task<CreditProcessPackageDto?> GetCreditProcessPackageAsync(Guid requestId, CancellationToken ct)
@@ -125,7 +127,7 @@ public sealed class CreditAiApiClient
         }, ct);
         response.EnsureSuccessStatusCode();
         var dto = await response.Content.ReadFromJsonAsync<HumanReviewDecisionDto>(cancellationToken: ct);
-        return dto ?? throw new InvalidOperationException("Resposta invùlida ao registar decisùo.");
+        return dto ?? throw new InvalidOperationException("Resposta inv?lida ao registar decis?o.");
     }
 
     public async Task<IReadOnlyList<HumanReviewDecisionDto>> RegisterBatchHumanReviewDecisionAsync(
@@ -255,7 +257,7 @@ public sealed class CreditAiApiClient
         }, ct);
         response.EnsureSuccessStatusCode();
         var dto = await response.Content.ReadFromJsonAsync<ModelRegistryEntryDto>(cancellationToken: ct);
-        return dto ?? throw new InvalidOperationException("Resposta invùlida ao registar modelo.");
+        return dto ?? throw new InvalidOperationException("Resposta inv?lida ao registar modelo.");
     }
 
     public async Task<ModelRegistryEntryDto> ApproveModelAsync(Guid modelId, string approvedBy, string approvalNotes, CancellationToken ct)
@@ -268,7 +270,7 @@ public sealed class CreditAiApiClient
         }, ct);
         response.EnsureSuccessStatusCode();
         var dto = await response.Content.ReadFromJsonAsync<ModelRegistryEntryDto>(cancellationToken: ct);
-        return dto ?? throw new InvalidOperationException("Resposta invùlida ao aprovar modelo.");
+        return dto ?? throw new InvalidOperationException("Resposta inv?lida ao aprovar modelo.");
     }
 
     public async Task<IReadOnlyList<AmlCaseDto>> GetAmlCasesAsync(int take, CancellationToken ct)
@@ -365,6 +367,26 @@ public sealed class CreditAiApiClient
         var url = QueryHelpers.AddQueryString("/api/regulatory/supervisor-export", query);
         var dto = await _http.GetFromJsonAsync<SupervisorExportDto>(url, ct);
         return dto ?? throw new InvalidOperationException("Resposta invalida na exportacao supervisor.");
+    }
+
+    public async Task<CreditDossierDto?> GetDossierAsync(Guid requestId, CancellationToken ct)
+    {
+        var response = await _http.GetAsync($"/api/dossier/{requestId}", ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<CreditDossierDto>(cancellationToken: ct);
+    }
+
+    public async Task<(byte[] Content, string FileName)> ExportGoAmlAsync(Guid amlCaseId, CancellationToken ct)
+    {
+        var response = await _http.GetAsync($"/api/aml/cases/{amlCaseId}/goaml-export", ct);
+        response.EnsureSuccessStatusCode();
+        var bytes = await response.Content.ReadAsByteArrayAsync(ct);
+        var fileName = response.Content.Headers.ContentDisposition?.FileName?.Trim('"')
+            ?? $"goaml-{amlCaseId:N}.xml";
+        return (bytes, fileName);
     }
 
     public async Task<SolvencyAssessmentDto?> GetSolvencyAssessmentAsync(Guid requestId, CancellationToken ct)

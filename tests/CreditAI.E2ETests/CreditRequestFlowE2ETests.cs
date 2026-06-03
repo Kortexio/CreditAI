@@ -13,7 +13,7 @@ public sealed class CreditRequestFlowE2ETests
     public CreditRequestFlowE2ETests(E2EServerFixture servers) => _servers = servers;
 
     [SkippableFact]
-    public async Task DevLogin_ShouldOpenDashboard()
+    public async Task Login_ShouldOpenDashboard()
     {
         Skip.IfNot(_servers.IsAvailable, "Docker is required for E2E server hosting.");
 
@@ -62,7 +62,11 @@ public sealed class CreditRequestFlowE2ETests
     {
         var context = await browser.NewContextAsync();
         var page = await context.NewPageAsync();
-        await page.GotoAsync($"{_servers.WebBaseUrl}/account/dev-login");
+        await page.GotoAsync($"{_servers.WebBaseUrl}/Identity/Account/Login");
+        await page.GetByLabel("Email").FillAsync("admin@creditai.local");
+        await page.GetByLabel("Password").FillAsync("Admin@1234");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Entrar na plataforma" }).ClickAsync();
+        await page.WaitForURLAsync(url => !url.Contains("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase));
         return page;
     }
 }

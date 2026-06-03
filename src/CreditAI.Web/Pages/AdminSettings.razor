@@ -1,12 +1,77 @@
 @page "/admin/settings"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
+@using CreditAI.Application.Abstractions
+@using CreditAI.Web.Services
 
 <PageTitle>Configurações</PageTitle>
 
-<div class="card">
-    <div class="card-header">
-        <h1 class="h5 mb-0">Configurações de plataforma</h1>
+<div class="row g-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <h1 class="h5 mb-0">Saúde dos providers (stub)</h1>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="LoadHealthAsync">Atualizar</button>
+            </div>
+            <div class="card-body p-0">
+                @if (_health is null)
+                {
+                    <p class="p-3 text-muted mb-0">Clique em atualizar para consultar o gateway.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                            <tr>
+                                <th>Provider</th>
+                                <th>Regulatório</th>
+                                <th>Estado</th>
+                                <th>Latência (ms)</th>
+                                <th>Notas</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in _health.Providers)
+                            {
+                                <tr>
+                                    <td>@p.Name</td>
+                                    <td>@(p.IsRegulatorySource ? "Sim" : "Não")</td>
+                                    <td>@(p.Healthy ? "OK" : "Indisponível")</td>
+                                    <td>@(p.LatencyMs?.ToString() ?? "—")</td>
+                                    <td class="small text-muted">@p.Detail</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted p-3 mb-0">
+                        Avaliado em @_health.CheckedAt.ToLocalTime().ToString("g")
+                    </p>
+                }
+            </div>
+        </div>
     </div>
-    <div class="card-body">
-        <p class="text-muted mb-0">Gerenciamento inicial de parâmetros, feature flags e políticas por unidade de negócio.</p>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><h2 class="h6 mb-0">Parâmetros locais</h2></div>
+            <div class="card-body">
+                <p class="text-muted mb-0">
+                    Feature flags, limites de PSI/divergência challenger e credenciais Entra são configurados em
+                    <code>appsettings</code> até integração com Azure App Configuration / Key Vault.
+                </p>
+            </div>
+        </div>
     </div>
 </div>
+
+@code {
+    [Inject] public CreditAiApiClient Api { get; set; } = default!;
+
+    private OperationalHealthReportDto? _health;
+
+    private async Task LoadHealthAsync()
+    {
+        _health = await Api.GetOperationalHealthAsync(CancellationToken.None);
+    }
+}

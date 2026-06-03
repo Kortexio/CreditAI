@@ -1,0 +1,189 @@
+@page "/requests/{RequestId:guid}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
+@using CreditAI.Application.Abstractions
+@using CreditAI.Web.Services
+
+<PageTitle>Dossier de crédito</PageTitle>
+
+@if (_loading)
+{
+    <p class="text-muted">A carregar dossier…</p>
+}
+else if (_dossier is null)
+{
+    <div class="alert alert-warning">Pedido não encontrado.</div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h1 class="h5 mb-1">Dossier · <code>@RequestId</code></h1>
+            <p class="text-muted small mb-0">
+                @_dossier.Request.Segment · @_dossier.Request.AmountRequested.ToString("C0")
+                · estado @_dossier.Request.Status
+            </p>
+        </div>
+        <a class="btn btn-sm btn-outline-secondary" href="/requests">← Pedidos</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-4">
+            <div class="card h-100">
+                <div class="card-header"><h2 class="h6 mb-0">Pipeline (auditoria)</h2></div>
+                <ul class="list-group list-group-flush">
+                    @if (_dossier.PipelineSteps.Count == 0)
+                    {
+                        <li class="list-group-item text-muted small">Sem passos registados — execute o pipeline.</li>
+                    }
+                    else
+                    {
+                        @foreach (var step in _dossier.PipelineSteps)
+                        {
+                            <li class="list-group-item small">
+                                <strong>@step.Step</strong>
+                                <div class="text-muted">@step.OccurredAt.ToLocalTime().ToString("HH:mm:ss")</div>
+                            </li>
+                        }
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-8">
+            <div class="card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Scoring e proposta</h2></div>
+                <div class="card-body">
+                    @if (_dossier.Score is null)
+                    {
+                        <p class="text-muted mb-0">Score ainda não disponível.</p>
+                    }
+                    else
+                    {
+                        <div class="row g-2 small">
+                            <div class="col-md-3"><strong>Score:</strong> @_dossier.Score.ScorePoints</div>
+                            <div class="col-md-3"><strong>PD:</strong> @_dossier.Score.Pd12m.ToString("P2")</div>
+                            <div class="col-md-3"><strong>Risco:</strong> @_dossier.Score.RiskClass</div>
+                            <div class="col-md-3"><strong>Modelo:</strong> @_dossier.Score.ModelVersion</div>
+                        </div>
+                        @if (_dossier.Score.ReasonCodes.Count > 0)
+                        {
+                            <h3 class="h6 mt-3">Reason codes</h3>
+                            <ul class="small mb-0">
+                                @foreach (var rc in _dossier.Score.ReasonCodes)
+                                {
+                                    <li>@rc.Code — @rc.Description (@rc.Impact.ToString("F1"))</li>
+                                }
+                            </ul>
+                        }
+                        @if (_dossier.Score.ShapValues.Count > 0)
+                        {
+                            <h3 class="h6 mt-3">Contribuições (SHAP stub)</h3>
+                            <ul class="small mb-0">
+                                @foreach (var shap in _dossier.Score.ShapValues.OrderByDescending(x => Math.Abs(x.Value)).Take(6))
+                                {
+                                    <li>@shap.Key: @shap.Value.ToString("F2")</li>
+                                }
+                            </ul>
+                        }
+                    }
+                    @if (_dossier.Package is not null)
+                    {
+                        <hr />
+                        <div class="small">
+                            <strong>Proposta IA:</strong> @_dossier.Package.AiRecommendation
+                            · limite @_dossier.Package.LimitSuggested?.ToString("C0")
+                            · spread @_dossier.Package.RateSpreadBps bps
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(_dossier.Package.NarrativeDossier))
+                        {
+                            <p class="small mt-2 mb-0"><strong>Narrativa:</strong> @_dossier.Package.NarrativeDossier</p>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header"><h2 class="h6 mb-0">AML / Solvabilidade</h2></div>
+                        <div class="card-body small">
+                            @if (_dossier.AmlCase is not null)
+                            {
+                                <div>AML: @_dossier.AmlCase.RiskRating
+                                    @( _dossier.AmlCase.SanctionsHit ? " · sanções" : "")
+                                    @( _dossier.AmlCase.PepFlag ? " · PEP" : "")</div>
+                            }
+                            @if (_dossier.Solvency is not null)
+                            {
+                                <div class="mt-1">
+                                    DSTI @_dossier.Solvency.Dsti.ToString("P1")
+                                    · LTI @_dossier.Solvency.Lti.ToString("F2")
+                                    · stress @(_dossier.Solvency.StressPass ? "OK" : "falhou")
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header"><h2 class="h6 mb-0">Art. 22 RGPD</h2></div>
+                        <div class="card-body small">
+                            @if (_dossier.Explanation is null)
+                            {
+                                <span class="text-muted">Explicação disponível após decisão final.</span>
+                            }
+                            else
+                            {
+                                <ul class="ps-3 mb-1">
+                                    @foreach (var f in _dossier.Explanation.MainFactors.Take(5))
+                                    {
+                                        <li>@f.Description</li>
+                                    }
+                                </ul>
+                                <div class="text-muted">@_dossier.Explanation.RightToContest</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+    [Inject] public CreditAiApiClient Api { get; set; } = default!;
+    [Inject] public NavigationManager Nav { get; set; } = default!;
+
+    private CreditDossierDto? _dossier;
+    private bool _loading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        try
+        {
+            _dossier = await Api.GetDossierAsync(RequestId, CancellationToken.None);
+            if (_dossier?.Score is null)
+            {
+                try
+                {
+                    await Api.GetCreditDecisionAsync(RequestId, CancellationToken.None);
+                    _dossier = await Api.GetDossierAsync(RequestId, CancellationToken.None);
+                }
+                catch
+                {
+                    // pedido existe mas pipeline pode ter falhado (AML, CRC, etc.)
+                }
+            }
+        }
+        catch
+        {
+            _dossier = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

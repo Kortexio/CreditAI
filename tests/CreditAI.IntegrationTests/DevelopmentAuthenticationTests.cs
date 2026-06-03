@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using CreditAI.API.Authentication;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -16,12 +17,14 @@ public sealed class DevelopmentAuthenticationTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddOptions();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         var provider = services.BuildServiceProvider();
 
         var handler = new DevelopmentAuthenticationHandler(
             provider.GetRequiredService<IOptionsMonitor<AuthenticationSchemeOptions>>(),
             provider.GetRequiredService<ILoggerFactory>(),
-            System.Text.Encodings.Web.UrlEncoder.Default);
+            System.Text.Encodings.Web.UrlEncoder.Default,
+            provider.GetRequiredService<IConfiguration>());
 
         var scheme = new AuthenticationScheme(
             DevelopmentAuthenticationHandler.SchemeName,

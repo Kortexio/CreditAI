@@ -44,7 +44,6 @@ public sealed class OperationalHealthAndCirbeTests
             12000,
             36,
             "cirbe export"), CancellationToken.None);
-
         await pipeline.BuildDecisionSnapshotAsync(created.Id, CancellationToken.None);
         await new CreditDecisionPackageService(db).FinalizeDecisionAsync(
             new FinalizeCreditDecisionCommand(created.Id, "a@x", "APPROVED", "ok", 500, false, true),

@@ -1,4 +1,4 @@
-namespace CreditAI.API.Authentication;
+namespace CreditAI.Application.Security;
 
 /// <summary>
 /// RBAC alinhado ao blueprint §15 (segregação de funções).

@@ -1,0 +1,33 @@
+@page
+@model CreditAI.Web.Areas.Identity.Pages.Account.AccessDeniedModel
+@{
+    ViewData["Title"] = "Acesso negado";
+    Layout = "/Pages/Shared/_LayoutAuth.cshtml";
+}
+
+<div class="auth-shell">
+    <section class="auth-hero">
+        <div class="auth-hero-content">
+            <span class="auth-badge">Credit Decision</span>
+            <h1>CreditAI</h1>
+            <p>Permissões insuficientes para aceder a esta área.</p>
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <div class="auth-card-header">
+                <h2>Acesso negado</h2>
+                <p>A sua conta está autenticada, mas não tem permissão para este recurso.</p>
+            </div>
+            <p class="text-muted small mb-3">
+                Peça ao administrador uma das roles: Analyst, Supervisor, Auditor, RiskValidator ou AmlOfficer.
+            </p>
+            <div class="d-flex flex-column gap-2">
+                <a class="btn btn-primary w-100" href="/">Ir para o dashboard</a>
+                <a class="btn btn-outline-secondary w-100" href="/Identity/Account/Login">Trocar de conta</a>
+                <a class="btn btn-outline-danger w-100" href="/Identity/Account/Logout">Terminar sessão</a>
+            </div>
+        </div>
+    </section>
+</div>

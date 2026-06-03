@@ -10,10 +10,12 @@ namespace CreditAI.API.Controllers;
 public sealed class AmlController : ControllerBase
 {
     private readonly IAmlScreeningService _amlScreening;
+    private readonly IUifGoAmlExportService _goAmlExport;
 
-    public AmlController(IAmlScreeningService amlScreening)
+    public AmlController(IAmlScreeningService amlScreening, IUifGoAmlExportService goAmlExport)
     {
         _amlScreening = amlScreening;
+        _goAmlExport = goAmlExport;
     }
 
     [HttpGet("cases")]
@@ -40,6 +42,36 @@ public sealed class AmlController : ControllerBase
         }
 
         return Ok(item);
+    }
+
+    [HttpGet("cases/{caseId:guid}/goaml-export")]
+    [Authorize(Policy = "AmlOfficerWrite")]
+    public async Task<IActionResult> ExportGoAml(Guid caseId, CancellationToken ct)
+    {
+        try
+        {
+            var export = await _goAmlExport.ExportCaseAsync(caseId, ct);
+            return File(export.Content, export.ContentType, export.FileName);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("não encontrado", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("nao encontrado", StringComparison.OrdinalIgnoreCase))
+        {
+            return NotFound(new ProblemDetails
+            {
+                Title = "Recurso não encontrado",
+                Detail = ex.Message,
+                Status = StatusCodes.Status404NotFound
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Pedido inválido",
+                Detail = ex.Message,
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
     }
 
     [HttpPost("cases/{caseId:guid}/uif-report")]

@@ -15,7 +15,7 @@ public sealed class AmlScreeningServiceTests
             .Options;
 
         await using var db = new CreditAiDbContext(options);
-        var service = new AmlScreeningService(db);
+        var service = new AmlScreeningService(db, new CreditAI.Infrastructure.Aml.StubWorldCheckScreeningClient());
 
         var screened = await service.ScreenAsync(
             new AmlScreeningCommand(

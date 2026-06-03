@@ -9,16 +9,22 @@ namespace CreditAI.Infrastructure.ModelRegistry;
 public sealed class ModelPromotionGate
 {
     private readonly ModelPromotionThresholds _thresholds;
+    private readonly IModelCardValidator _modelCardValidator;
 
-    public ModelPromotionGate(IOptions<ModelPromotionThresholds> thresholds)
+    public ModelPromotionGate(
+        IOptions<ModelPromotionThresholds> thresholds,
+        IModelCardValidator modelCardValidator)
     {
         _thresholds = thresholds.Value;
+        _modelCardValidator = modelCardValidator;
     }
 
     public void ValidateForProduction(ModelRegistryEntryEntity entity, ModelBacktestReportEntity? latestBacktest)
     {
         if (string.IsNullOrWhiteSpace(entity.ModelCardUri))
             throw new InvalidOperationException("Gate MRM: model card URI obrigatorio antes de aprovar.");
+
+        _modelCardValidator.EnsureModelCardExists(entity.ModelCardUri);
 
         if (!entity.FairnessPassed)
             throw new InvalidOperationException("Gate MRM: fairness test deve estar aprovado.");

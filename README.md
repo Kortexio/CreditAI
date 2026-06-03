@@ -54,14 +54,14 @@ Dois modos suportados via `Authentication:Mode`:
 
 | Modo | Uso | API | Web |
 |------|-----|-----|-----|
-| `Development` | Local sem Entra | Bearer `dev` | `/account/dev-login` |
+| `Development` | Local sem Entra (Identity, como KYC) | Bearer token assinado ou `dev` | `/Identity/Account/Login` |
 | `Entra` | Producao (Microsoft Entra ID) | JWT Bearer | Cookie + OIDC |
 
 ### Modo Development (local)
 
-- API: enviar `Authorization: Bearer dev`
-- Web: abrir `/account/dev-login` (ou `/account/login` que redireciona)
-- Roles atribuidas: `Analyst`, `Supervisor`, `Auditor`
+- Web: login email/password em `/Identity/Account/Login` (utilizador seed: `Auth:AdminEmail` / `Auth:AdminPassword`, por defeito `admin@creditai.local` / `Admin@1234`)
+- API: o Web propaga `access_token` assinado apos login; testes podem usar `Authorization: Bearer dev`
+- Roles: `Analyst`, `Supervisor`, `Auditor`, `RiskValidator`, `AmlOfficer`, `Admin`
 
 ### Modo Entra (producao)
 
@@ -99,11 +99,24 @@ O Web propaga o `access_token` OIDC para a API (`Authorization: Bearer`).
 ## Comandos uteis
 
 - Build: `dotnet build CreditAI.sln`
+- Gate MRM: `dotnet run --project tools/CreditAI.MrmGate`
+- Testes unitarios: `dotnet test tests/CreditAI.UnitTests`
 - Testes (rapidos, sem Docker): `dotnet test tests/CreditAI.IntegrationTests --filter "Category!=Postgres"`
 - Testes de arquitetura: `dotnet test tests/CreditAI.ArchitectureTests`
 - Testes PostgreSQL (requer Docker): `dotnet test tests/CreditAI.IntegrationTests --filter "Category=Postgres"`
 - Desligar base local: `docker compose down`
 - Desligar e remover volume: `docker compose down -v`
+
+## Conformidade (F1 / F2)
+
+| Fase | Estado | Referencia |
+|------|--------|------------|
+| **F1** — Nucleo conforme (RGPD, Art. 22, human review, CRC no pipeline) | 100% logica | `docs/F1-completion-checklist.md` |
+| **F2** — Model Risk (registry, gate MRM, model cards, ONNX) | 100% repo | `docs/F2-completion-checklist.md` |
+
+Documentacao: `docs/compliance/`, `docs/architecture/ADR-001-llm-scoring-separation.md`.
+
+Gate MRM local: `dotnet run --project tools/CreditAI.MrmGate`
 
 ## CI (Azure Pipelines)
 
@@ -111,9 +124,10 @@ O pipeline esta definido em `azure-pipelines.yml` (entrada) e `infra/azure-pipel
 
 Stages:
 
-1. **Build + architecture tests** — impoe fronteira LLM/scoring/CRC (NetArchTest)
-2. **Integration tests** — in-memory e stubs (sem Docker)
-3. **PostgreSQL regulatory gates** — Testcontainers valida triggers `audit_log` append-only
+1. **Build + gate MRM** — valida `ml/model_cards/*.md` via `CreditAI.MrmGate`
+2. **Unit + architecture tests** — gate promocao, fronteira LLM/scoring/CRC
+3. **Integration tests** — in-memory e stubs (sem Docker)
+4. **PostgreSQL regulatory gates** — Testcontainers valida triggers `audit_log` append-only
 
 Para ligar no Azure DevOps: criar pipeline apontando para `azure-pipelines.yml` na raiz do repositorio.
 
@@ -131,6 +145,6 @@ dotnet test tests/CreditAI.E2ETests --filter "Category=E2E"
 
 Cenarios cobertos:
 
-- Login dev (`/account/dev-login`) e dashboard
+- Login Identity (`/Identity/Account/Login`) e dashboard
 - Submissao de pedido com envio para revisao humana
 - Aprovacao na fila de revisao humana
