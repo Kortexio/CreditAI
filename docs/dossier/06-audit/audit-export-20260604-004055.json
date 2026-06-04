@@ -1,0 +1,82 @@
+[
+  {
+    "Id": 8,
+    "EventAt": "2026-06-03T23:41:27.966107+00:00",
+    "EventType": "CIRBE_EXPORT_BUILT",
+    "EntityType": "CirbeExport",
+    "EntityId": "00000000-0000-0000-0000-000000000000",
+    "PayloadJson": "{\u0022to\u0022: \u00222026-06-03T23:41:27.8902203\u002B00:00\u0022, \u0022from\u0022: \u00222026-05-04T23:41:27.8902203\u002B00:00\u0022, \u0022TenantId\u0022: null, \u0022RecordCount\u0022: 0, \u0022FormatVersion\u0022: \u0022CIRBE-STUB-1.0\u0022}",
+    "PrevHash": "5ae4cb55f68a6d130c8ee6e1e1ea6577910e1fec49ef917218d7d7f47d4e6f9c",
+    "RowHash": "43b1448eb0aa8730f96ea1ca63c551ae3d2ab1c1b952692ec43d8bde2ac8202c"
+  },
+  {
+    "Id": 7,
+    "EventAt": "2026-06-03T23:41:27.669815+00:00",
+    "EventType": "SUPERVISOR_EXPORT_BUILT",
+    "EntityType": "SupervisorExport",
+    "EntityId": "00000000-0000-0000-0000-000000000000",
+    "PayloadJson": "{\u0022to\u0022: \u00222026-06-03T23:41:27.4104804\u002B00:00\u0022, \u0022from\u0022: \u00222026-05-04T23:41:27.4104804\u002B00:00\u0022, \u0022DecisionsCount\u0022: 0, \u0022WatchlistActiveCount\u0022: 0, \u0022EarlyWarningSignalsCount\u0022: 0}",
+    "PrevHash": "ed3b87d087b8acb21c80ea9b4b60640406b3fd539280b2686573beb03c8a5c53",
+    "RowHash": "5ae4cb55f68a6d130c8ee6e1e1ea6577910e1fec49ef917218d7d7f47d4e6f9c"
+  },
+  {
+    "Id": 6,
+    "EventAt": "2026-06-03T23:33:46.551303+00:00",
+    "EventType": "AUDIT_LOG_EXPORT_JSON",
+    "EntityType": "AuditLogExport",
+    "EntityId": "00000000-0000-0000-0000-000000000000",
+    "PayloadJson": "{\u0022to\u0022: null, \u0022from\u0022: null, \u0022itemCount\u0022: 5, \u0022exportSha256\u0022: \u0022062457acbc148857e87552c717921e5f98e2eb07142ae40bf6df252e809111b4\u0022, \u0022filterEntityId\u0022: null, \u0022filterEventType\u0022: null}",
+    "PrevHash": "2d5365f8fe66bcb1a6f88eb904216ea3ce1a5132de14741be3150454805230d9",
+    "RowHash": "ed3b87d087b8acb21c80ea9b4b60640406b3fd539280b2686573beb03c8a5c53"
+  },
+  {
+    "Id": 5,
+    "EventAt": "2026-06-03T23:33:46.418607+00:00",
+    "EventType": "CIRBE_EXPORT_BUILT",
+    "EntityType": "CirbeExport",
+    "EntityId": "00000000-0000-0000-0000-000000000000",
+    "PayloadJson": "{\u0022to\u0022: \u00222026-06-03T23:33:46.2260661\u002B00:00\u0022, \u0022from\u0022: \u00222026-05-04T23:33:46.2260661\u002B00:00\u0022, \u0022TenantId\u0022: null, \u0022RecordCount\u0022: 0, \u0022FormatVersion\u0022: \u0022CIRBE-STUB-1.0\u0022}",
+    "PrevHash": "4eb5ee80dc53a2e79aaba33a9947d7ccee331d28457f84c40ffbf0d09b88db11",
+    "RowHash": "2d5365f8fe66bcb1a6f88eb904216ea3ce1a5132de14741be3150454805230d9"
+  },
+  {
+    "Id": 4,
+    "EventAt": "2026-06-03T23:33:45.957339+00:00",
+    "EventType": "SUPERVISOR_EXPORT_BUILT",
+    "EntityType": "SupervisorExport",
+    "EntityId": "00000000-0000-0000-0000-000000000000",
+    "PayloadJson": "{\u0022to\u0022: \u00222026-06-03T23:33:45.6419062\u002B00:00\u0022, \u0022from\u0022: \u00222026-05-04T23:33:45.6419062\u002B00:00\u0022, \u0022DecisionsCount\u0022: 0, \u0022WatchlistActiveCount\u0022: 0, \u0022EarlyWarningSignalsCount\u0022: 0}",
+    "PrevHash": "87175d0e366e4b60c23376761b2fdc05c9fdd0577bc703974e3797f3c3cd39b4",
+    "RowHash": "4eb5ee80dc53a2e79aaba33a9947d7ccee331d28457f84c40ffbf0d09b88db11"
+  },
+  {
+    "Id": 3,
+    "EventAt": "2026-06-03T22:59:51.596648+00:00",
+    "EventType": "MODEL_BACKTEST_COMPLETED",
+    "EntityType": "ModelRegistry",
+    "EntityId": "440d1a0d-e2bf-41bc-b2bd-1f61540e6a3d",
+    "PayloadJson": "{\u0022Id\u0022: \u0022abc21d24-d8d6-4763-b408-25a6e96927cb\u0022, \u0022Pass\u0022: true, \u0022ModelVersion\u0022: \u0022corporate-v1.0.0\u0022, \u0022calibrationGap\u0022: 0.0030000000000000027}",
+    "PrevHash": "d3eee38a01fbae57d005ab7747aeac08fa1e0ced68fe69b278e26f3a41c89ee2",
+    "RowHash": "87175d0e366e4b60c23376761b2fdc05c9fdd0577bc703974e3797f3c3cd39b4"
+  },
+  {
+    "Id": 2,
+    "EventAt": "2026-06-03T22:59:51.349876+00:00",
+    "EventType": "MODEL_BACKTEST_COMPLETED",
+    "EntityType": "ModelRegistry",
+    "EntityId": "7c97d3d1-8818-4e11-b344-8919bf366b82",
+    "PayloadJson": "{\u0022Id\u0022: \u002279e071b2-57d3-4d95-9627-9b18b2f721db\u0022, \u0022Pass\u0022: true, \u0022ModelVersion\u0022: \u0022sme-v1.0.0\u0022, \u0022calibrationGap\u0022: 0.0030000000000000027}",
+    "PrevHash": "2df936c291a658639326b471010edf9d348a390a7f900e195b79cfe656ef7f0b",
+    "RowHash": "d3eee38a01fbae57d005ab7747aeac08fa1e0ced68fe69b278e26f3a41c89ee2"
+  },
+  {
+    "Id": 1,
+    "EventAt": "2026-06-03T22:59:50.878824+00:00",
+    "EventType": "MODEL_BACKTEST_COMPLETED",
+    "EntityType": "ModelRegistry",
+    "EntityId": "1b4f668b-2bfb-4ea0-86e8-99562974a325",
+    "PayloadJson": "{\u0022Id\u0022: \u0022154c23ca-aa10-4980-b544-b3ccdfbe0ec3\u0022, \u0022Pass\u0022: true, \u0022ModelVersion\u0022: \u0022consumer-v1.0.0\u0022, \u0022calibrationGap\u0022: 0.0030000000000000027}",
+    "PrevHash": null,
+    "RowHash": "2df936c291a658639326b471010edf9d348a390a7f900e195b79cfe656ef7f0b"
+  }
+]

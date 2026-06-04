@@ -1,0 +1,4217 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "CreditAI.API | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://localhost:7107/"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Meta"
+        ],
+        "operationId": "Health",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/aml/cases": {
+      "get": {
+        "tags": [
+          "Aml"
+        ],
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AmlCaseDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AmlCaseDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AmlCaseDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/aml/cases/by-request/{requestId}": {
+      "get": {
+        "tags": [
+          "Aml"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmlCaseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmlCaseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmlCaseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/aml/cases/{caseId}/goaml-export": {
+      "get": {
+        "tags": [
+          "Aml"
+        ],
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/aml/cases/{caseId}/uif-report": {
+      "post": {
+        "tags": [
+          "Aml"
+        ],
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportAmlToUifRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportAmlToUifRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportAmlToUifRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmlCaseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmlCaseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmlCaseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit-log": {
+      "get": {
+        "tags": [
+          "AuditLog"
+        ],
+        "parameters": [
+          {
+            "name": "eventType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogSearchResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogSearchResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogSearchResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit-log/export/json": {
+      "get": {
+        "tags": [
+          "AuditLog"
+        ],
+        "parameters": [
+          {
+            "name": "eventType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/audit-log/export/csv": {
+      "get": {
+        "tags": [
+          "AuditLog"
+        ],
+        "parameters": [
+          {
+            "name": "eventType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/credit-decisions/{requestId}": {
+      "get": {
+        "tags": [
+          "CreditDecision"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDecisionSnapshot"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDecisionSnapshot"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDecisionSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/credit-packages/{requestId}": {
+      "get": {
+        "tags": [
+          "CreditPackages"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditProcessPackageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditProcessPackageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditProcessPackageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/credit-packages/{requestId}/finalize": {
+      "post": {
+        "tags": [
+          "CreditPackages"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizeCreditDecisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizeCreditDecisionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizeCreditDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditFinalDecisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditFinalDecisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditFinalDecisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/credit-requests": {
+      "post": {
+        "tags": [
+          "CreditRequests"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCreditRequestRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCreditRequestRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCreditRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditRequestDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditRequestDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditRequestDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "CreditRequests"
+        ],
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CreditRequestDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CreditRequestDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CreditRequestDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/credit-requests/{requestId}": {
+      "get": {
+        "tags": [
+          "CreditRequests"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditRequestDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditRequestDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dossier/{requestId}": {
+      "get": {
+        "tags": [
+          "Dossier"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDossierDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDossierDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDossierDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explanations/by-request/{requestId}": {
+      "get": {
+        "tags": [
+          "Explanations"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantExplanationDto2"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantExplanationDto2"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantExplanationDto2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/human-review/queue": {
+      "get": {
+        "tags": [
+          "HumanReview"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewQueueItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewQueueItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewQueueItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "HumanReview"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnqueueHumanReviewRequestCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnqueueHumanReviewRequestCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnqueueHumanReviewRequestCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanReviewQueueItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanReviewQueueItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanReviewQueueItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/human-review/history": {
+      "get": {
+        "tags": [
+          "HumanReview"
+        ],
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewDecisionHistoryDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewDecisionHistoryDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewDecisionHistoryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/human-review/decisions": {
+      "post": {
+        "tags": [
+          "HumanReview"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterHumanReviewDecisionCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterHumanReviewDecisionCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterHumanReviewDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanReviewDecisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanReviewDecisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanReviewDecisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/human-review/decisions/batch": {
+      "post": {
+        "tags": [
+          "HumanReview"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterBatchHumanReviewDecisionCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterBatchHumanReviewDecisionCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterBatchHumanReviewDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewDecisionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewDecisionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HumanReviewDecisionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual-data/pending": {
+      "get": {
+        "tags": [
+          "ManualData"
+        ],
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualDataPendingItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualDataPendingItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManualDataPendingItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual-data/{requestId}/form": {
+      "get": {
+        "tags": [
+          "ManualData"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualDataEntryFormDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualDataEntryFormDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualDataEntryFormDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual-data/{requestId}/submit": {
+      "post": {
+        "tags": [
+          "ManualData"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitManualDataRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitManualDataRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitManualDataRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualDataSubmitResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualDataSubmitResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualDataSubmitResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual-data/{requestId}/resume-pipeline": {
+      "post": {
+        "tags": [
+          "ManualData"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDecisionSnapshot"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDecisionSnapshot"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditDecisionSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/drift-alerts": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "parameters": [
+          {
+            "name": "segment",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelDriftAlertDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelDriftAlertDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelDriftAlertDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/backtests": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelBacktestReportDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelBacktestReportDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelBacktestReportDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "parameters": [
+          {
+            "name": "segment",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterModelDraftRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterModelDraftRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterModelDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{modelId}/backtest": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunModelBacktestRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunModelBacktestRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunModelBacktestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelBacktestReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelBacktestReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelBacktestReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/approve": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveModelRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveModelRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRegistryEntryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/monitoring/signals": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EarlyWarningSignalDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EarlyWarningSignalDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EarlyWarningSignalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/monitoring/watchlist": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WatchlistEntryDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WatchlistEntryDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WatchlistEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/monitoring/batch-run": {
+      "post": {
+        "tags": [
+          "Monitoring"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/monitoring/evaluate/{requestId}": {
+      "post": {
+        "tags": [
+          "Monitoring"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarlyWarningEvaluationResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarlyWarningEvaluationResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarlyWarningEvaluationResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/providers-health": {
+      "get": {
+        "tags": [
+          "Ops"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationalHealthReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationalHealthReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationalHealthReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/regulatory/crc/monthly-report": {
+      "post": {
+        "tags": [
+          "Regulatory"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCrcMonthlyReportRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCrcMonthlyReportRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCrcMonthlyReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrcMonthlyReportResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrcMonthlyReportResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrcMonthlyReportResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/regulatory/supervisor-export": {
+      "get": {
+        "tags": [
+          "Regulatory"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "maxDecisions",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupervisorExportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupervisorExportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupervisorExportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/regulatory/cirbe-export": {
+      "get": {
+        "tags": [
+          "Regulatory"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CirbeExportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CirbeExportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CirbeExportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/risk-dashboard/kpis": {
+      "get": {
+        "tags": [
+          "RiskDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskDashboardKpisDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskDashboardKpisDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskDashboardKpisDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/solvency/{requestId}": {
+      "get": {
+        "tags": [
+          "Solvency"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolvencyAssessmentDto2"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolvencyAssessmentDto2"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolvencyAssessmentDto2"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgentData": {
+        "required": [
+          "agentName",
+          "normalizedFields",
+          "dataQuality",
+          "sourcesUsed",
+          "flags"
+        ],
+        "type": "object",
+        "properties": {
+          "agentName": {
+            "type": "string"
+          },
+          "normalizedFields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "dataQuality": {
+            "type": "number",
+            "format": "double"
+          },
+          "sourcesUsed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AmlCaseDto": {
+        "required": [
+          "id",
+          "requestId",
+          "riskRating",
+          "sanctionsHit",
+          "pepFlag",
+          "uifReported",
+          "uifReportRef",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "riskRating": {
+            "type": "string"
+          },
+          "sanctionsHit": {
+            "type": "boolean"
+          },
+          "pepFlag": {
+            "type": "boolean"
+          },
+          "uifReported": {
+            "type": "boolean"
+          },
+          "uifReportRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AmlCaseDto2": {
+        "required": [
+          "id",
+          "requestId",
+          "riskRating",
+          "sanctionsHit",
+          "pepFlag",
+          "uifReported",
+          "uifReportRef",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "riskRating": {
+            "type": "string"
+          },
+          "sanctionsHit": {
+            "type": "boolean"
+          },
+          "pepFlag": {
+            "type": "boolean"
+          },
+          "uifReported": {
+            "type": "boolean"
+          },
+          "uifReportRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "nullable": true
+      },
+      "ApplicantExplanationDto": {
+        "required": [
+          "id",
+          "requestId",
+          "decisionId",
+          "finalDecision",
+          "mainFactors",
+          "rightToContest",
+          "deliveredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "finalDecision": {
+            "type": "string"
+          },
+          "mainFactors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplanationFactorDto"
+            }
+          },
+          "rightToContest": {
+            "type": "string"
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "ApplicantExplanationDto2": {
+        "required": [
+          "id",
+          "requestId",
+          "decisionId",
+          "finalDecision",
+          "mainFactors",
+          "rightToContest",
+          "deliveredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "finalDecision": {
+            "type": "string"
+          },
+          "mainFactors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplanationFactorDto"
+            }
+          },
+          "rightToContest": {
+            "type": "string"
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "ApplicantSegment": {
+        "type": "integer"
+      },
+      "ApplicantType": {
+        "type": "integer"
+      },
+      "ApproveModelRequest": {
+        "required": [
+          "modelId",
+          "approvedBy",
+          "approvalNotes"
+        ],
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "approvalNotes": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditLogEntryDto": {
+        "required": [
+          "id",
+          "eventAt",
+          "eventType",
+          "entityType",
+          "entityId",
+          "payloadJson",
+          "prevHash",
+          "rowHash"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "eventAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payloadJson": {
+            "type": "string"
+          },
+          "prevHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "rowHash": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditLogSearchResultDto": {
+        "required": [
+          "totalCount",
+          "skip",
+          "take",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skip": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "take": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditLogEntryDto"
+            }
+          }
+        }
+      },
+      "CirbeExportDto": {
+        "required": [
+          "generatedAt",
+          "formatVersion",
+          "recordCount",
+          "records"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "formatVersion": {
+            "type": "string"
+          },
+          "recordCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CirbeExposureRecordDto"
+            }
+          }
+        }
+      },
+      "CirbeExposureRecordDto": {
+        "required": [
+          "subjectRef",
+          "segment",
+          "exposureAmount",
+          "currency",
+          "riskClass",
+          "referenceDate",
+          "institutionCode"
+        ],
+        "type": "object",
+        "properties": {
+          "subjectRef": {
+            "type": "string"
+          },
+          "segment": {
+            "type": "string"
+          },
+          "exposureAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "riskClass": {
+            "type": "string"
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "institutionCode": {
+            "type": "string"
+          }
+        }
+      },
+      "CrcMonthlyReportEntryRequest": {
+        "required": [
+          "requestId",
+          "exposureAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exposureAmount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CrcMonthlyReportResult": {
+        "required": [
+          "submissionReference",
+          "submittedAt",
+          "entryCount"
+        ],
+        "type": "object",
+        "properties": {
+          "submissionReference": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entryCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CreateCreditRequestRequest": {
+        "required": [
+          "tenantId",
+          "applicantType",
+          "segment",
+          "amountRequested",
+          "termMonths",
+          "purpose",
+          "consents"
+        ],
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicantType": {
+            "$ref": "#/components/schemas/ApplicantType"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/ApplicantSegment"
+          },
+          "amountRequested": {
+            "type": "number",
+            "format": "double"
+          },
+          "termMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "consents": {
+            "$ref": "#/components/schemas/CreditRequestConsents"
+          }
+        }
+      },
+      "CreditDecisionSnapshot": {
+        "required": [
+          "requestId",
+          "scorePoints",
+          "pd12m",
+          "riskClass",
+          "modelVersion",
+          "mainReasons",
+          "narrative",
+          "narrativeGrounded",
+          "amlRiskRating",
+          "amlSanctionsClear",
+          "pepFlag",
+          "dsti",
+          "lti",
+          "stressTestPassed",
+          "scoreId",
+          "proposalId",
+          "aiRecommendation",
+          "processPhase",
+          "challengerModelVersion",
+          "challengerPd12m",
+          "pdDivergence",
+          "psiScore",
+          "modelDriftAlert"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scorePoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pd12m": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskClass": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "mainReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "narrative": {
+            "type": "string"
+          },
+          "narrativeGrounded": {
+            "type": "boolean"
+          },
+          "amlRiskRating": {
+            "type": "string"
+          },
+          "amlSanctionsClear": {
+            "type": "boolean"
+          },
+          "pepFlag": {
+            "type": "boolean"
+          },
+          "dsti": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "lti": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "stressTestPassed": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "scoreId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "proposalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "aiRecommendation": {
+            "type": "string"
+          },
+          "processPhase": {
+            "type": "string"
+          },
+          "challengerModelVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "challengerPd12m": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "pdDivergence": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "psiScore": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "modelDriftAlert": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreditDossierDto": {
+        "required": [
+          "requestId",
+          "request",
+          "package",
+          "score",
+          "explanation",
+          "solvency",
+          "amlCase",
+          "pipelineSteps",
+          "collectionAgents"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request": {
+            "$ref": "#/components/schemas/CreditRequestDto"
+          },
+          "package": {
+            "$ref": "#/components/schemas/CreditProcessPackageDto2"
+          },
+          "score": {
+            "$ref": "#/components/schemas/CreditScoreDetailDto"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/ApplicantExplanationDto"
+          },
+          "solvency": {
+            "$ref": "#/components/schemas/SolvencyAssessmentDto"
+          },
+          "amlCase": {
+            "$ref": "#/components/schemas/AmlCaseDto2"
+          },
+          "pipelineSteps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PipelineStepDto"
+            }
+          },
+          "collectionAgents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentData"
+            }
+          }
+        }
+      },
+      "CreditFinalDecisionDto": {
+        "required": [
+          "requestId",
+          "decisionId",
+          "proposalId",
+          "decision",
+          "aiRecommendation",
+          "overrideFlag",
+          "explanationId",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proposalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "aiRecommendation": {
+            "type": "string"
+          },
+          "overrideFlag": {
+            "type": "boolean"
+          },
+          "explanationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreditProcessPackageDto": {
+        "required": [
+          "requestId",
+          "requestStatus",
+          "processPhase",
+          "scoreId",
+          "scorePoints",
+          "riskClass",
+          "modelVersion",
+          "proposalId",
+          "limitSuggested",
+          "termMonths",
+          "rateSpreadBps",
+          "aiRecommendation",
+          "narrativeDossier",
+          "narrativeGrounded",
+          "finalDecisionId",
+          "finalDecision",
+          "finalJustification",
+          "overrideFlag",
+          "decidedAt",
+          "explanationId",
+          "explanationDelivered",
+          "rightToContest"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestStatus": {
+            "type": "string"
+          },
+          "processPhase": {
+            "type": "string"
+          },
+          "scoreId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "scorePoints": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "riskClass": {
+            "type": "string",
+            "nullable": true
+          },
+          "modelVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "limitSuggested": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "termMonths": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "rateSpreadBps": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "aiRecommendation": {
+            "type": "string",
+            "nullable": true
+          },
+          "narrativeDossier": {
+            "type": "string",
+            "nullable": true
+          },
+          "narrativeGrounded": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "finalDecisionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "finalDecision": {
+            "type": "string",
+            "nullable": true
+          },
+          "finalJustification": {
+            "type": "string",
+            "nullable": true
+          },
+          "overrideFlag": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "explanationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "explanationDelivered": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "rightToContest": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreditProcessPackageDto2": {
+        "required": [
+          "requestId",
+          "requestStatus",
+          "processPhase",
+          "scoreId",
+          "scorePoints",
+          "riskClass",
+          "modelVersion",
+          "proposalId",
+          "limitSuggested",
+          "termMonths",
+          "rateSpreadBps",
+          "aiRecommendation",
+          "narrativeDossier",
+          "narrativeGrounded",
+          "finalDecisionId",
+          "finalDecision",
+          "finalJustification",
+          "overrideFlag",
+          "decidedAt",
+          "explanationId",
+          "explanationDelivered",
+          "rightToContest"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestStatus": {
+            "type": "string"
+          },
+          "processPhase": {
+            "type": "string"
+          },
+          "scoreId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "scorePoints": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "riskClass": {
+            "type": "string",
+            "nullable": true
+          },
+          "modelVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "limitSuggested": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "termMonths": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "rateSpreadBps": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "aiRecommendation": {
+            "type": "string",
+            "nullable": true
+          },
+          "narrativeDossier": {
+            "type": "string",
+            "nullable": true
+          },
+          "narrativeGrounded": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "finalDecisionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "finalDecision": {
+            "type": "string",
+            "nullable": true
+          },
+          "finalJustification": {
+            "type": "string",
+            "nullable": true
+          },
+          "overrideFlag": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "explanationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "explanationDelivered": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "rightToContest": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "CreditRequestConsents": {
+        "required": [
+          "creditAssessment",
+          "regulatoryCompliance"
+        ],
+        "type": "object",
+        "properties": {
+          "creditAssessment": {
+            "type": "boolean"
+          },
+          "regulatoryCompliance": {
+            "type": "boolean"
+          },
+          "openBanking": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "CreditRequestDto": {
+        "required": [
+          "id",
+          "tenantId",
+          "applicantType",
+          "segment",
+          "amountRequested",
+          "termMonths",
+          "purpose",
+          "status",
+          "createdAt",
+          "consents"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicantType": {
+            "$ref": "#/components/schemas/ApplicantType"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/ApplicantSegment"
+          },
+          "amountRequested": {
+            "type": "number",
+            "format": "double"
+          },
+          "termMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CreditRequestStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consents": {
+            "$ref": "#/components/schemas/CreditRequestConsents"
+          }
+        }
+      },
+      "CreditRequestStatus": {
+        "type": "integer"
+      },
+      "CreditScoreDetailDto": {
+        "required": [
+          "scoreId",
+          "scorePoints",
+          "pd12m",
+          "riskClass",
+          "modelVersion",
+          "featureSnapshotHash",
+          "reasonCodes",
+          "shapValues",
+          "challengerVersion",
+          "challengerPd12m"
+        ],
+        "type": "object",
+        "properties": {
+          "scoreId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scorePoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pd12m": {
+            "type": "number",
+            "format": "double"
+          },
+          "riskClass": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "featureSnapshotHash": {
+            "type": "string"
+          },
+          "reasonCodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReasonCodeDto"
+            }
+          },
+          "shapValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "challengerVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "challengerPd12m": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "EarlyWarningEvaluationResult": {
+        "required": [
+          "requestId",
+          "signals",
+          "addedToWatchlist",
+          "escalatedToHumanReview"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarlyWarningSignalDto"
+            }
+          },
+          "addedToWatchlist": {
+            "type": "boolean"
+          },
+          "escalatedToHumanReview": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EarlyWarningSignalDto": {
+        "required": [
+          "id",
+          "requestId",
+          "signalType",
+          "severity",
+          "description",
+          "detectedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signalType": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EnqueueHumanReviewRequestCommand": {
+        "required": [
+          "requestId",
+          "reviewer"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewer": {
+            "type": "string"
+          }
+        }
+      },
+      "ExplanationFactorDto": {
+        "required": [
+          "code",
+          "description",
+          "weight"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FinalizeCreditDecisionRequest": {
+        "required": [
+          "decidedBy",
+          "decision",
+          "justification",
+          "reviewDurationMs",
+          "overrideFlag"
+        ],
+        "type": "object",
+        "properties": {
+          "decidedBy": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string"
+          },
+          "reviewDurationMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overrideFlag": {
+            "type": "boolean"
+          },
+          "useAiRecommendationWhenAligned": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "HumanReviewDecisionDto": {
+        "required": [
+          "requestId",
+          "reviewer",
+          "decision",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HumanReviewDecisionHistoryDto": {
+        "required": [
+          "requestId",
+          "reviewer",
+          "decision",
+          "justification",
+          "reviewDurationMs",
+          "overrideFlag",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string"
+          },
+          "reviewDurationMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overrideFlag": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HumanReviewQueueItemDto": {
+        "required": [
+          "requestId",
+          "scorePoints",
+          "riskClass",
+          "recommendation",
+          "reviewer",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scorePoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "riskClass": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string"
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ManualDataEntryFormDto": {
+        "required": [
+          "requestId",
+          "segment",
+          "requestStatus",
+          "formEnabled",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/ApplicantSegment"
+          },
+          "requestStatus": {
+            "type": "string"
+          },
+          "formEnabled": {
+            "type": "boolean"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualDataSourceFormDto"
+            }
+          }
+        }
+      },
+      "ManualDataFieldDefinitionDto": {
+        "required": [
+          "key",
+          "label",
+          "dataType",
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "dataType": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ManualDataPendingItemDto": {
+        "required": [
+          "requestId",
+          "segment",
+          "amountRequested",
+          "pendingSources",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/ApplicantSegment"
+          },
+          "amountRequested": {
+            "type": "number",
+            "format": "double"
+          },
+          "pendingSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ManualDataSourceFormDto": {
+        "required": [
+          "sourceKey",
+          "displayName",
+          "outcomeReason",
+          "apiFailureReason",
+          "formEnabled",
+          "submitted",
+          "submittedAt",
+          "enteredBy",
+          "fields",
+          "currentValues"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceKey": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "outcomeReason": {
+            "type": "string"
+          },
+          "apiFailureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "formEnabled": {
+            "type": "boolean"
+          },
+          "submitted": {
+            "type": "boolean"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "enteredBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualDataFieldDefinitionDto"
+            }
+          },
+          "currentValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ManualDataSubmitResult": {
+        "required": [
+          "requestId",
+          "sourceKey",
+          "allGapsResolved"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceKey": {
+            "type": "string"
+          },
+          "allGapsResolved": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ModelBacktestReportDto": {
+        "required": [
+          "id",
+          "modelRegistryId",
+          "modelVersion",
+          "segment",
+          "auc",
+          "gini",
+          "brier",
+          "observedDefaultRate",
+          "predictedDefaultRate",
+          "pass",
+          "runBy",
+          "runAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "modelRegistryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "segment": {
+            "type": "string"
+          },
+          "auc": {
+            "type": "number",
+            "format": "double"
+          },
+          "gini": {
+            "type": "number",
+            "format": "double"
+          },
+          "brier": {
+            "type": "number",
+            "format": "double"
+          },
+          "observedDefaultRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "predictedDefaultRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "pass": {
+            "type": "boolean"
+          },
+          "runBy": {
+            "type": "string"
+          },
+          "runAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ModelDriftAlertDto": {
+        "required": [
+          "id",
+          "requestId",
+          "segment",
+          "psiScore",
+          "pdDivergence",
+          "alertLevel",
+          "modelVersion",
+          "challengerVersion",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/ApplicantSegment"
+          },
+          "psiScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "pdDivergence": {
+            "type": "number",
+            "format": "double"
+          },
+          "alertLevel": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "challengerVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ModelMetricsDto": {
+        "required": [
+          "auc",
+          "gini",
+          "ks",
+          "brier",
+          "psi"
+        ],
+        "type": "object",
+        "properties": {
+          "auc": {
+            "type": "number",
+            "format": "double"
+          },
+          "gini": {
+            "type": "number",
+            "format": "double"
+          },
+          "ks": {
+            "type": "number",
+            "format": "double"
+          },
+          "brier": {
+            "type": "number",
+            "format": "double"
+          },
+          "psi": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "nullable": true
+      },
+      "ModelMetricsDto2": {
+        "required": [
+          "auc",
+          "gini",
+          "ks",
+          "brier",
+          "psi"
+        ],
+        "type": "object",
+        "properties": {
+          "auc": {
+            "type": "number",
+            "format": "double"
+          },
+          "gini": {
+            "type": "number",
+            "format": "double"
+          },
+          "ks": {
+            "type": "number",
+            "format": "double"
+          },
+          "brier": {
+            "type": "number",
+            "format": "double"
+          },
+          "psi": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ModelRegistryEntryDto": {
+        "required": [
+          "id",
+          "segment",
+          "modelVersion",
+          "status",
+          "validationSummary",
+          "approvalNotes",
+          "createdBy",
+          "createdAt",
+          "approvedBy",
+          "approvedAt",
+          "modelCardUri",
+          "metrics",
+          "fairnessPassed",
+          "independentValidatedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/ApplicantSegment"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "validationSummary": {
+            "type": "string"
+          },
+          "approvalNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "modelCardUri": {
+            "type": "string",
+            "nullable": true
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ModelMetricsDto"
+          },
+          "fairnessPassed": {
+            "type": "boolean"
+          },
+          "independentValidatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "OperationalHealthReportDto": {
+        "required": [
+          "checkedAt",
+          "crcAvailable",
+          "providers"
+        ],
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "crcAvailable": {
+            "type": "boolean"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderHealthDto"
+            }
+          }
+        }
+      },
+      "PipelineStepDto": {
+        "required": [
+          "step",
+          "eventType",
+          "occurredAt",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderHealthDto": {
+        "required": [
+          "name",
+          "isRegulatorySource",
+          "healthy",
+          "latencyMs",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isRegulatorySource": {
+            "type": "boolean"
+          },
+          "healthy": {
+            "type": "boolean"
+          },
+          "latencyMs": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ReasonCodeDto": {
+        "required": [
+          "code",
+          "description",
+          "impact"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "RegisterBatchHumanReviewDecisionCommand": {
+        "required": [
+          "batchId",
+          "requestIds",
+          "decision",
+          "justification",
+          "reviewDurationMs",
+          "overrideFlag"
+        ],
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "decision": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string"
+          },
+          "reviewDurationMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overrideFlag": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RegisterHumanReviewDecisionCommand": {
+        "required": [
+          "requestId",
+          "reviewer",
+          "decision",
+          "justification",
+          "reviewDurationMs",
+          "overrideFlag"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string"
+          },
+          "reviewDurationMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overrideFlag": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RegisterModelDraftRequest": {
+        "required": [
+          "segment",
+          "modelVersion",
+          "validationSummary",
+          "createdBy",
+          "modelCardUri",
+          "metrics",
+          "fairnessPassed",
+          "independentValidatedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "segment": {
+            "$ref": "#/components/schemas/ApplicantSegment"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "validationSummary": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "modelCardUri": {
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ModelMetricsDto2"
+          },
+          "fairnessPassed": {
+            "type": "boolean"
+          },
+          "independentValidatedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportAmlToUifRequest": {
+        "required": [
+          "reportedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "reportedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "RiskDashboardKpisDto": {
+        "required": [
+          "activeRequests",
+          "humanReviewQueue",
+          "approvedToday",
+          "amlEscalations",
+          "approvalRatePercent",
+          "watchlistActive",
+          "driftAlertsLast7Days",
+          "ewiSignalsLast7Days"
+        ],
+        "type": "object",
+        "properties": {
+          "activeRequests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "humanReviewQueue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approvedToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amlEscalations": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approvalRatePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "watchlistActive": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "driftAlertsLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ewiSignalsLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RunModelBacktestRequest": {
+        "required": [
+          "runBy"
+        ],
+        "type": "object",
+        "properties": {
+          "runBy": {
+            "type": "string"
+          }
+        }
+      },
+      "SolvencyAssessmentDto": {
+        "required": [
+          "id",
+          "requestId",
+          "incomeVerified",
+          "totalCharges",
+          "dsti",
+          "lti",
+          "stressRateBps",
+          "stressPass",
+          "methodNotes",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incomeVerified": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalCharges": {
+            "type": "number",
+            "format": "double"
+          },
+          "dsti": {
+            "type": "number",
+            "format": "double"
+          },
+          "lti": {
+            "type": "number",
+            "format": "double"
+          },
+          "stressRateBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stressPass": {
+            "type": "boolean"
+          },
+          "methodNotes": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "nullable": true
+      },
+      "SolvencyAssessmentDto2": {
+        "required": [
+          "id",
+          "requestId",
+          "incomeVerified",
+          "totalCharges",
+          "dsti",
+          "lti",
+          "stressRateBps",
+          "stressPass",
+          "methodNotes",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incomeVerified": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalCharges": {
+            "type": "number",
+            "format": "double"
+          },
+          "dsti": {
+            "type": "number",
+            "format": "double"
+          },
+          "lti": {
+            "type": "number",
+            "format": "double"
+          },
+          "stressRateBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stressPass": {
+            "type": "boolean"
+          },
+          "methodNotes": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SubmitCrcMonthlyReportRequest": {
+        "required": [
+          "reportYear",
+          "reportMonth",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "reportYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reportMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrcMonthlyReportEntryRequest"
+            }
+          }
+        }
+      },
+      "SubmitManualDataRequest": {
+        "required": [
+          "sourceKey",
+          "enteredBy",
+          "justification",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceKey": {
+            "type": "string"
+          },
+          "enteredBy": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SupervisorDecisionSummaryDto": {
+        "required": [
+          "requestId",
+          "segment",
+          "decision",
+          "riskClass",
+          "modelVersion",
+          "dsti",
+          "stressPass",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segment": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "riskClass": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "dsti": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "stressPass": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SupervisorExportDto": {
+        "required": [
+          "generatedAt",
+          "periodFrom",
+          "periodTo",
+          "decisionsCount",
+          "earlyWarningSignalsCount",
+          "watchlistActiveCount",
+          "modelDriftAlertsCount",
+          "amlSanctionsHitsCount",
+          "decisions"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "earlyWarningSignalsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "watchlistActiveCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modelDriftAlertsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amlSanctionsHitsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorDecisionSummaryDto"
+            }
+          }
+        }
+      },
+      "WatchlistEntryDto": {
+        "required": [
+          "id",
+          "requestId",
+          "status",
+          "reason",
+          "escalatedToHumanReview",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "escalatedToHumanReview": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Meta"
+    },
+    {
+      "name": "Aml"
+    },
+    {
+      "name": "AuditLog"
+    },
+    {
+      "name": "CreditDecision"
+    },
+    {
+      "name": "CreditPackages"
+    },
+    {
+      "name": "CreditRequests"
+    },
+    {
+      "name": "Dossier"
+    },
+    {
+      "name": "Explanations"
+    },
+    {
+      "name": "HumanReview"
+    },
+    {
+      "name": "ManualData"
+    },
+    {
+      "name": "Models"
+    },
+    {
+      "name": "Monitoring"
+    },
+    {
+      "name": "Ops"
+    },
+    {
+      "name": "Regulatory"
+    },
+    {
+      "name": "RiskDashboard"
+    },
+    {
+      "name": "Solvency"
+    }
+  ]
+}

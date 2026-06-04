@@ -1,0 +1,26 @@
+{
+  "stamp": "20260604-005050",
+  "base": "http://localhost:5188",
+  "state": {
+    "requestIds": {}
+  },
+  "results": {
+    "s1": {
+      "ok": true
+    },
+    "s23": {
+      "ok": false,
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('heading', { name: 'Novo pedido de crédito' }) to be visible\n"
+    },
+    "s8": {
+      "ok": false,
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('heading', { name: 'Novo pedido de crédito' }) to be visible\n"
+    },
+    "s10": {
+      "ok": true
+    },
+    "s6": {
+      "ok": true
+    }
+  }
+}

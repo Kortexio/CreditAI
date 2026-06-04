@@ -1,0 +1,26 @@
+{
+  "stamp": "20260604-005458",
+  "base": "http://localhost:5188",
+  "state": {
+    "requestIds": {}
+  },
+  "results": {
+    "s1": {
+      "ok": true
+    },
+    "s23": {
+      "ok": false,
+      "error": "locator.fill: Error: strict mode violation: locator('div.col-12').filter({ has: getByText('Finalidade', { exact: true }) }).locator('input') resolved to 9 elements:\n    1) <input name=\"_form.TenantIdText\" class=\"form-control valid\" _bl_5c2f07d0-6698-4c72-85bc-13e728a31124=\"\"/> aka locator('input[name=\"_form.TenantIdText\"]')\n    2) <input step=\"any\" type=\"number\" class=\"form-control valid\" name=\"_form.AmountRequested\" _bl_bb1125a5-d51e-46ae-8dd7-a94791e0eb08=\"\"/> aka locator('input[name=\"_form.AmountRequested\"]')\n    3) <input step=\"any\" type=\"number\" name=\"_form.TermMonths\" class=\"form-control valid\" _bl_4aa50ad2-cea1-4787-b6ea-c6bbb27c42e8=\"\"/> aka locator('input[name=\"_form.TermMonths\"]')\n    4) <input name=\"_form.Purpose\" class=\"form-control valid\" _bl_0c0f9d79-4c17-4860-96e8-7f72bf401191=\"\"/> aka locator('input[name=\"_form.Purpose\"]')\n    5) <input value=\"True\" type=\"checkbox\" class=\"form-check-input valid\" name=\"_form.ConsentCreditAssessment\" _bl_22f93d13-e91e-4ec4-bc7e-94ce8d432e83=\"\"/> aka locator('input[name=\"_form.ConsentCreditAssessment\"]')\n    6) <input value=\"True\" type=\"checkbox\" class=\"form-check-input valid\" name=\"_form.ConsentRegulatoryCompliance\" _bl_36bb96af-a4f6-40b1-84fd-4ee1c1a2c46d=\"\"/> aka locator('input[name=\"_form.ConsentRegulatoryCompliance\"]')\n    7) <input value=\"True\" type=\"checkbox\" class=\"form-check-input valid\" name=\"_form.ConsentOpenBanking\" _bl_0c3632b1-e740-4f99-bafc-2a5b78b3a523=\"\"/> aka locator('input[name=\"_form.ConsentOpenBanking\"]')\n    8) <input value=\"True\" type=\"checkbox\" class=\"form-check-input valid\" name=\"_form.EnqueueToHumanReview\" _bl_b3acf2ff-a6f8-4a64-b986-2963781343d9=\"\"/> aka locator('input[name=\"_form.EnqueueToHumanReview\"]')\n    9) <input class=\"form-control valid\" name=\"_form.AssignedReviewer\" _bl_89c17b5c-4dbd-4f73-bc04-b965a5368208=\"\"/> aka locator('input[name=\"_form.AssignedReviewer\"]')\n\nCall log:\n  - waiting for locator('div.col-12').filter({ has: getByText('Finalidade', { exact: true }) }).locator('input')\n"
+    },
+    "s8": {
+      "ok": false,
+      "error": "locator.fill: Error: strict mode violation: locator('div.col-12').filter({ has: getByText('Finalidade', { exact: true }) }).locator('input') resolved to 9 elements:\n    1) <input name=\"_form.TenantIdText\" class=\"form-control valid\" _bl_5c2f07d0-6698-4c72-85bc-13e728a31124=\"\"/> aka locator('input[name=\"_form.TenantIdText\"]')\n    2) <input step=\"any\" type=\"number\" class=\"form-control valid\" name=\"_form.AmountRequested\" _bl_bb1125a5-d51e-46ae-8dd7-a94791e0eb08=\"\"/> aka locator('input[name=\"_form.AmountRequested\"]')\n    3) <input step=\"any\" type=\"number\" name=\"_form.TermMonths\" class=\"form-control valid\" _bl_4aa50ad2-cea1-4787-b6ea-c6bbb27c42e8=\"\"/> aka locator('input[name=\"_form.TermMonths\"]')\n    4) <input name=\"_form.Purpose\" class=\"form-control valid\" _bl_0c0f9d79-4c17-4860-96e8-7f72bf401191=\"\"/> aka locator('input[name=\"_form.Purpose\"]')\n    5) <input value=\"True\" type=\"checkbox\" class=\"form-check-input valid\" name=\"_form.ConsentCreditAssessment\" _bl_22f93d13-e91e-4ec4-bc7e-94ce8d432e83=\"\"/> aka locator('input[name=\"_form.ConsentCreditAssessment\"]')\n    6) <input value=\"True\" type=\"checkbox\" class=\"form-check-input valid\" name=\"_form.ConsentRegulatoryCompliance\" _bl_36bb96af-a4f6-40b1-84fd-4ee1c1a2c46d=\"\"/> aka locator('input[name=\"_form.ConsentRegulatoryCompliance\"]')\n    7) <input value=\"True\" type=\"checkbox\" class=\"form-check-input valid\" name=\"_form.ConsentOpenBanking\" _bl_0c3632b1-e740-4f99-bafc-2a5b78b3a523=\"\"/> aka locator('input[name=\"_form.ConsentOpenBanking\"]')\n    8) <input value=\"True\" type=\"checkbox\" class=\"form-check-input valid\" name=\"_form.EnqueueToHumanReview\" _bl_b3acf2ff-a6f8-4a64-b986-2963781343d9=\"\"/> aka locator('input[name=\"_form.EnqueueToHumanReview\"]')\n    9) <input class=\"form-control valid\" name=\"_form.AssignedReviewer\" _bl_89c17b5c-4dbd-4f73-bc04-b965a5368208=\"\"/> aka locator('input[name=\"_form.AssignedReviewer\"]')\n\nCall log:\n  - waiting for locator('div.col-12').filter({ has: getByText('Finalidade', { exact: true }) }).locator('input')\n"
+    },
+    "s10": {
+      "ok": true
+    },
+    "s6": {
+      "ok": true
+    }
+  }
+}

@@ -33,6 +33,12 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseReDoc(options =>
+    {
+        options.RoutePrefix = "redoc";
+        options.DocumentTitle = "CreditAI API";
+        options.SpecUrl = "/openapi/v1.json";
+    });
 }
 
 app.UseHttpsRedirection();

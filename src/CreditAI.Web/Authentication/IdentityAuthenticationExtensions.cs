@@ -97,7 +97,10 @@ public static class IdentityAuthenticationExtensions
         return app;
     }
 
-    public static async Task SeedCreditAiIdentityAsync(IServiceProvider services, IConfiguration configuration)
+    public static async Task SeedCreditAiIdentityAsync(
+        IServiceProvider services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
@@ -123,7 +126,9 @@ public static class IdentityAuthenticationExtensions
         }
 
         var adminEmail = configuration["Auth:AdminEmail"] ?? "admin@creditai.local";
-        var adminPassword = configuration["Auth:AdminPassword"] ?? "Admin@1234";
+        var adminPassword = configuration["Auth:AdminPassword"];
+        if (string.IsNullOrWhiteSpace(adminPassword))
+            adminPassword = "Admin@1234";
         var adminName = configuration["Auth:AdminFullName"] ?? "Administrador CreditAI";
 
         var admin = await userManager.FindByEmailAsync(adminEmail);
@@ -143,6 +148,20 @@ public static class IdentityAuthenticationExtensions
             {
                 var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
                 throw new InvalidOperationException($"Falha ao criar utilizador admin: {errors}");
+            }
+        }
+        else if (environment.IsDevelopment())
+        {
+            await userManager.ResetAccessFailedCountAsync(admin);
+            if (await userManager.IsLockedOutAsync(admin))
+                await userManager.SetLockoutEndDateAsync(admin, null);
+
+            var token = await userManager.GeneratePasswordResetTokenAsync(admin);
+            var resetResult = await userManager.ResetPasswordAsync(admin, token, adminPassword);
+            if (!resetResult.Succeeded)
+            {
+                var errors = string.Join("; ", resetResult.Errors.Select(e => e.Description));
+                throw new InvalidOperationException($"Falha ao sincronizar password admin: {errors}");
             }
         }
 

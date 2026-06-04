@@ -1,0 +1,1 @@
+GET https://localhost:7107/api/regulatory/cirbe-export Status: 200  {"generatedAt":"2026-06-03T23:41:27.9502845+00:00","formatVersion":"CIRBE-STUB-1.0","recordCount":0,"records":[]}

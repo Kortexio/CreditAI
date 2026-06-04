@@ -107,6 +107,25 @@ O Web propaga o `access_token` OIDC para a API (`Authorization: Bearer`).
 - Desligar base local: `docker compose down`
 - Desligar e remover volume: `docker compose down -v`
 
+## Homologacao institucional
+
+Documentacao completa em [`docs/README.md`](docs/README.md).
+
+```powershell
+# Gerar dossier de evidencias (testes + MRM + exports API)
+.\scripts\generate-homologation-evidence.ps1 -StartApp
+
+# Screenshots UI (Playwright) + docx
+.\scripts\run-homologation-full.ps1
+```
+
+| Documento | Descricao |
+|-----------|-----------|
+| [`docs/CHECKLIST_HOMOLOGACAO_CREDITAI.md`](docs/CHECKLIST_HOMOLOGACAO_CREDITAI.md) | Checklist regulatório F1–F5 |
+| [`docs/E2E_HOMOLOGACAO.md`](docs/E2E_HOMOLOGACAO.md) | 12 cenários E2E + registo |
+| [`docs/dossier/`](docs/dossier/README.md) | Evidências (.trx, JSON, logs) |
+| [`docs/OPERACOES_E_HOMOLOGACAO.md`](docs/OPERACOES_E_HOMOLOGACAO.md) | Deploy + runbooks |
+
 ## Conformidade (F1–F5)
 
 | Fase | Estado | Referencia |

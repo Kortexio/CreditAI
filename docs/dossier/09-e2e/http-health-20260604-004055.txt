@@ -1,0 +1,1 @@
+GET https://localhost:7107/health Status: 200  {"status":"ok"}

@@ -1,0 +1,1 @@
+GET https://localhost:7107/api/regulatory/supervisor-export Status: 200  {"generatedAt":"2026-06-03T23:41:27.6395622+00:00","periodFrom":"2026-05-04T23:41:27.4104804+00:00","periodTo":"2026-06-03T23:41:27.4104804+00:00","decisionsCount":0,"earlyWarningSignalsCount":0,"watchlistActiveCount":0,"modelDriftAlertsCount":0,"amlSanctionsHitsCount":0,"decisions":[]}

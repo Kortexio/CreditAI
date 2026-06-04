@@ -1,0 +1,24 @@
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277: foram encontrados conflitos entre diferentes vers├Áes do "Microsoft.EntityFrameworkCore.Relational" que n├úo puderam ser resolvidas. [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277: H├í um conflito entre "Microsoft.EntityFrameworkCore.Relational, Version=9.0.1.0, Culture=neutral, PublicKeyToken=adb9793829ddae60" e "Microsoft.EntityFrameworkCore.Relational, Version=9.0.16.0, Culture=neutral, PublicKeyToken=adb9793829ddae60". [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:     "Microsoft.EntityFrameworkCore.Relational, Version=9.0.1.0, Culture=neutral, PublicKeyToken=adb9793829ddae60" foi escolhido porque era principal e "Microsoft.EntityFrameworkCore.Relational, Version=9.0.16.0, Culture=neutral, PublicKeyToken=adb9793829ddae60" n├úo era. [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:     As refer├¬ncias depender├úo de "Microsoft.EntityFrameworkCore.Relational, Version=9.0.1.0, Culture=neutral, PublicKeyToken=adb9793829ddae60" [C:\Users\vitor\.nuget\packages\microsoft.entityframeworkcore.relational\9.0.1\lib\net8.0\Microsoft.EntityFrameworkCore.Relational.dll]. [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:         C:\Users\vitor\.nuget\packages\microsoft.entityframeworkcore.relational\9.0.1\lib\net8.0\Microsoft.EntityFrameworkCore.Relational.dll [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:           Inclus├Áes de itens do arquivo de projeto que geraram a refer├¬ncia"C:\Users\vitor\.nuget\packages\microsoft.entityframeworkcore.relational\9.0.1\lib\net8.0\Microsoft.EntityFrameworkCore.Relational.dll". [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:             C:\Users\vitor\.nuget\packages\microsoft.entityframeworkcore.relational\9.0.1\lib\net8.0\Microsoft.EntityFrameworkCore.Relational.dll [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:     Refer├¬ncias que dependem de ou foram unificadas para "Microsoft.EntityFrameworkCore.Relational, Version=9.0.16.0, Culture=neutral, PublicKeyToken=adb9793829ddae60" []. [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:         C:\Development\CreditAI\src\CreditAI.Infrastructure\bin\Debug\net9.0\CreditAI.Infrastructure.dll [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:           Inclus├Áes de itens do arquivo de projeto que geraram a refer├¬ncia"C:\Development\CreditAI\src\CreditAI.Infrastructure\bin\Debug\net9.0\CreditAI.Infrastructure.dll". [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+C:\Program Files\dotnet\sdk\9.0.314\Microsoft.Common.CurrentVersion.targets(2433,5): warning MSB3277:             C:\Development\CreditAI\src\CreditAI.Infrastructure\bin\Debug\net9.0\CreditAI.Infrastructure.dll [C:\Development\CreditAI\tools\CreditAI.MrmGate\CreditAI.MrmGate.csproj]
+OK model card producao: consumer-v1.0.0
+OK model card producao: sme-v1.0.0
+OK model card producao: corporate-v1.0.0
+OK ml/model_cards/consumer-challenger-v1.0.0.md
+OK ml/model_cards/consumer-v1.0.0.md
+OK ml/model_cards/consumer-v1.1.0.md
+OK ml/model_cards/consumer-v2.0.0.md
+OK ml/model_cards/consumer-v3.0.0.md
+OK ml/model_cards/corporate-challenger-v1.0.0.md
+OK ml/model_cards/corporate-v1.0.0.md
+OK ml/model_cards/sme-challenger-v1.0.0.md
+OK ml/model_cards/sme-v1.0.0.md
+Gate MRM CI: todos os model cards validos.

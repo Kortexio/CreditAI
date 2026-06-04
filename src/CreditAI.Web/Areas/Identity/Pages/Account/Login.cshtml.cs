@@ -82,6 +82,8 @@ public class LoginModel : PageModel
             return Page();
         }
 
+        ModelState.Remove($"{nameof(Input)}.{nameof(Input.Password)}");
+        Input.Password = string.Empty;
         ModelState.AddModelError(string.Empty, "Email ou password incorretos.");
         return Page();
     }

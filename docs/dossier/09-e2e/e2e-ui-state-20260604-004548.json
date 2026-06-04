@@ -1,0 +1,10 @@
+{
+  "stamp": "20260604-004548",
+  "base": "http://localhost:5188",
+  "state": {
+    "requestIds": {}
+  },
+  "results": {
+    "fatal": "Login falhou: Email ou password incorretos."
+  }
+}

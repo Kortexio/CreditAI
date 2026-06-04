@@ -1,0 +1,28 @@
+{
+  "stamp": "20260604-005612",
+  "base": "http://localhost:5188",
+  "state": {
+    "requestIds": {
+      "humanReview": ""
+    }
+  },
+  "results": {
+    "s1": {
+      "ok": true
+    },
+    "s23": {
+      "ok": false,
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('heading', { name: 'Fila de revisão significativa' }) to be visible\n"
+    },
+    "s8": {
+      "ok": false,
+      "error": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for getByText('Novo pedido de crédito', { exact: true }) to be visible\n"
+    },
+    "s10": {
+      "ok": true
+    },
+    "s6": {
+      "ok": true
+    }
+  }
+}

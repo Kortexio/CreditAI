@@ -1,0 +1,10 @@
+{
+  "stamp": "20260603234404",
+  "base": "http://localhost:5188",
+  "state": {
+    "requestIds": {}
+  },
+  "results": {
+    "fatal": "page.waitForURL: Timeout 60000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================"
+  }
+}

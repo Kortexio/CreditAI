@@ -47,7 +47,7 @@ app.UseAuthorization();
 app.MapCreditAiAccountEndpoints();
 
 if (!authOptions.IsEntraMode && !app.Environment.IsEnvironment("Testing"))
-    await IdentityAuthenticationExtensions.SeedCreditAiIdentityAsync(app.Services, app.Configuration);
+    await IdentityAuthenticationExtensions.SeedCreditAiIdentityAsync(app.Services, app.Configuration, app.Environment);
 
 app.MapBlazorHub();
 app.MapRazorPages();

@@ -12,6 +12,10 @@
         <button class="btn btn-sm btn-outline-secondary" @onclick="LoadAsync">Atualizar</button>
     </div>
     <div class="card-body p-0">
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <div class="alert alert-warning m-3 mb-0">@_error</div>
+        }
         @if (_loading)
         {
             <div class="p-3 text-muted">A carregar…</div>
@@ -56,6 +60,7 @@
 @code {
     private readonly List<ManualDataPendingItemDto> _items = new();
     private bool _loading = true;
+    private string? _error;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
@@ -63,9 +68,14 @@
     {
         _loading = true;
         _items.Clear();
+        _error = null;
         try
         {
             _items.AddRange(await ApiClient.GetManualDataPendingAsync(50, CancellationToken.None));
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Sessão expirada ou sem permissão para aceder à API. Tente sair e entrar novamente.";
         }
         finally
         {

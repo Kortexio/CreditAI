@@ -402,7 +402,9 @@ public sealed class CreditAiApiClient
 
     public async Task<IReadOnlyList<ManualDataPendingItemDto>> GetManualDataPendingAsync(int take, CancellationToken ct)
     {
-        var data = await _http.GetFromJsonAsync<List<ManualDataPendingItemDto>>($"/api/manual-data/pending?take={take}", ct);
+        var response = await _http.GetAsync($"/api/manual-data/pending?take={take}", ct);
+        response.EnsureSuccessStatusCode();
+        var data = await response.Content.ReadFromJsonAsync<List<ManualDataPendingItemDto>>(cancellationToken: ct);
         return data ?? [];
     }
 
