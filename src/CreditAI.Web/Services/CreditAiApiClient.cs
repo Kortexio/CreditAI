@@ -29,6 +29,8 @@ public sealed class CreditAiApiClient
         int termMonths,
         string purpose,
         CreditRequestConsents consents,
+        string? subjectTaxId,
+        ApplicantMarket? applicantMarket,
         CancellationToken ct)
     {
         var response = await _http.PostAsJsonAsync("/api/credit-requests", new
@@ -39,11 +41,13 @@ public sealed class CreditAiApiClient
             AmountRequested = amountRequested,
             TermMonths = termMonths,
             Purpose = purpose,
-            Consents = consents
+            Consents = consents,
+            SubjectTaxId = subjectTaxId,
+            ApplicantMarket = applicantMarket
         }, ct);
         response.EnsureSuccessStatusCode();
         var dto = await response.Content.ReadFromJsonAsync<CreditRequestDto>(cancellationToken: ct);
-        return dto ?? throw new InvalidOperationException("Resposta inv?lida ao criar pedido.");
+        return dto ?? throw new InvalidOperationException("Resposta inválida ao criar pedido.");
     }
 
     public async Task<CreditDecisionSnapshot> GetCreditDecisionAsync(Guid requestId, CancellationToken ct)
@@ -434,6 +438,15 @@ public sealed class CreditAiApiClient
         return result ?? throw new InvalidOperationException("Resposta invalida ao submeter dados manuais.");
     }
 
+    // Sobrecarga simplificada para telas de entrada manual específicas
+    public Task<ManualDataSubmitResult> SubmitManualDataAsync(
+        Guid requestId,
+        string sourceKey,
+        IReadOnlyDictionary<string, string> fields,
+        string justification,
+        CancellationToken ct) =>
+        SubmitManualDataAsync(requestId, sourceKey, "analyst@creditai.local", justification, fields, ct);
+
     public async Task<BuildCreditDecisionResult> BuildCreditDecisionAsync(Guid requestId, CancellationToken ct)
     {
         var response = await _http.GetAsync($"/api/credit-decisions/{requestId}", ct);
@@ -456,6 +469,137 @@ public sealed class CreditAiApiClient
         response.EnsureSuccessStatusCode();
         var snapshot = await response.Content.ReadFromJsonAsync<CreditDecisionSnapshot>(cancellationToken: ct);
         return new ResumePipelineResult(snapshot, false);
+    }
+
+    public async Task<ProcessDocumentResultDto> ProcessDocumentAsync(
+        Guid requestId,
+        string sourceKey,
+        string segment,
+        byte[] fileBytes,
+        string fileName,
+        CancellationToken ct = default)
+    {
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(fileBytes), "File", fileName);
+        content.Add(new StringContent(sourceKey), "SourceKey");
+        content.Add(new StringContent(segment), "Segment");
+
+        var response = await _http.PostAsync($"/api/documents/{requestId}/process", content, ct);
+        response.EnsureSuccessStatusCode();
+
+        var apiResult = await response.Content.ReadFromJsonAsync<DocumentProcessingApiResult>(cancellationToken: ct)
+            ?? throw new InvalidOperationException("Resposta inválida ao processar documento.");
+
+        var ocrResult = apiResult.Success && !string.IsNullOrWhiteSpace(apiResult.ExtractedText)
+            ? new OcrResultDto(apiResult.ExtractedText, apiResult.OcrConfidence)
+            : null;
+
+        var parsedFields = apiResult.ExtractedFields?.ToDictionary(kv => kv.Key, kv => kv.Value);
+
+        return new ProcessDocumentResultDto(
+            apiResult.Success,
+            apiResult.ExtractionId,
+            apiResult.SourceKey,
+            ocrResult,
+            parsedFields,
+            apiResult.ErrorMessage,
+            apiResult.ParsingConfidence);
+    }
+
+    public async Task<IReadOnlyList<DocumentExtractionDto>> ListDocumentExtractionsAsync(
+        Guid requestId,
+        CancellationToken ct = default)
+    {
+        var response = await _http.GetAsync($"/api/documents/{requestId}/extractions", ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<List<DocumentExtractionDto>>(cancellationToken: ct) ?? [];
+    }
+
+    public async Task<DocumentExtractionDto?> GetDocumentExtractionAsync(Guid extractionId, CancellationToken ct = default)
+    {
+        var response = await _http.GetAsync($"/api/documents/extractions/{extractionId}", ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null;
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<DocumentExtractionDto>(cancellationToken: ct);
+    }
+
+    public async Task<DocumentExtractionDto> UpdateDocumentExtractionAsync(
+        Guid extractionId,
+        string extractedText,
+        IReadOnlyDictionary<string, string> fields,
+        CancellationToken ct = default)
+    {
+        var response = await _http.PutAsJsonAsync(
+            $"/api/documents/extractions/{extractionId}",
+            new { ExtractedText = extractedText, ExtractedFields = fields },
+            ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<DocumentExtractionDto>(cancellationToken: ct)
+            ?? throw new InvalidOperationException("Resposta inválida ao guardar rascunho.");
+    }
+
+    public async Task<DocumentExtractionDto> SubmitDocumentExtractionAsync(
+        Guid extractionId,
+        string enteredBy,
+        string justification,
+        IReadOnlyDictionary<string, string> fields,
+        CancellationToken ct = default)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"/api/documents/extractions/{extractionId}/submit",
+            new { EnteredBy = enteredBy, Justification = justification, ExtractedFields = fields },
+            ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<DocumentExtractionDto>(cancellationToken: ct)
+            ?? throw new InvalidOperationException("Resposta inválida ao submeter extração.");
+    }
+
+    private sealed record DocumentProcessingApiResult(
+        bool Success,
+        Guid? ExtractionId,
+        string SourceKey,
+        string ExtractedText,
+        Dictionary<string, string>? ExtractedFields,
+        string? ErrorMessage,
+        double OcrConfidence,
+        double ParsingConfidence);
+
+    public sealed record OcrResultDto(string Text, double Confidence);
+
+    public sealed record ProcessDocumentResultDto(
+        bool Success,
+        Guid? ExtractionId,
+        string SourceKey,
+        OcrResultDto? OcrResult,
+        Dictionary<string, string>? ParsedFields,
+        string? ErrorMessage,
+        double ParsingConfidence);
+
+    public sealed record DocumentExtractionDto(
+        Guid Id,
+        Guid RequestId,
+        string SourceKey,
+        string FileName,
+        string Status,
+        string ExtractedText,
+        Dictionary<string, string> ExtractedFields,
+        string PayloadJson,
+        double OcrConfidence,
+        double ParsingConfidence,
+        string? ParsingError,
+        string? Justification,
+        string? EnteredBy,
+        DateTimeOffset CreatedAt,
+        DateTimeOffset? SubmittedAt);
+    
+    public async Task<CreditRequestDto> GetCreditRequestByIdAsync(Guid requestId, CancellationToken ct)
+    {
+        var response = await _http.GetAsync($"/api/credit-requests/{requestId}", ct);
+        response.EnsureSuccessStatusCode();
+        var dto = await response.Content.ReadFromJsonAsync<CreditRequestDto>(cancellationToken: ct);
+        return dto ?? throw new InvalidOperationException("Resposta inválida ao buscar pedido.");
     }
 
     private static Dictionary<string, string?> BuildAuditQuery(

@@ -4,9 +4,9 @@
 @using CreditAI.Web.Services
 @inject CreditAiApiClient ApiClient
 
-<PageTitle>Dados manuais pendentes</PageTitle>
+<PageTitle>Dados manuais</PageTitle>
 
-<div class="card">
+<div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h1 class="h5 mb-0">Pedidos aguardando dados manuais</h1>
         <button class="btn btn-sm btn-outline-secondary" @onclick="LoadAsync">Atualizar</button>
@@ -22,7 +22,7 @@
         }
         else if (_items.Count == 0)
         {
-            <div class="p-3 text-muted">Nenhum pedido pendente de entrada manual.</div>
+            <div class="p-3 text-muted">Nenhum pedido com lacunas pendentes de entrada manual.</div>
         }
         else
         {
@@ -46,7 +46,60 @@
                                 <td>@item.AmountRequested.ToString("C0")</td>
                                 <td class="small">@string.Join(", ", item.PendingSources)</td>
                                 <td>
-                                    <a class="btn btn-sm btn-warning" href="/requests/@item.RequestId/manual-data">Preencher</a>
+                                    <a class="btn btn-sm btn-primary" href="/requests/@item.RequestId">Abrir pedido</a>
+                                    <a class="btn btn-sm btn-outline-warning ms-1" href="/requests/@item.RequestId/manual-data">Preencher</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Todos os pedidos recentes</h2>
+    </div>
+    <div class="card-body p-0">
+        @if (_loadingRecent)
+        {
+            <div class="p-3 text-muted">A carregar pedidos…</div>
+        }
+        else if (_recentRequests.Count == 0)
+        {
+            <div class="p-3 text-muted">
+                Ainda não existem pedidos. <a href="/requests/new">Criar um pedido</a>.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Pedido</th>
+                            <th>Segmento</th>
+                            <th>Estado</th>
+                            <th>Montante</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var request in _recentRequests)
+                        {
+                            <tr>
+                                <td class="font-monospace small">@request.Id.ToString("N")[..8]…</td>
+                                <td>@request.Segment</td>
+                                <td>@request.Status</td>
+                                <td>@request.AmountRequested.ToString("C0")</td>
+                                <td class="text-nowrap">
+                                    <a class="btn btn-sm btn-primary" href="/requests/@request.Id">Abrir</a>
+                                    <a class="btn btn-sm btn-outline-primary ms-1" href="/requests/@request.Id/manual-data">Dados manuais</a>
+                                    <AuthorizeView Policy="CreditWrite">
+                                        <a class="btn btn-sm btn-outline-secondary ms-1" href="/requests/@request.Id/upload-document">Upload</a>
+                                    </AuthorizeView>
                                 </td>
                             </tr>
                         }
@@ -59,7 +112,9 @@
 
 @code {
     private readonly List<ManualDataPendingItemDto> _items = new();
+    private readonly List<CreditRequestDto> _recentRequests = new();
     private bool _loading = true;
+    private bool _loadingRecent = true;
     private string? _error;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
@@ -67,8 +122,11 @@
     private async Task LoadAsync()
     {
         _loading = true;
+        _loadingRecent = true;
         _items.Clear();
+        _recentRequests.Clear();
         _error = null;
+
         try
         {
             _items.AddRange(await ApiClient.GetManualDataPendingAsync(50, CancellationToken.None));
@@ -80,6 +138,19 @@
         finally
         {
             _loading = false;
+        }
+
+        try
+        {
+            _recentRequests.AddRange(await ApiClient.GetLatestCreditRequestsAsync(20, CancellationToken.None));
+        }
+        catch (HttpRequestException)
+        {
+            _error ??= "Não foi possível carregar a lista de pedidos recentes.";
+        }
+        finally
+        {
+            _loadingRecent = false;
         }
     }
 }

@@ -11,6 +11,10 @@ public static class ManualDataSources
     public const string Sabi = "Sabi";
     public const string Ies = "Ies";
     public const string Creditsafe = "Creditsafe";
+    public const string Cirbe = "CIRBE";
+    public const string MoodysEdf = "MoodysEdf";
+    public const string Esg = "Esg";
+    public const string Citius = "Citius";
 }
 
 public static class ManualDataEntryPolicy
@@ -34,48 +38,67 @@ public static class ManualDataEntryPolicy
             return ManualDataSources.WorldCheck;
         if (providerName.Contains("CRC", StringComparison.OrdinalIgnoreCase))
             return ManualDataSources.Crc;
+        if (providerName.Contains("CIRBE", StringComparison.OrdinalIgnoreCase))
+            return ManualDataSources.Cirbe;
+        if (providerName.Contains("Moody", StringComparison.OrdinalIgnoreCase)
+            || providerName.Contains("EDF", StringComparison.OrdinalIgnoreCase))
+            return ManualDataSources.MoodysEdf;
+        if (providerName.Contains("ESG", StringComparison.OrdinalIgnoreCase)
+            || providerName.Contains("Sustainalytics", StringComparison.OrdinalIgnoreCase))
+            return ManualDataSources.Esg;
+        if (providerName.Contains("Citius", StringComparison.OrdinalIgnoreCase))
+            return ManualDataSources.Citius;
 
         return providerName;
     }
 
-    public static IReadOnlyList<string> ApplicableSources(ApplicantSegment segment) =>
-        segment switch
+    public static IReadOnlyList<string> ApplicableSources(ApplicantSegment segment, ApplicantMarket market = ApplicantMarket.Portugal)
+    {
+        var regulatory = IberianMarketPolicy.RegulatorySourceKey(market);
+        return segment switch
         {
             ApplicantSegment.Consumer =>
             [
-                ManualDataSources.Crc,
+                regulatory,
                 ManualDataSources.WorldCheck,
                 ManualDataSources.Yapily
             ],
             ApplicantSegment.Sme =>
             [
-                ManualDataSources.Crc,
+                regulatory,
                 ManualDataSources.WorldCheck,
                 ManualDataSources.Yapily,
                 ManualDataSources.Orbis,
                 ManualDataSources.Sabi,
                 ManualDataSources.Ies,
-                ManualDataSources.Creditsafe
+                ManualDataSources.Creditsafe,
+                ManualDataSources.MoodysEdf,
+                ManualDataSources.Esg,
+                ManualDataSources.Citius
             ],
             ApplicantSegment.Corporate =>
             [
-                ManualDataSources.Crc,
+                regulatory,
                 ManualDataSources.WorldCheck,
                 ManualDataSources.Orbis,
                 ManualDataSources.Sabi,
                 ManualDataSources.Ies,
-                ManualDataSources.Creditsafe
+                ManualDataSources.Creditsafe,
+                ManualDataSources.MoodysEdf,
+                ManualDataSources.Esg,
+                ManualDataSources.Citius
             ],
-            _ => [ManualDataSources.Crc, ManualDataSources.WorldCheck]
+            _ => [regulatory, ManualDataSources.WorldCheck]
         };
+    }
 
     public static IReadOnlyList<ManualDataFieldDefinition> FieldDefinitions(string sourceKey) =>
         sourceKey switch
         {
-            ManualDataSources.Crc =>
+            ManualDataSources.Crc or ManualDataSources.Cirbe =>
             [
-                new("has_active_incidents", "Incidents CRC activos", "boolean", true),
-                new("active_contracts", "Contratos activos CRC", "number", true)
+                new("has_active_incidents", "Incidents activos (central de risco)", "boolean", true),
+                new("active_contracts", "Contratos activos (central de risco)", "number", true)
             ],
             ManualDataSources.WorldCheck =>
             [
@@ -105,6 +128,23 @@ public static class ManualDataEntryPolicy
             ManualDataSources.Creditsafe =>
             [
                 new("credit_limit_suggestion_keur", "Limite sugerido (k EUR)", "number", true)
+            ],
+            ManualDataSources.MoodysEdf =>
+            [
+                new("probability_of_default", "Probabilidade de default (EDF)", "number", true),
+                new("lgd_estimate", "LGD estimada (0-1)", "number", true)
+            ],
+            ManualDataSources.Esg =>
+            [
+                new("esg_risk_score", "Score risco ESG (0-1)", "number", true),
+                new("climate_risk_score", "Risco climático (0-1)", "number", false)
+            ],
+            ManualDataSources.Citius =>
+            [
+                new("insolvency_proceedings_count", "Processos de insolvência ativos", "number", true),
+                new("active_enforcement_count", "Execuções ativas", "number", true),
+                new("total_debt_amount_eur", "Montante total em dívida (EUR)", "number", false),
+                new("has_criminal_records", "Registos criminais", "boolean", false)
             ],
             _ => []
         };

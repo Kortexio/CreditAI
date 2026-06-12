@@ -70,7 +70,9 @@ public sealed class CreditRequestsController : ControllerBase
                 request.AmountRequested,
                 request.TermMonths,
                 request.Purpose,
-                request.Consents);
+                request.Consents,
+                request.SubjectTaxId,
+                request.ApplicantMarket);
 
             var created = await _intakeService.CreateAsync(command, ct);
             return CreatedAtAction(nameof(GetById), new { requestId = created.Id }, created);
@@ -113,5 +115,7 @@ public sealed record CreateCreditRequestRequest(
     decimal AmountRequested,
     int TermMonths,
     string Purpose,
-    CreditRequestConsents Consents
+    CreditRequestConsents Consents,
+    string? SubjectTaxId = null,
+    ApplicantMarket? ApplicantMarket = null
 );

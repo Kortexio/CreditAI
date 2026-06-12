@@ -1,35 +1,156 @@
 # CreditAI
 
-Plataforma de decisao de credito com arquitetura em camadas, auditoria append-only e revisao humana.
+Plataforma de decisão de crédito com IA, arquitetura em camadas, auditoria imutável e conformidade regulatória F1-F5.
 
-## Requisitos
+## ✨ Features Principais
+
+- ✅ **Pipeline Automático** - Decisão em 5-15 segundos com 11 integrações paralelas
+- ✅ **6 Agentes IA** - Coleta e normalização especializada (Behavioral, Financial, Income, etc.)
+- ✅ **ML Scoring** - Modelos por segmento (Consumer/SME/Corporate) com SHAP explainability
+- ✅ **OCR + AI Parsing** - Upload de documentos → extração automática de dados (Tesseract + Ollama)
+- ✅ **Entrada Manual Robusta** - Fallback quando APIs falham + UI forms dinâmicos
+- ✅ **Conformidade F1-F5** - Gates regulatórios + revisão humana obrigatória
+- ✅ **Audit Log Imutável** - Hash chain SHA-256, rastreabilidade completa
+- ✅ **Expansão Ibérica** - Suporte Portugal (CRC) e Espanha (CIRBE)
+- ✅ **Early Warning System** - Monitoramento pós-concessão automático (60 min)
+- ✅ **Model Risk Management** - Registry, backtesting, drift monitoring (PSI)
+- ✅ **100% On-Premise** - LLM local (Ollama), OCR local (Tesseract), sem cloud
+- ✅ **Multi-tenant** - RLS PostgreSQL + EF Core tenant filter
+
+## 📚 Documentação
+
+- **[Arquitetura Completa](./docs/ARCHITECTURE.md)** - Visão geral do sistema, componentes e tech stack
+- **[Pipeline Detalhado](./docs/architecture-pipeline.md)** - Fluxo completo fase por fase
+- **[Diagrama Visual (Mermaid)](./docs/pipeline-diagram.mmd)** - Fluxo visual do pipeline
+- **[Integrações](./docs/integrations.md)** - Configuração de data providers (CRC, CIRBE, APIs)
+- **[Document Processing (OCR + AI)](./docs/document-processing.md)** - Upload e extração automática de dados
+
+## 🚀 Quick Start
+
+### Requisitos
 
 - .NET SDK 9.0
-- Docker Desktop (ou motor Docker compativel)
+- PostgreSQL 9.0+ (ou Docker Desktop)
+- Ollama (opcional, para narrativas IA)
+- Tesseract OCR (opcional, para processamento de documentos)
 
-## Arranque local rapido
+### Arranque Local
 
-1. Preparar variaveis de ambiente para o Docker Compose:
-   - copiar `.env.example` para `.env`
-2. Subir PostgreSQL:
-   - `docker compose up -d`
-3. Validar estado da base:
-   - `docker compose ps`
-4. Executar API e Web (em dois terminais):
-   - `dotnet run --project src/CreditAI.API`
-   - `dotnet run --project src/CreditAI.Web`
+1. **Preparar variáveis de ambiente:**
+   ```bash
+   cp .env.example .env
+   ```
 
-As migracoes sao aplicadas automaticamente no startup da API e da Web.
+2. **Subir PostgreSQL:**
+   ```bash
+   docker compose up -d
+   docker compose ps  # Validar estado
+   ```
 
-## Connection string padrao
+3. **Executar aplicações (dois terminais):**
+   
+   Terminal 1 - API:
+   ```bash
+   cd src/CreditAI.API
+   dotnet run
+   # → https://localhost:7257
+   # → Docs: https://localhost:7257/redoc
+   ```
+   
+   Terminal 2 - Web:
+   ```bash
+   cd src/CreditAI.Web
+   dotnet run
+   # → http://localhost:5188
+   ```
 
-Os projetos `CreditAI.API` e `CreditAI.Web` usam por omissao:
+4. **Login inicial:**
+   - URL: `http://localhost:5188`
+   - Email: `admin@creditai.local`
+   - Password: `Lara@2308`
 
-`Host=192.168.68.60;Port=5432;Database=creditai;Username=creditai;Password=lara@2308;`
+As migrações são aplicadas automaticamente no startup.
 
-Se precisares de customizar, usa variaveis de ambiente `ConnectionStrings__CreditAiDatabase`.
+## 🔧 Configuração
 
-## Endpoints principais
+### Connection String (PostgreSQL)
+
+Padrão (development):
+```
+Host=192.168.68.60;Port=5432;Database=creditai;Username=creditai;Password=lara@2308;
+```
+
+Customizar via variável de ambiente:
+```bash
+export ConnectionStrings__CreditAiDatabase="Host=localhost;..."
+```
+
+### Integrações (Stub vs Production)
+
+Por padrão, todas as integrações estão em modo **Stub** (desenvolvimento):
+```bash
+Integrations__Crc__Mode=Stub
+Integrations__Yapily__Mode=Stub
+Integrations__Citius__Mode=Manual  # Apenas entrada manual
+# ... etc
+```
+
+Para ativar integrações reais, ver [docs/integrations.md](./docs/integrations.md).
+
+## 🏗️ Arquitetura de Alto Nível
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  CREDIT DECISION PIPELINE (5-15 segundos)                   │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  1. INTAKE → Validação e criação do pedido                  │
+│  2. REGULATORY → CRC (PT) ou CIRBE (ES)                     │
+│  3. EXTERNAL DATA → 11 data providers paralelos             │
+│  4. AI AGENTS → 6 agentes normalizam (50+ features)         │
+│  5. ML SCORING → PD + Rating + SHAP values                  │
+│  6. SOLVENCY RULES → Gates F1-F5 (compliance)               │
+│  7. NARRATIVE AI → Relatório Ollama (LLM local)             │
+│  8. DECISION SNAPSHOT → Consolidação                        │
+│  9. AUDIT LOG → Hash chain imutável                         │
+│ 10. HUMAN REVIEW → Supervisor aprova/rejeita               │
+│ 11. MONITORING → Early Warning System (contínuo)            │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Fallback robusto:** Se qualquer API falhar → entrada manual de dados (UI forms ou upload de documentos com OCR).
+
+**100% on-premise:** Ollama (LLM) e Tesseract (OCR) rodando localmente. Zero data leakage.
+
+Ver detalhes em [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+
+---
+
+## 📄 Processamento de Documentos (OCR + IA) - NOVO!
+
+Upload de PDFs/imagens → extração automática de dados:
+
+```bash
+POST /api/documents/{requestId}/process
+  - file: documento.pdf
+  - sourceKey: "Citius"  # ou CRC, WorldCheck, etc.
+  - segment: "Sme"
+```
+
+**Fluxo:**
+1. **OCR** (Tesseract) → extrai texto
+2. **AI Parsing** (Ollama local) → identifica campos
+3. **Validação** → analista revisa
+4. **Submissão** → integra com entrada manual
+
+**Formatos suportados:** PDF, PNG, JPG, JPEG, TIFF, BMP (max 10 MB)
+
+Ver guia completo em [docs/document-processing.md](./docs/document-processing.md).
+
+---
+
+## 📡 Endpoints Principais
 
 - Health: `GET /health`
 - Decisao: `GET /api/credit-decisions/{requestId}`

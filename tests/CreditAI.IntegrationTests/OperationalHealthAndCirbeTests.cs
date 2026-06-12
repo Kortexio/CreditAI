@@ -21,6 +21,7 @@ public sealed class OperationalHealthAndCirbeTests
         await using var db = new CreditAiDbContext(options);
         var health = new OperationalHealthService(
             new StubCrcGateway(db),
+            new StubCirbeGateway(),
             [new StubOpenBankingProvider()]);
 
         var report = await health.GetReportAsync(CancellationToken.None);

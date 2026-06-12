@@ -1,0 +1,225 @@
+@page "/requests/{RequestId:guid}/manual-data/worldcheck"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>World-Check - Sanções AML</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-danger me-2">AML</span>
+                    World-Check - Screening de Sanções
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3 border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0">⚠️ Verificação AML Obrigatória</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>World-Check:</strong> Base de dados global de sanções, PEPs (Pessoas Politicamente Expostas), e listas de vigilância</p>
+                <p class="mb-0 text-danger small">
+                    <strong>CRÍTICO:</strong> A verificação AML é obrigatória por lei (Diretiva UE 2015/849). 
+                    Qualquer match deve ser investigado e documentado.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Resultado do Screening</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Match em listas de sanções? *</strong>
+                            <span class="oi oi-shield text-danger ms-1"></span>
+                        </label>
+                        <InputSelect class="form-select" @bind-Value="_form.SanctionsHit">
+                            <option value="">— Selecionar —</option>
+                            <option value="false">✅ Não - Sem matches (Clear)</option>
+                            <option value="true">🚨 Sim - Match identificado (ALERTA)</option>
+                        </InputSelect>
+                        <small class="form-text text-muted">
+                            Listas: OFAC, UN, EU, UK HMT, etc.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Pessoa Politicamente Exposta (PEP)? *</strong>
+                            <span class="oi oi-people text-warning ms-1"></span>
+                        </label>
+                        <InputSelect class="form-select" @bind-Value="_form.PepFlag">
+                            <option value="">— Selecionar —</option>
+                            <option value="false">✅ Não - Não é PEP</option>
+                            <option value="true">⚠️ Sim - É PEP ou RCA (Familiar/Próximo)</option>
+                        </InputSelect>
+                        <small class="form-text text-muted">
+                            PEP = Político, juiz, militar de alta patente, CEO de empresa pública, etc.
+                            RCA = Familiar ou colaborador próximo de PEP
+                        </small>
+                    </div>
+
+                    @if (_form.SanctionsHit == "true" || _form.PepFlag == "true")
+                    {
+                        <div class="alert alert-danger">
+                            <strong>⚠️ ALERTA:</strong> Match identificado! Deve:
+                            <ol class="mb-0 mt-2">
+                                <li>Investigar o match (falso positivo?)</li>
+                                <li>Documentar a decisão do Compliance Officer</li>
+                                <li>Preencher formulário de Due Diligence Reforçada</li>
+                                <li>Obter aprovação do Comité de Risco</li>
+                            </ol>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e evidências (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="4" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: Screening realizado em World-Check via portal LSEG. Print anexo. Sem matches nas listas OFAC/UN/EU. Score: 0/100.&#10;&#10;Se houver match: Detalhar nome, lista, score, e decisão do Compliance Officer."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: data, hora, ferramenta usada, score/resultado, e decisão fundamentada
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar resultado AML")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist AML</h6>
+                <ul class="small mb-0">
+                    <li>✓ Consultou World-Check ou ferramenta equivalente?</li>
+                    <li>✓ Verificou todas as listas (OFAC, UN, EU)?</li>
+                    <li>✓ Confirmou data de nascimento/NIF?</li>
+                    <li>✓ Investigou matches (se houver)?</li>
+                    <li>✓ Anexou print do screening?</li>
+                    <li>✓ Se PEP: formulário EDD preenchido?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-danger text-white mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🚨 Listas de Sanções</h6>
+                <ul class="small mb-0">
+                    <li><strong>OFAC</strong> (US Treasury)</li>
+                    <li><strong>UN</strong> (Nações Unidas)</li>
+                    <li><strong>EU</strong> (União Europeia)</li>
+                    <li><strong>UK HMT</strong> (Reino Unido)</li>
+                    <li><strong>Interpol</strong></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 Links Úteis</h6>
+                <ul class="small mb-0">
+                    <li><a href="https://www.lseg.com/en/data-analytics/products/world-check" target="_blank">World-Check (LSEG)</a></li>
+                    <li><a href="https://ofac.treasury.gov/specially-designated-nationals-list-sdn-list" target="_blank">OFAC SDN List</a></li>
+                    <li><a href="https://www.un.org/securitycouncil/sanctions/information" target="_blank">UN Sanctions</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly WorldCheckFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_form.SanctionsHit))
+            {
+                _message = "Selecione se há match em sanções.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.PepFlag))
+            {
+                _message = "Selecione se é PEP.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação é obrigatória (especialmente para AML).";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["sanctions_hit"] = _form.SanctionsHit,
+                ["pep_flag"] = _form.PepFlag
+            };
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "WorldCheck",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Resultado AML guardado com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class WorldCheckFormModel
+    {
+        public string SanctionsHit { get; set; } = string.Empty;
+        public string PepFlag { get; set; } = string.Empty;
+        public string Justification { get; set; } = string.Empty;
+    }
+}

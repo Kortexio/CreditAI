@@ -1,0 +1,239 @@
+@page "/requests/{RequestId:guid}/manual-data/citius"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Citius - Dados Judiciais Portugal</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-secondary me-2">Citius</span>
+                    Portal Citius - Dados Judiciais
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0">⚖️ Portal Citius</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Citius:</strong> Sistema de gestão processual dos tribunais portugueses</p>
+                <p class="mb-0 text-muted small">
+                    <strong>Nota:</strong> O portal Citius não tem ligação por API. Os dados devem ser consultados manualmente 
+                    via <a href="https://www.citius.mj.pt" target="_blank">www.citius.mj.pt</a> e inseridos aqui.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Dados Judiciais</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Processos de insolvência ativos *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.InsolvencyProceedingsCount" min="0" />
+                        <small class="form-text text-muted">
+                            Número de processos de insolvência em curso (empresa ou pessoa singular)
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Processos de execução ativos *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.ActiveEnforcementCount" min="0" />
+                        <small class="form-text text-muted">
+                            Número total de ações de execução em curso (fiscal, cível, etc.)
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Montante total em dívida (EUR)</strong>
+                            <small class="text-muted">(opcional)</small>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.TotalDebtAmountEur" min="0" step="0.01" />
+                        <small class="form-text text-muted">
+                            Soma de todos os valores em execução (se disponível no portal)
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Registos criminais?</strong>
+                            <small class="text-muted">(opcional)</small>
+                        </label>
+                        <InputSelect class="form-select" @bind-Value="_form.HasCriminalRecords">
+                            <option value="">— Desconhecido —</option>
+                            <option value="false">❌ Não</option>
+                            <option value="true">⚠️ Sim</option>
+                        </InputSelect>
+                        <small class="form-text text-danger">
+                            <strong>ATENÇÃO:</strong> Registos criminais requerem CRC (Certificado de Registo Criminal) 
+                            fornecido pelo próprio requerente. Não consulte bases criminais sem autorização explícita (RGPD).
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e fonte (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="4" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: Consulta ao portal Citius em 2026-06-04. NIF 503123456.&#10;Resultado: 0 processos insolvência, 0 execuções.&#10;Print anexo ao dossier físico (ref: DOC-2026-001).&#10;&#10;Se houver processos: detalhar número do processo, tribunal, valor, e estado atual."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: data, NIF consultado, número de processos encontrados, e referência dos prints/documentos
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar dados Citius")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>✓ Acedeu ao portal Citius?</li>
+                    <li>✓ Consultou por NIF do requerente?</li>
+                    <li>✓ Verificou insolvências?</li>
+                    <li>✓ Verificou execuções fiscais/cíveis?</li>
+                    <li>✓ Anotou números dos processos (se houver)?</li>
+                    <li>✓ Anexou prints ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-warning mt-3">
+            <div class="card-body">
+                <h6 class="card-title">⚠️ Interpretação</h6>
+                <p class="small mb-2"><strong>Insolvências:</strong></p>
+                <ul class="small mb-2">
+                    <li><strong>0 processos:</strong> ✅ Positivo</li>
+                    <li><strong>1+ processos:</strong> 🚨 Risco ALTO</li>
+                </ul>
+                <p class="small mb-2"><strong>Execuções:</strong></p>
+                <ul class="small mb-0">
+                    <li><strong>0 processos:</strong> ✅ Positivo</li>
+                    <li><strong>1-2 processos:</strong> ⚠️ Risco Moderado</li>
+                    <li><strong>3+ processos:</strong> 🚨 Risco ALTO</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 Links Úteis</h6>
+                <ul class="small mb-0">
+                    <li><a href="https://www.citius.mj.pt" target="_blank">Portal Citius</a></li>
+                    <li><a href="https://justica.gov.pt" target="_blank">Ministério da Justiça</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly CitiusFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (!_form.InsolvencyProceedingsCount.HasValue || _form.InsolvencyProceedingsCount < 0)
+            {
+                _message = "Informe o número de processos de insolvência (mínimo 0).";
+                _messageIsError = true;
+                return;
+            }
+
+            if (!_form.ActiveEnforcementCount.HasValue || _form.ActiveEnforcementCount < 0)
+            {
+                _message = "Informe o número de execuções ativas (mínimo 0).";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["insolvency_proceedings_count"] = _form.InsolvencyProceedingsCount.Value.ToString(),
+                ["active_enforcement_count"] = _form.ActiveEnforcementCount.Value.ToString()
+            };
+
+            if (_form.TotalDebtAmountEur.HasValue)
+                fields["total_debt_amount_eur"] = _form.TotalDebtAmountEur.Value.ToString("F2");
+
+            if (!string.IsNullOrEmpty(_form.HasCriminalRecords))
+                fields["has_criminal_records"] = _form.HasCriminalRecords;
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "Citius",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Dados Citius guardados com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class CitiusFormModel
+    {
+        public int? InsolvencyProceedingsCount { get; set; } = 0;
+        public int? ActiveEnforcementCount { get; set; } = 0;
+        public decimal? TotalDebtAmountEur { get; set; }
+        public string HasCriminalRecords { get; set; } = string.Empty;
+        public string Justification { get; set; } = string.Empty;
+    }
+}

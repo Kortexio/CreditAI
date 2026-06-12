@@ -116,7 +116,7 @@ public sealed class F4CompletionTests
 
     private sealed class UngroundedLlmStub : INarrativeLlmClient
     {
-        public Task<NarrativeLlmResponse?> GenerateAsync(string systemPrompt, string userPrompt, CancellationToken ct) =>
+        public Task<NarrativeLlmResponse?> GenerateAsync(string systemPrompt, string userPrompt, CancellationToken ct, LlmRequestOptions? options = null) =>
             Task.FromResult<NarrativeLlmResponse?>(
                 new NarrativeLlmResponse("Limite fantasma 9999999 EUR e PD inventada 0.99.", "stub"));
     }

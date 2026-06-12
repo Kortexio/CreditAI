@@ -1,0 +1,29 @@
+.pipeline-progress .progress-bar {
+    background: linear-gradient(90deg, #1f5e9e, #2268ad);
+}
+
+.request-hub .next-action {
+    border-left: 4px solid #1f5e9e;
+}
+
+.request-hub .source-card.pending {
+    border-left: 3px solid #ffc107;
+}
+
+.request-hub .source-card.ok {
+    border-left: 3px solid #198754;
+}
+
+.request-hub .actions-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.request-hub .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem 1rem;
+}

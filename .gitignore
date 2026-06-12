@@ -34,3 +34,9 @@ packages/
 
 # ONNX artifacts (optional — uncomment to version control)
 # artifacts/onnx/*.onnx
+
+# Document processing
+tessdata/
+*.tif
+uploads/
+temp_ocr_*

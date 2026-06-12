@@ -12,5 +12,11 @@ public sealed class OllamaOptions
 
     public double Temperature { get; set; } = 0.1;
 
+    /// <summary>
+    /// Modelos Qwen3 "thinking" devolvem JSON em reasoning e deixam content vazio.
+    /// Desligado por defeito para extração estruturada fiável.
+    /// </summary>
+    public bool ThinkEnabled { get; set; }
+
     public int MaxGroundingRetries { get; set; } = 1;
 }

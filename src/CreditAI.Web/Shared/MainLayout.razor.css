@@ -7,6 +7,7 @@
 
 .main-area {
     flex: 1;
+    min-width: 0;
     background: #f4f7fb;
 }
 
@@ -45,6 +46,9 @@
 .content {
     padding-top: 1.65rem;
     padding-bottom: 1.2rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
 }
 
 :global(.card) {

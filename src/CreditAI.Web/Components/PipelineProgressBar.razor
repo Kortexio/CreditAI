@@ -1,0 +1,17 @@
+<div class="progress pipeline-progress" style="height: 1.5rem;" aria-valuenow="@ClampedPercent" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar progress-bar-striped @(_animated ? "progress-bar-animated" : null)"
+         role="progressbar"
+         style="width: @(ClampedPercent)%"
+         aria-label="@Label">
+        <span class="small fw-semibold">@Label — @ClampedPercent%</span>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public int Percent { get; set; }
+    [Parameter] public bool Animated { get; set; }
+
+    private int ClampedPercent => Math.Clamp(Percent, 0, 100);
+    private bool _animated => Animated && ClampedPercent is > 0 and < 100;
+}

@@ -2,6 +2,7 @@ using CreditAI.Application.Abstractions;
 using CreditAI.Infrastructure.Aml;
 using CreditAI.Infrastructure.Persistence;
 using CreditAI.Infrastructure.Providers;
+using CreditAI.Infrastructure.Providers.Bde;
 using CreditAI.Infrastructure.Providers.Bpnet;
 using CreditAI.Infrastructure.Providers.Http;
 using CreditAI.Infrastructure.Secrets;
@@ -45,11 +46,14 @@ public static class IntegrationServiceCollectionExtensions
         services.AddScoped<TenantDbConnectionInterceptor>();
 
         RegisterCrcGateway(services, configuration);
+        RegisterCirbeGateway(services, configuration);
         RegisterDataProvider<StubOpenBankingProvider, YapilyOpenBankingProvider>(services, o => o.Yapily);
         RegisterDataProvider<StubOrbisProvider, OrbisDataProvider>(services, o => o.Orbis);
         RegisterDataProvider<StubSabiProvider, SabiDataProvider>(services, o => o.Sabi);
         RegisterDataProvider<StubIesProvider, IesDataProvider>(services, o => o.Ies);
         RegisterDataProvider<StubCreditsafeProvider, CreditsafeDataProvider>(services, o => o.Creditsafe);
+        RegisterDataProvider<StubMoodysEdfProvider, MoodysEdfDataProvider>(services, o => o.MoodysEdf);
+        RegisterDataProvider<StubEsgRatingsProvider, EsgRatingsDataProvider>(services, o => o.Esg);
         RegisterWorldCheck(services);
 
         services.AddHostedService<IntegrationsStartupValidator>();
@@ -71,6 +75,29 @@ public static class IntegrationServiceCollectionExtensions
         });
 
         return services;
+    }
+
+    private static void RegisterCirbeGateway(IServiceCollection services, IConfiguration configuration)
+    {
+        var integrations = configuration.GetSection(IntegrationsOptions.SectionName).Get<IntegrationsOptions>()
+            ?? new IntegrationsOptions();
+
+        if (integrations.Cirbe.IsProduction)
+        {
+            if (string.IsNullOrWhiteSpace(integrations.Cirbe.BaseUrl))
+                throw new InvalidOperationException("Integrations:Cirbe:BaseUrl obrigatorio quando Mode=Production.");
+
+            services.AddHttpClient<ICirbeGateway, BdeCirbeGateway>((sp, client) =>
+            {
+                client.BaseAddress = new Uri(integrations.Cirbe.BaseUrl.TrimEnd('/') + "/");
+                client.Timeout = TimeSpan.FromSeconds(integrations.Cirbe.TimeoutSeconds);
+            })
+            .ConfigurePrimaryHttpMessageHandler(sp => CreateBpnetHandler(sp));
+        }
+        else
+        {
+            services.AddScoped<ICirbeGateway, StubCirbeGateway>();
+        }
     }
 
     private static void RegisterCrcGateway(IServiceCollection services, IConfiguration configuration)

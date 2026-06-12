@@ -1,0 +1,226 @@
+@page "/requests/{RequestId:guid}/manual-data/ies"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>IES - Informação Empresarial Simplificada</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-secondary me-2">IES</span>
+                    Informação Empresarial Simplificada
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0">📋 IES Portugal</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>IES:</strong> Declaração anual obrigatória para empresas portuguesas (AT + INE + BPSTAT)</p>
+                <p class="mb-0 text-muted small">
+                    Contém dados contabilísticos, fiscais, e estatísticos. Disponível via Portal das Finanças ou Banco de Portugal.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Índice de Receita IES</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Índice de Receita IES *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.IesRevenueIndex" min="0" step="0.01" />
+                        <small class="form-text text-muted">
+                            <strong>Índice normalizado:</strong> Crescimento da receita nos últimos 3 anos.
+                            <br/><strong>1.0</strong> = crescimento em linha com setor
+                            <br/><strong>&gt;1.0</strong> = crescimento acima do setor (positivo)
+                            <br/><strong>&lt;1.0</strong> = crescimento abaixo do setor (negativo)
+                        </small>
+
+                        @if (_form.IesRevenueIndex.HasValue)
+                        {
+                            var index = _form.IesRevenueIndex.Value;
+                            var (level, color) = index switch
+                            {
+                                >= 1.5m => ("🟢 Crescimento FORTE (+50% vs setor)", "success"),
+                                >= 1.2m => ("🟢 Crescimento BOM (+20% vs setor)", "success"),
+                                >= 0.9m => ("🟡 Em linha com setor", "warning"),
+                                >= 0.7m => ("🟠 Abaixo do setor (-30%)", "warning"),
+                                _ => ("🔴 Crescimento FRACO (<<setor)", "danger")
+                            };
+                            <div class="alert alert-@color mt-2 mb-0">
+                                <strong>@level</strong> (índice: @index.ToString("F2"))
+                            </div>
+                        }
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 Como calcular o índice:</strong>
+                        <ol class="small mb-0">
+                            <li>Obter receita IES dos últimos 3 anos (ex: 2023, 2024, 2025)</li>
+                            <li>Calcular taxa de crescimento anual composto (CAGR) da empresa</li>
+                            <li>Obter CAGR médio do setor (via INE ou associação sectorial)</li>
+                            <li><strong>Índice = CAGR empresa ÷ CAGR setor</strong></li>
+                        </ol>
+                        <p class="small mt-2 mb-0">
+                            <strong>Exemplo:</strong> Se empresa cresceu 10%/ano e setor cresceu 8%/ano → Índice = 1.25
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e cálculo (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="6" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: IES consultado via Portal das Finanças em 2026-06-04.&#10;Empresa: [Nome], NIF: [número]&#10;&#10;Receitas IES:&#10;  - 2023: €8.5M&#10;  - 2024: €9.2M (+8.2%)&#10;  - 2025: €10.1M (+9.8%)&#10;  - CAGR 3 anos: 9.0%&#10;&#10;Setor (INE - CAE 46): CAGR 7.5%&#10;&#10;Índice IES = 9.0% ÷ 7.5% = 1.20&#10;&#10;Declarações IES anexas (ref: IES-2026-001)."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: empresa, NIF, receitas dos 3 anos, CAGR calculado, setor, e fonte do CAGR do setor
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar dados IES")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>✓ Acedeu ao Portal das Finanças?</li>
+                    <li>✓ Consultou IES dos últimos 3 anos?</li>
+                    <li>✓ Extraiu receita anual (vendas + prestações)?</li>
+                    <li>✓ Calculou CAGR da empresa?</li>
+                    <li>✓ Obteve CAGR do setor (INE/associação)?</li>
+                    <li>✓ Calculou o índice normalizado?</li>
+                    <li>✓ Anexou declarações IES ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-secondary text-white mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔢 Fórmula CAGR</h6>
+                <p class="small mb-2"><strong>Compound Annual Growth Rate:</strong></p>
+                <p class="small mb-0">
+                    CAGR = [(Valor Final / Valor Inicial)^(1/n) - 1] × 100
+                </p>
+                <p class="small mt-2 mb-0">
+                    <em>n = número de anos (ex: 3 para 2023→2025)</em>
+                </p>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">📊 Fontes Setor</h6>
+                <ul class="small mb-0">
+                    <li><strong>INE:</strong> Estatísticas por CAE</li>
+                    <li><strong>BPSTAT:</strong> Banco de Portugal</li>
+                    <li><strong>Associações:</strong> Dados sectoriais</li>
+                    <li><strong>Benchmark:</strong> Se não disponível, usar 5% (crescimento nominal PIB PT)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 IES Portugal</h6>
+                <ul class="small mb-0">
+                    <li><a href="https://www.portaldasfinancas.gov.pt" target="_blank">Portal das Finanças</a></li>
+                    <li><a href="https://www.ine.pt" target="_blank">INE - Estatísticas</a></li>
+                    <li><a href="https://bpstat.bportugal.pt" target="_blank">BPstat</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly IesFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (!_form.IesRevenueIndex.HasValue || _form.IesRevenueIndex <= 0)
+            {
+                _message = "Índice de receita IES é obrigatório e deve ser maior que 0.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação com cálculo detalhado é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["ies_revenue_index"] = _form.IesRevenueIndex.Value.ToString("F2")
+            };
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "Ies",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Dados IES guardados com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class IesFormModel
+    {
+        public decimal? IesRevenueIndex { get; set; }
+        public string Justification { get; set; } = string.Empty;
+    }
+}

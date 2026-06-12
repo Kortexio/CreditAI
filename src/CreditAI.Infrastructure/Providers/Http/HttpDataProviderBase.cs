@@ -10,9 +10,9 @@ namespace CreditAI.Infrastructure.Providers.Http;
 
 public abstract class HttpDataProviderBase : IDataProvider
 {
-    private readonly HttpClient _httpClient;
-    private readonly IntegrationEndpointOptions _endpoint;
-    private readonly ISecretResolver _secrets;
+    protected HttpClient HttpClient { get; }
+    protected IntegrationEndpointOptions Endpoint { get; }
+    protected ISecretResolver Secrets { get; }
     private readonly ILogger _logger;
 
     protected HttpDataProviderBase(
@@ -21,9 +21,9 @@ public abstract class HttpDataProviderBase : IDataProvider
         ISecretResolver secrets,
         ILogger logger)
     {
-        _httpClient = httpClient;
-        _endpoint = endpoint;
-        _secrets = secrets;
+        HttpClient = httpClient;
+        Endpoint = endpoint;
+        Secrets = secrets;
         _logger = logger;
     }
 
@@ -51,10 +51,10 @@ public abstract class HttpDataProviderBase : IDataProvider
         try
         {
             await ApplyAuthenticationAsync(ct);
-            var path = _endpoint.FetchPathTemplate.Replace("{subjectRef}", Uri.EscapeDataString(command.SubjectRef));
-            var uri = new Uri(_httpClient.BaseAddress!, path.TrimStart('/'));
+            var path = Endpoint.FetchPathTemplate.Replace("{subjectRef}", Uri.EscapeDataString(command.SubjectRef));
+            var uri = new Uri(HttpClient.BaseAddress!, path.TrimStart('/'));
 
-            using var response = await _httpClient.GetAsync(uri, ct);
+            using var response = await HttpClient.GetAsync(uri, ct);
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(ct);
@@ -100,7 +100,7 @@ public abstract class HttpDataProviderBase : IDataProvider
         try
         {
             await ApplyAuthenticationAsync(ct);
-            using var response = await _httpClient.GetAsync(_endpoint.HealthPath.TrimStart('/'), ct);
+            using var response = await HttpClient.GetAsync(Endpoint.HealthPath.TrimStart('/'), ct);
             sw.Stop();
             return new ProviderHealthDto(
                 ProviderName,
@@ -118,12 +118,12 @@ public abstract class HttpDataProviderBase : IDataProvider
 
     protected virtual async Task ApplyAuthenticationAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(_endpoint.ApiKeySecretName))
+        if (string.IsNullOrWhiteSpace(Endpoint.ApiKeySecretName))
             return;
 
-        var apiKey = await _secrets.GetSecretAsync(_endpoint.ApiKeySecretName, ct);
+        var apiKey = await Secrets.GetSecretAsync(Endpoint.ApiKeySecretName, ct);
         if (!string.IsNullOrWhiteSpace(apiKey))
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            HttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
     }
 
     protected virtual async Task<IReadOnlyDictionary<string, double>> ParseMetricsAsync(

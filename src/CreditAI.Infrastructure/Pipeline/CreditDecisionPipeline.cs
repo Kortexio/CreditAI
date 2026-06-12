@@ -2,6 +2,7 @@ using CreditAI.Application.Abstractions;
 using CreditAI.Application.Compliance;
 using CreditAI.Domain.Entities;
 using CreditAI.Infrastructure.Audit;
+using CreditAI.Infrastructure.Integrations;
 using CreditAI.Infrastructure.ModelRisk;
 using CreditAI.Infrastructure.Persistence;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
     private readonly INarrativeWriter _narrativeWriter;
     private readonly ICreditRequestIntakeService _creditRequestIntakeService;
     private readonly ICrcGateway _crcGateway;
+    private readonly ICirbeGateway _cirbeGateway;
+    private readonly IberianExpansionOptions _iberianExpansion;
     private readonly IReadOnlyList<IDataProvider> _dataProviders;
     private readonly ICollectionAgentOrchestrator _collectionOrchestrator;
     private readonly CreditAiDbContext _dbContext;
@@ -34,6 +37,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         INarrativeWriter narrativeWriter,
         ICreditRequestIntakeService creditRequestIntakeService,
         ICrcGateway crcGateway,
+        ICirbeGateway cirbeGateway,
+        IOptions<IberianExpansionOptions> iberianExpansion,
         IEnumerable<IDataProvider> dataProviders,
         ICollectionAgentOrchestrator collectionOrchestrator,
         CreditAiDbContext dbContext,
@@ -51,6 +56,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         _narrativeWriter = narrativeWriter;
         _creditRequestIntakeService = creditRequestIntakeService;
         _crcGateway = crcGateway;
+        _cirbeGateway = cirbeGateway;
+        _iberianExpansion = iberianExpansion.Value;
         _dataProviders = dataProviders.ToList();
         _collectionOrchestrator = collectionOrchestrator;
         _dbContext = dbContext;
@@ -81,40 +88,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         }, ct);
         await _dbContext.SaveChangesAsync(ct);
 
-        CrcConsultationResult crcResult;
-        try
-        {
-            crcResult = await _crcGateway.ConsultAsync(requestId, ct);
-            await _manualDataEntry.RecordProviderFetchOutcomeAsync(
-                requestId,
-                ManualDataSources.Crc,
-                apiSuccess: true,
-                failureReason: null,
-                new Dictionary<string, double>
-                {
-                    ["has_active_incidents"] = crcResult.HasActiveIncidents ? 1 : 0,
-                    ["active_contracts"] = crcResult.ActiveContracts
-                },
-                ct);
-            await AppendCrcConsultAuditLogAsync(crcResult, ct);
-            await _dbContext.SaveChangesAsync(ct);
-        }
-        catch (CrcConsultationUnavailableException ex)
-        {
-            await _manualDataEntry.RecordCrcFailureAsync(requestId, ex.Message, ct);
-            var manualCrc = await _manualDataEntry.TryGetManualCrcAsync(requestId, ct);
-            if (manualCrc is null)
-            {
-                await EnsureManualDataOrThrowAsync(request, ct);
-                throw new InvalidOperationException(
-                    "Fonte regulatoria CRC indisponivel; dados manuais obrigatorios.",
-                    ex);
-            }
-
-            crcResult = manualCrc;
-            await AppendCrcConsultAuditLogAsync(crcResult, ct);
-            await _dbContext.SaveChangesAsync(ct);
-        }
+        var regulatoryResult = await ConsultRegulatoryCreditBureauAsync(request, ct);
 
         AmlScreeningResult amlResult;
         try
@@ -182,33 +156,21 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 ct);
         }
 
-        var collectionContext = new CollectionContext(
-            requestId,
-            request.Segment.ToString(),
-            request.ApplicantType.ToString(),
-            request.AmountRequested,
-            request.TermMonths,
-            request.Purpose,
-            crcResult);
-
-        var agentCollection = await _collectionOrchestrator.CollectAllAsync(collectionContext, ct);
-        await PipelineStepAuditor.LogStepAsync(_dbContext, "COLLECT", requestId, new
-        {
-            Agents = agentCollection.Agents.Select(a => a.AgentName).ToArray(),
-            agentCollection.AggregateDataQuality,
-            FieldCount = agentCollection.MergedFields.Count
-        }, ct);
-        await _dbContext.SaveChangesAsync(ct);
-
         decimal? openBankingMonthlyIncome = null;
         var openBankingUsed = false;
         double? openBankingStabilityIndex = null;
+        var subjectRef = !string.IsNullOrWhiteSpace(request.SubjectTaxId)
+            ? request.SubjectTaxId
+            : requestId.ToString("N");
         var providerFetchCommand = new DataProviderFetchCommand(
             requestId,
-            requestId.ToString("N"),
+            subjectRef,
             request.Segment.ToString(),
             request.ApplicantType.ToString(),
             request.Purpose);
+
+        var providerMetricsBySource = new Dictionary<string, IReadOnlyDictionary<string, double>>(
+            StringComparer.OrdinalIgnoreCase);
 
         foreach (var provider in _dataProviders)
         {
@@ -260,6 +222,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 usedManual = true;
             }
 
+            providerMetricsBySource[sourceKey] = effectiveMetrics;
+
             if (sourceKey == ManualDataSources.Yapily)
             {
                 openBankingUsed = true;
@@ -290,6 +254,26 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
 
         await _dbContext.SaveChangesAsync(ct);
 
+        var collectionContext = new CollectionContext(
+            requestId,
+            request.Segment.ToString(),
+            request.ApplicantType.ToString(),
+            request.AmountRequested,
+            request.TermMonths,
+            request.Purpose,
+            regulatoryResult,
+            providerMetricsBySource);
+
+        var agentCollection = await _collectionOrchestrator.CollectAllAsync(collectionContext, ct);
+        await PipelineStepAuditor.LogStepAsync(_dbContext, "COLLECT", requestId, new
+        {
+            Agents = agentCollection.Agents.Select(a => a.AgentName).ToArray(),
+            agentCollection.AggregateDataQuality,
+            FieldCount = agentCollection.MergedFields.Count,
+            ProviderSources = providerMetricsBySource.Keys.ToArray()
+        }, ct);
+        await _dbContext.SaveChangesAsync(ct);
+
         var normalizedAmount = Math.Clamp((double)(request.AmountRequested / 200000m), 0.05, 0.95);
         var normalizedTerm = Math.Clamp(request.TermMonths / 120.0, 0.1, 0.95);
         var segmentShift = request.Segment switch
@@ -300,8 +284,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             _ => 0.04
         };
 
-        var crcIncidentFactor = crcResult.HasActiveIncidents ? 1 : 0;
-        var externalIncidents = Math.Max(crcIncidentFactor, crcResult.ActiveContracts >= 3 ? 2 : 1);
+        var crcIncidentFactor = regulatoryResult.HasActiveIncidents ? 1 : 0;
+        var externalIncidents = Math.Max(crcIncidentFactor, regulatoryResult.ActiveContracts >= 3 ? 2 : 1);
 
         var incomeStability = Math.Clamp(0.9 - normalizedTerm * 0.35 - segmentShift, 0.35, 0.95);
         if (openBankingStabilityIndex is not null)
@@ -321,6 +305,9 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         }
 
         ApplyAgentFields(agentCollection.MergedFields, featureValues, request.Segment);
+
+        foreach (var (sourceKey, metrics) in providerMetricsBySource)
+            ProviderMetricsFeatureMapper.Apply(sourceKey, metrics, featureValues, request.Segment);
 
         await PipelineStepAuditor.LogStepAsync(_dbContext, "FEATURES", requestId, new
         {
@@ -415,8 +402,8 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
                 request.AmountRequested,
                 request.TermMonths,
                 request.Purpose,
-                crcResult.ActiveContracts,
-                crcResult.HasActiveIncidents,
+                regulatoryResult.ActiveContracts,
+                regulatoryResult.HasActiveIncidents,
                 openBankingMonthlyIncome,
                 openBankingUsed),
             ct);
@@ -671,7 +658,115 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
         await _dbContext.SaveChangesAsync(ct);
     }
 
-    private async Task AppendCrcConsultAuditLogAsync(CrcConsultationResult result, CancellationToken ct)
+    private async Task<CrcConsultationResult> ConsultRegulatoryCreditBureauAsync(
+        CreditRequestDto request,
+        CancellationToken ct)
+    {
+        if (request.ApplicantMarket == ApplicantMarket.Spain)
+        {
+            if (!_iberianExpansion.EnableSpainExpansion)
+            {
+                throw new InvalidOperationException(
+                    "Pedido com mercado ES requer Integrations:IberianExpansion:EnableSpainExpansion=true.");
+            }
+
+            return await ConsultCirbeAsync(request.Id, ct);
+        }
+
+        return await ConsultCrcAsync(request.Id, ct);
+    }
+
+    private async Task<CrcConsultationResult> ConsultCrcAsync(Guid requestId, CancellationToken ct)
+    {
+        try
+        {
+            var crcResult = await _crcGateway.ConsultAsync(requestId, ct);
+            await _manualDataEntry.RecordProviderFetchOutcomeAsync(
+                requestId,
+                ManualDataSources.Crc,
+                apiSuccess: true,
+                failureReason: null,
+                new Dictionary<string, double>
+                {
+                    ["has_active_incidents"] = crcResult.HasActiveIncidents ? 1 : 0,
+                    ["active_contracts"] = crcResult.ActiveContracts
+                },
+                ct);
+            await AppendRegulatoryConsultAuditLogAsync(crcResult, "CRC_CONSULTED", ct);
+            await _dbContext.SaveChangesAsync(ct);
+            return crcResult;
+        }
+        catch (CrcConsultationUnavailableException ex)
+        {
+            await _manualDataEntry.RecordCrcFailureAsync(requestId, ex.Message, ct);
+            var manual = await _manualDataEntry.TryGetManualCrcAsync(requestId, ct);
+            if (manual is null)
+            {
+                var request = await _creditRequestIntakeService.GetByIdAsync(requestId, ct)
+                    ?? throw new InvalidOperationException("Pedido de credito nao encontrado.");
+                await EnsureManualDataOrThrowAsync(request, ct);
+                throw new InvalidOperationException(
+                    "Fonte regulatoria CRC indisponivel; dados manuais obrigatorios.",
+                    ex);
+            }
+
+            await AppendRegulatoryConsultAuditLogAsync(manual, "CRC_CONSULTED", ct);
+            await _dbContext.SaveChangesAsync(ct);
+            return manual;
+        }
+    }
+
+    private async Task<CrcConsultationResult> ConsultCirbeAsync(Guid requestId, CancellationToken ct)
+    {
+        try
+        {
+            var cirbe = await _cirbeGateway.ConsultAsync(requestId, ct);
+            var mapped = new CrcConsultationResult(
+                cirbe.RequestId,
+                cirbe.HasActiveIncidents,
+                cirbe.ActiveContracts,
+                cirbe.ConsultedAt,
+                cirbe.SourceSystem);
+
+            await _manualDataEntry.RecordProviderFetchOutcomeAsync(
+                requestId,
+                ManualDataSources.Cirbe,
+                apiSuccess: true,
+                failureReason: null,
+                new Dictionary<string, double>
+                {
+                    ["has_active_incidents"] = mapped.HasActiveIncidents ? 1 : 0,
+                    ["active_contracts"] = mapped.ActiveContracts
+                },
+                ct);
+            await AppendRegulatoryConsultAuditLogAsync(mapped, "CIRBE_CONSULTED", ct);
+            await _dbContext.SaveChangesAsync(ct);
+            return mapped;
+        }
+        catch (CirbeConsultationUnavailableException ex)
+        {
+            await _manualDataEntry.RecordCirbeFailureAsync(requestId, ex.Message, ct);
+            var manual = await _manualDataEntry.TryGetManualCirbeAsync(requestId, ct);
+            if (manual is null)
+            {
+                var request = await _creditRequestIntakeService.GetByIdAsync(requestId, ct)
+                    ?? throw new InvalidOperationException("Pedido de credito nao encontrado.");
+                await EnsureManualDataOrThrowAsync(request, ct);
+                throw new InvalidOperationException(
+                    "Fonte regulatoria CIRBE indisponivel; dados manuais obrigatorios.",
+                    ex);
+            }
+
+            await AppendRegulatoryConsultAuditLogAsync(manual, "CIRBE_CONSULTED", ct);
+            await _dbContext.SaveChangesAsync(ct);
+            return manual;
+        }
+    }
+
+    private async Task AppendRegulatoryConsultAuditLogAsync(
+        CrcConsultationResult result,
+        string eventType,
+        CancellationToken ct)
     {
         var payload = JsonSerializer.Serialize(new
         {
@@ -682,7 +777,7 @@ public sealed class CreditDecisionPipeline : ICreditDecisionPipeline
             result.ConsultedAt
         });
 
-        await AppendAuditLogAsync("CRC_CONSULTED", "CreditRequest", result.RequestId, payload, ct);
+        await AppendAuditLogAsync(eventType, "CreditRequest", result.RequestId, payload, ct);
     }
 
     private Task AppendAuditLogAsync(

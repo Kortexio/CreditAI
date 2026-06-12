@@ -1,0 +1,192 @@
+@page "/requests/{RequestId:guid}/manual-data/crc"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>CRC - Central de Responsabilidades de Crédito</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-primary me-2">CRC/CIRBE</span>
+                    Central de Responsabilidades de Crédito
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0">ℹ️ Sobre a CRC/CIRBE</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Portugal (CRC):</strong> Banco de Portugal - Central de Responsabilidades de Crédito</p>
+                <p class="mb-2"><strong>Espanha (CIRBE):</strong> Banco de España - Central de Información de Riesgos</p>
+                <p class="mb-0 text-muted small">
+                    Regista todos os empréstimos e créditos superiores a €50 (PT) ou €9.000 (ES). 
+                    Essencial para avaliar o endividamento total do requerente.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Dados da Central de Risco</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Tem incidentes ativos? *</strong>
+                            <span class="oi oi-info text-muted ms-1" title="Incumprimentos, atrasos >90 dias, créditos mal parados"></span>
+                        </label>
+                        <InputSelect class="form-select" @bind-Value="_form.HasActiveIncidents">
+                            <option value="">— Selecionar —</option>
+                            <option value="false">❌ Não - Sem incidentes</option>
+                            <option value="true">⚠️ Sim - Tem incidentes ativos</option>
+                        </InputSelect>
+                        <small class="form-text text-muted">
+                            Incidente = crédito vencido, incumprimento, default, ou irregularidade registada
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Número de contratos ativos *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.ActiveContracts" min="0" />
+                        <small class="form-text text-muted">
+                            Total de contratos de crédito ativos (incluindo cartões, empréstimos, leasing, etc.)
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="3" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: Consulta à CRC BdP em 2026-06-04 via portal online. Print anexo ao dossier físico.&#10;Ex: Portal CIRBE indisponível - dados validados por consulta telefónica ao Banco de España (ref. #12345)."/>
+                        <small class="form-text text-muted">
+                            Descreva como obteve os dados (portal, print, telefone, documento físico, etc.)
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar dados CRC")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>Consultou o portal CRC/CIRBE?</li>
+                    <li>Verificou todos os contratos?</li>
+                    <li>Confirmou incidentes/defaults?</li>
+                    <li>Anexou print ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 Links Úteis</h6>
+                <ul class="small mb-0">
+                    <li><a href="https://www.bportugal.pt/crc" target="_blank">Portal CRC (PT)</a></li>
+                    <li><a href="https://www.bde.es/bde/es/areas/cenbal/Regulacion/" target="_blank">Portal CIRBE (ES)</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly CrcFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_form.HasActiveIncidents))
+            {
+                _message = "Selecione se tem incidentes ativos.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (!_form.ActiveContracts.HasValue || _form.ActiveContracts < 0)
+            {
+                _message = "Informe o número de contratos ativos (mínimo 0).";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["has_active_incidents"] = _form.HasActiveIncidents,
+                ["active_contracts"] = _form.ActiveContracts.Value.ToString()
+            };
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "CRC", // sourceKey
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Dados CRC guardados com sucesso!";
+            _messageIsError = false;
+
+            // Navigate back after 2 seconds
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class CrcFormModel
+    {
+        public string HasActiveIncidents { get; set; } = string.Empty;
+        public int? ActiveContracts { get; set; }
+        public string Justification { get; set; } = string.Empty;
+    }
+}

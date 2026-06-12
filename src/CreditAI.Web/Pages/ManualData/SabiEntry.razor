@@ -1,0 +1,244 @@
+@page "/requests/{RequestId:guid}/manual-data/sabi"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>SABI - Análise Financeira</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-primary me-2">SABI</span>
+                    Sistema de Análise de Balanços Ibéricos
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0">📊 SABI by Bureau van Dijk</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>SABI:</strong> Base de dados financeiros de empresas ibéricas (Portugal e Espanha)</p>
+                <p class="mb-0 text-muted small">
+                    Contém demonstrações financeiras, rácios, e análise de solvência de empresas registadas.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Rácios Financeiros</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Rácio de Património Líquido (Net Worth Ratio) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.NetWorthRatio" step="0.01" />
+                        <small class="form-text text-muted">
+                            <strong>Fórmula:</strong> Património Líquido / Ativo Total
+                            <br/>Ex: 0.45 = 45% de capital próprio, 0.15 = 15% (alto endividamento)
+                        </small>
+
+                        @if (_form.NetWorthRatio.HasValue)
+                        {
+                            var ratio = _form.NetWorthRatio.Value;
+                            var (level, color) = ratio switch
+                            {
+                                >= 0.5m => ("🟢 Excelente (>50%)", "success"),
+                                >= 0.3m => ("🟡 Adequado (30-50%)", "warning"),
+                                >= 0.15m => ("🟠 Fraco (15-30%)", "warning"),
+                                _ => ("🔴 Crítico (<15%)", "danger")
+                            };
+                            <div class="alert alert-@color mt-2 mb-0">
+                                <strong>@level</strong> (@ratio.ToString("P0"))
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Rácio Corrente (Current Ratio) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.CurrentRatio" min="0" step="0.01" />
+                        <small class="form-text text-muted">
+                            <strong>Fórmula:</strong> Ativo Corrente / Passivo Corrente
+                            <br/>Mede liquidez de curto prazo. Ex: 1.5 = €1.50 de ativos para cada €1 de passivo
+                        </small>
+
+                        @if (_form.CurrentRatio.HasValue)
+                        {
+                            var ratio = _form.CurrentRatio.Value;
+                            var (level, color) = ratio switch
+                            {
+                                >= 2.0m => ("🟢 Boa Liquidez (≥2.0)", "success"),
+                                >= 1.5m => ("🟢 Adequada (1.5-2.0)", "success"),
+                                >= 1.0m => ("🟡 Justa (1.0-1.5)", "warning"),
+                                >= 0.8m => ("🟠 Fraca (0.8-1.0)", "warning"),
+                                _ => ("🔴 Crítica (<0.8)", "danger")
+                            };
+                            <div class="alert alert-@color mt-2 mb-0">
+                                <strong>@level</strong> (@ratio.ToString("F2"))
+                            </div>
+                        }
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 Interpretação:</strong>
+                        <ul class="small mb-0">
+                            <li><strong>Net Worth Ratio alto:</strong> Empresa bem capitalizada, menos dependente de dívida</li>
+                            <li><strong>Current Ratio &gt; 1:</strong> Empresa pode pagar passivos de curto prazo</li>
+                            <li><strong>Current Ratio &lt; 1:</strong> Risco de liquidez - pode ter dificuldade em pagar contas</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e fonte (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="5" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: Consultado SABI (Bureau van Dijk) em 2026-06-04.&#10;Empresa: [Nome da empresa], NIF: [número]&#10;Ano fiscal: 2025&#10;&#10;Rácios calculados:&#10;  - Net Worth Ratio: 0.35 (€350k PL / €1M Ativo)&#10;  - Current Ratio: 1.4 (€700k AC / €500k PC)&#10;&#10;Fonte: Demonstrações financeiras depositadas em 2026-03-15.&#10;Report SABI anexo (ref: SABI-2026-001)."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: empresa, NIF, ano fiscal, valores absolutos usados no cálculo, e data das demonstrações
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar dados SABI")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>✓ Acedeu ao SABI?</li>
+                    <li>✓ Verificou empresa correta (NIF)?</li>
+                    <li>✓ Confirmou ano fiscal mais recente?</li>
+                    <li>✓ Extraiu Património Líquido e Ativo Total?</li>
+                    <li>✓ Extraiu Ativo Corrente e Passivo Corrente?</li>
+                    <li>✓ Calculou os rácios?</li>
+                    <li>✓ Anexou report ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-primary text-white mt-3">
+            <div class="card-body">
+                <h6 class="card-title">📐 Cálculo dos Rácios</h6>
+                <p class="small mb-2"><strong>Net Worth Ratio:</strong></p>
+                <p class="small mb-3">
+                    = Património Líquido ÷ Ativo Total<br/>
+                    = (Capital + Reservas) ÷ (Ativo não corrente + Ativo corrente)
+                </p>
+                <p class="small mb-2"><strong>Current Ratio:</strong></p>
+                <p class="small mb-0">
+                    = Ativo Corrente ÷ Passivo Corrente<br/>
+                    = (Inventários + Clientes + Caixa) ÷ (Fornecedores + Empréstimos CP)
+                </p>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 SABI</h6>
+                <p class="small mb-0">
+                    <a href="https://www.bvdinfo.com/en-gb/our-products/data/national/sabi" target="_blank">SABI by Bureau van Dijk</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly SabiFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (!_form.NetWorthRatio.HasValue)
+            {
+                _message = "Rácio de Património Líquido é obrigatório.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (!_form.CurrentRatio.HasValue || _form.CurrentRatio < 0)
+            {
+                _message = "Rácio Corrente é obrigatório e deve ser >= 0.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["net_worth_ratio"] = _form.NetWorthRatio.Value.ToString("F2"),
+                ["current_ratio"] = _form.CurrentRatio.Value.ToString("F2")
+            };
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "Sabi",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Dados SABI guardados com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class SabiFormModel
+    {
+        public decimal? NetWorthRatio { get; set; }
+        public decimal? CurrentRatio { get; set; }
+        public string Justification { get; set; } = string.Empty;
+    }
+}

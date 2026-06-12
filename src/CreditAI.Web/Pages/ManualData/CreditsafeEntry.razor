@@ -1,0 +1,237 @@
+@page "/requests/{RequestId:guid}/manual-data/creditsafe"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Creditsafe - Rating de Crédito</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-warning text-dark me-2">Creditsafe</span>
+                    Rating de Crédito Comercial
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0">⭐ Creditsafe</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Creditsafe:</strong> Maior fornecedor europeu de relatórios de crédito comercial</p>
+                <p class="mb-0 text-muted small">
+                    Fornece rating de crédito, limite de crédito sugerido, e análise de risco para empresas europeias.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Limite de Crédito Sugerido</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Limite de Crédito Sugerido (milhares EUR) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.CreditLimitSuggestionKeur" min="0" step="1" />
+                        <small class="form-text text-muted">
+                            <strong>Credit Limit Suggestion:</strong> Montante máximo recomendado pela Creditsafe para exposição de crédito comercial.
+                            <br/>Ex: 50 = €50.000, 500 = €500.000
+                        </small>
+
+                        @if (_form.CreditLimitSuggestionKeur.HasValue)
+                        {
+                            var limit = _form.CreditLimitSuggestionKeur.Value;
+                            var (level, color) = limit switch
+                            {
+                                >= 1000m => ("🟢 Limite ELEVADO (≥€1M)", "success"),
+                                >= 500m => ("🟢 Limite ALTO (€500k-€1M)", "success"),
+                                >= 100m => ("🟡 Limite MÉDIO (€100k-€500k)", "warning"),
+                                >= 25m => ("🟠 Limite BAIXO (€25k-€100k)", "warning"),
+                                _ => ("🔴 Limite MUITO BAIXO (<€25k)", "danger")
+                            };
+                            <div class="alert alert-@color mt-2 mb-0">
+                                <strong>@level</strong> (€@limit.ToString("N0")k)
+                            </div>
+                        }
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 Interpretação do Limite:</strong>
+                        <p class="small mb-2">
+                            O limite sugerido pela Creditsafe baseia-se em:
+                        </p>
+                        <ul class="small mb-0">
+                            <li><strong>Histórico de pagamento:</strong> Comportamento com fornecedores</li>
+                            <li><strong>Saúde financeira:</strong> Rácios, rentabilidade, liquidez</li>
+                            <li><strong>Tamanho da empresa:</strong> Capital social, ativos, receita</li>
+                            <li><strong>Risco setorial:</strong> Volatilidade do setor</li>
+                            <li><strong>Rating:</strong> Score de crédito geral (0-100)</li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-secondary">
+                        <strong>📊 Rating Creditsafe (informativo):</strong>
+                        <p class="small mb-2">Se disponível no report, anote também:</p>
+                        <ul class="small mb-0">
+                            <li><strong>Credit Score:</strong> 0-100 (ex: 75 = bom risco)</li>
+                            <li><strong>Rating Band:</strong> A-E (ex: B = baixo risco)</li>
+                            <li><strong>Risk Grade:</strong> Minimal / Low / Medium / High / Very High</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e fonte (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="6" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: Consultado Creditsafe em 2026-06-04.&#10;Empresa: [Nome], NIF/Company ID: [número]&#10;&#10;Resultado:&#10;  - Credit Score: 72/100&#10;  - Rating Band: B (Baixo risco)&#10;  - Credit Limit Suggestion: €250.000&#10;  - Payment Trend: Stable (80% pagamentos dentro do prazo)&#10;  - CCJs (County Court Judgements): 0&#10;&#10;Fatores positivos: Liquidez adequada (current ratio 1.5), sem incidentes de pagamento nos últimos 12 meses.&#10;&#10;Report Creditsafe anexo (ref: CS-2026-001)."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: empresa, NIF, credit score, rating, limite sugerido, e fatores relevantes do report
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar dados Creditsafe")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>✓ Acedeu ao Creditsafe?</li>
+                    <li>✓ Verificou empresa correta (NIF)?</li>
+                    <li>✓ Anotou Credit Score (0-100)?</li>
+                    <li>✓ Anotou Rating Band (A-E)?</li>
+                    <li>✓ Extraiu Credit Limit Suggestion?</li>
+                    <li>✓ Verificou Payment Trend?</li>
+                    <li>✓ Confirmou ausência de CCJs?</li>
+                    <li>✓ Anexou report completo ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-warning text-dark mt-3">
+            <div class="card-body">
+                <h6 class="card-title">⭐ Rating Bands</h6>
+                <ul class="small mb-0">
+                    <li><strong>A:</strong> 🟢 Risco Mínimo (Score 80-100)</li>
+                    <li><strong>B:</strong> 🟢 Baixo Risco (Score 60-79)</li>
+                    <li><strong>C:</strong> 🟡 Médio Risco (Score 40-59)</li>
+                    <li><strong>D:</strong> 🟠 Alto Risco (Score 20-39)</li>
+                    <li><strong>E:</strong> 🔴 Muito Alto Risco (Score 0-19)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">💡 Uso do Limite</h6>
+                <p class="small mb-0">
+                    O limite sugerido pela Creditsafe é uma <strong>recomendação</strong> para crédito comercial. 
+                    Para crédito bancário, considere:
+                </p>
+                <ul class="small mb-0 mt-2">
+                    <li>Limite Creditsafe ≈ 20-30% do limite bancário potencial</li>
+                    <li>Ajustar por garantias e colaterais</li>
+                    <li>Considerar capacidade de pagamento (DSCR)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 Creditsafe</h6>
+                <p class="small mb-0">
+                    <a href="https://www.creditsafe.com" target="_blank">www.creditsafe.com</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly CreditsafeFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (!_form.CreditLimitSuggestionKeur.HasValue || _form.CreditLimitSuggestionKeur <= 0)
+            {
+                _message = "Limite de crédito sugerido é obrigatório e deve ser maior que 0.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação com dados do report é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["credit_limit_suggestion_keur"] = _form.CreditLimitSuggestionKeur.Value.ToString("F0")
+            };
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "Creditsafe",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Dados Creditsafe guardados com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class CreditsafeFormModel
+    {
+        public decimal? CreditLimitSuggestionKeur { get; set; }
+        public string Justification { get; set; } = string.Empty;
+    }
+}

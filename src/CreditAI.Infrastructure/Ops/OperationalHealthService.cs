@@ -6,18 +6,24 @@ namespace CreditAI.Infrastructure.Ops;
 public sealed class OperationalHealthService : IOperationalHealthService
 {
     private readonly ICrcGateway _crcGateway;
+    private readonly ICirbeGateway _cirbeGateway;
     private readonly IEnumerable<IDataProvider> _dataProviders;
 
-    public OperationalHealthService(ICrcGateway crcGateway, IEnumerable<IDataProvider> dataProviders)
+    public OperationalHealthService(
+        ICrcGateway crcGateway,
+        ICirbeGateway cirbeGateway,
+        IEnumerable<IDataProvider> dataProviders)
     {
         _crcGateway = crcGateway;
+        _cirbeGateway = cirbeGateway;
         _dataProviders = dataProviders;
     }
 
     public async Task<OperationalHealthReportDto> GetReportAsync(CancellationToken ct)
     {
         var crc = await _crcGateway.CheckHealthAsync(ct);
-        var providers = new List<ProviderHealthDto> { crc };
+        var cirbe = await _cirbeGateway.CheckHealthAsync(ct);
+        var providers = new List<ProviderHealthDto> { crc, cirbe };
 
         foreach (var provider in _dataProviders)
         {

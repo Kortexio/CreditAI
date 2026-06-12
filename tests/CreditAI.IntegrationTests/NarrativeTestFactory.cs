@@ -14,7 +14,7 @@ internal static class NarrativeTestFactory
 
     private sealed class NoOpLlmClient : INarrativeLlmClient
     {
-        public Task<NarrativeLlmResponse?> GenerateAsync(string systemPrompt, string userPrompt, CancellationToken ct) =>
+        public Task<NarrativeLlmResponse?> GenerateAsync(string systemPrompt, string userPrompt, CancellationToken ct, LlmRequestOptions? options = null) =>
             Task.FromResult<NarrativeLlmResponse?>(null);
     }
 }

@@ -270,6 +270,11 @@ namespace CreditAI.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("AmountRequested")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("ApplicantMarket")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
                     b.Property<string>("ApplicantType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -300,6 +305,10 @@ namespace CreditAI.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("SubjectTaxId")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
@@ -371,6 +380,78 @@ namespace CreditAI.Infrastructure.Persistence.Migrations
                     b.HasIndex("RequestId");
 
                     b.ToTable("credit_scores", (string)null);
+                });
+
+            modelBuilder.Entity("CreditAI.Infrastructure.Persistence.DocumentExtractionEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EnteredBy")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("ExtractedFieldsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("ExtractedText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)");
+
+                    b.Property<string>("Justification")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<double>("OcrConfidence")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("ParsingConfidence")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("ParsingError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId");
+
+                    b.HasIndex("RequestId", "SourceKey", "CreatedAt");
+
+                    b.ToTable("document_extractions", (string)null);
                 });
 
             modelBuilder.Entity("CreditAI.Infrastructure.Persistence.EarlyWarningSignalEntity", b =>

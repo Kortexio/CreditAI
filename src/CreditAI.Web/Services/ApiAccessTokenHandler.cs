@@ -1,6 +1,7 @@
 using CreditAI.Infrastructure.Authentication;
 using CreditAI.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Components.Authorization;
 using System.Security.Claims;
 
 namespace CreditAI.Web.Services;
@@ -19,28 +20,34 @@ public sealed class ApiAccessTokenHandler : DelegatingHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var context = _httpContextAccessor.HttpContext;
-        if (context is not null)
+        var user = context?.User ?? new ClaimsPrincipal();
+
+        if (user.Identity?.IsAuthenticated != true && context?.RequestServices.GetService<AuthenticationStateProvider>() is AuthenticationStateProvider authStateProvider)
         {
-            var token = await context.GetTokenAsync("access_token");
-            if (string.IsNullOrWhiteSpace(token) && context.User.Identity?.IsAuthenticated == true)
-            {
-                var email = context.User.FindFirstValue(ClaimTypes.Email)
-                    ?? context.User.Identity?.Name
-                    ?? "unknown";
-                var roles = context.User.FindAll(ClaimTypes.Role).Select(c => c.Value);
-                var signingKey = _configuration["Authentication:DevelopmentSigningKey"]
-                    ?? DevelopmentApiToken.DefaultSigningKey;
-                token = DevelopmentApiToken.Create(email, roles, signingKey);
-            }
-
-            if (!string.IsNullOrWhiteSpace(token))
-                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-
-            var tenantClaim = context.User.FindFirst(HttpTenantContext.TenantClaimType)?.Value
-                ?? context.User.FindFirst("tid")?.Value;
-            if (Guid.TryParse(tenantClaim, out _) && !request.Headers.Contains(HttpTenantContext.TenantHeaderName))
-                request.Headers.TryAddWithoutValidation(HttpTenantContext.TenantHeaderName, tenantClaim);
+            var authState = await authStateProvider.GetAuthenticationStateAsync();
+            user = authState.User;
         }
+
+        var token = context is not null ? await context.GetTokenAsync("access_token") : null;
+        if (string.IsNullOrWhiteSpace(token) && user.Identity?.IsAuthenticated == true)
+        {
+            var email = user.FindFirstValue(ClaimTypes.Email)
+                ?? user.FindFirstValue("preferred_username")
+                ?? user.Identity?.Name
+                ?? "unknown";
+            var roles = user.FindAll(ClaimTypes.Role).Select(c => c.Value);
+            var signingKey = _configuration["Authentication:DevelopmentSigningKey"]
+                ?? DevelopmentApiToken.DefaultSigningKey;
+            token = DevelopmentApiToken.Create(email, roles, signingKey);
+        }
+
+        if (!string.IsNullOrWhiteSpace(token))
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+        var tenantClaim = user.FindFirst(HttpTenantContext.TenantClaimType)?.Value
+            ?? user.FindFirst("tid")?.Value;
+        if (Guid.TryParse(tenantClaim, out _) && !request.Headers.Contains(HttpTenantContext.TenantHeaderName))
+            request.Headers.TryAddWithoutValidation(HttpTenantContext.TenantHeaderName, tenantClaim);
 
         return await base.SendAsync(request, cancellationToken);
     }

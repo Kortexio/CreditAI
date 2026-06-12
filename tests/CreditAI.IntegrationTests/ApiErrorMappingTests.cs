@@ -195,7 +195,9 @@ public sealed class ApiErrorMappingTests
                 command.Purpose,
                 CreditRequestStatus.Intake,
                 DateTimeOffset.UtcNow,
-                command.Consents ?? new CreditRequestConsents(true, true)));
+                command.Consents ?? new CreditRequestConsents(true, true),
+                command.ApplicantMarket ?? ApplicantMarket.Portugal,
+                command.SubjectTaxId));
         }
 
         public Task<CreditRequestDto?> GetByIdAsync(Guid requestId, CancellationToken ct) => Task.FromResult<CreditRequestDto?>(null);

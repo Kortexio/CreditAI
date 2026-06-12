@@ -2,7 +2,6 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
 @using CreditAI.Application.Abstractions
 @using CreditAI.Web.Services
-@using CreditAI.Web.Services
 @inject CreditAiApiClient ApiClient
 @inject NavigationManager Navigation
 
@@ -14,28 +13,45 @@
 }
 else if (_form is null)
 {
-    <div class="alert alert-warning">Formulário indisponível.</div>
-}
-else if (!_form.FormEnabled)
-{
-    <div class="alert alert-info">
-        Nenhuma entrada manual está habilitada para este pedido. As integrações devolveram dados completos ou já foram preenchidas.
+    <div class="alert alert-warning">
+        @if (RequestId == Guid.Empty)
+        {
+            <h2 class="h6">Nenhum pedido selecionado</h2>
+            <p class="mb-2">Selecione um pedido de crédito na lista antes de preencher ou rever dados manuais.</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <h2 class="h6">Pedido não encontrado</h2>
+            <p class="mb-2">@_message</p>
+        }
+        else
+        {
+            <p class="mb-2">Formulário indisponível para o pedido <code>@RequestId</code>.</p>
+        }
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-primary btn-sm" href="/requests">Ver pedidos</a>
+            <a class="btn btn-outline-secondary btn-sm" href="/manual-data">Fila de dados manuais</a>
+        </div>
     </div>
-    <a class="btn btn-outline-secondary" href="/requests/@RequestId">← Dossier</a>
 }
 else
 {
     <div class="d-flex justify-content-between align-items-start mb-3">
         <div>
-            <h1 class="h5 mb-1">Entrada manual de dados</h1>
+            <h1 class="h5 mb-1">Revisão e Entrada de Dados</h1>
             <p class="text-muted small mb-0">
                 Pedido <code>@RequestId</code> · @_form.Segment · estado @_form.RequestStatus
             </p>
-            <p class="text-warning small mb-0">
-                Formulários visíveis apenas quando a API falhou, devolveu vazio ou dados incompletos.
+            <p class="text-info small mb-0">
+                ✨ Formulários pré-preenchidos com dados das APIs. Revise e edite conforme necessário.
             </p>
         </div>
-        <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId">← Dossier</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-primary" href="/requests/@RequestId/upload-document">
+                <span class="oi oi-cloud-upload"></span> Upload documento (OCR + IA)
+            </a>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId">← Pedido</a>
+        </div>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(_message))
@@ -43,12 +59,50 @@ else
         <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
     }
 
-    @foreach (var source in _form.Sources.Where(s => s.FormEnabled))
+    <div class="card mb-3 bg-light">
+        <div class="card-body">
+            <h6 class="card-title">🎯 Formulários Específicos por Fonte de Dados</h6>
+            <p class="small text-muted mb-3">
+                Use os formulários dedicados para melhor experiência e guias contextuais:
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var source in _form.Sources)
+                {
+                    var (route, icon, colorClass) = GetSourceInfo(source.SourceKey);
+                    if (!string.IsNullOrEmpty(route))
+                    {
+                        <a href="/requests/@RequestId/manual-data/@route" class="btn btn-sm @colorClass">
+                            @icon @source.DisplayName
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    @foreach (var source in _form.Sources)
     {
         <div class="card mb-3">
             <div class="card-header">
-                <h2 class="h6 mb-0">@source.DisplayName</h2>
-                <small class="text-muted">Motivo: @source.OutcomeReason — @(source.ApiFailureReason ?? "sem detalhe API")</small>
+                <h2 class="h6 mb-0">
+                    @source.DisplayName 
+                    @if (source.Submitted)
+                    {
+                        <span class="badge bg-success">✓ Editado manualmente</span>
+                    }
+                    else if (source.OutcomeReason == "Ok")
+                    {
+                        <span class="badge bg-info">✓ Dados da API</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning">⚠️ @source.OutcomeReason</span>
+                    }
+                </h2>
+                @if (!string.IsNullOrWhiteSpace(source.ApiFailureReason))
+                {
+                    <small class="text-muted">Detalhe: @source.ApiFailureReason</small>
+                }
             </div>
             <div class="card-body">
                 @foreach (var field in source.Fields)
@@ -75,10 +129,24 @@ else
                 }
 
                 <div class="mb-3">
-                    <label class="form-label">Justificação *</label>
+                    <label class="form-label">Justificação @(source.Submitted || source.OutcomeReason != "Ok" ? "*" : "(opcional)")</label>
                     <textarea class="form-control" rows="2"
                               @bind="_justifications[source.SourceKey]"
-                              placeholder="Ex.: CRC indisponível — dados validados em documento interno"></textarea>
+                              placeholder="Ex.: Dados revisados e corrigidos conforme documento do cliente, ou: CRC indisponível — dados validados em documento interno"></textarea>
+                    <small class="form-text text-muted">
+                        @if (source.Submitted)
+                        {
+                            <text>Última edição: @source.SubmittedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") por @source.EnteredBy</text>
+                        }
+                        else if (source.OutcomeReason == "Ok")
+                        {
+                            <text>Dados carregados automaticamente da API. Edite se necessário e adicione justificação.</text>
+                        }
+                        else
+                        {
+                            <text>API falhou ou retornou dados incompletos. Preencha manualmente.</text>
+                        }
+                    </small>
                 </div>
 
                 <AuthorizeView Policy="CreditWrite">
@@ -120,14 +188,29 @@ else
     {
         _loading = true;
         _message = null;
+        _form = null;
+
+        if (RequestId == Guid.Empty)
+        {
+            _loading = false;
+            return;
+        }
+
         try
         {
             _form = await ApiClient.GetManualDataFormAsync(RequestId, CancellationToken.None);
             _values.Clear();
             _justifications.Clear();
-            foreach (var source in _form.Sources.Where(s => s.FormEnabled))
+            
+            foreach (var source in _form.Sources)
             {
-                _values[source.SourceKey] = source.Fields.ToDictionary(f => f.Key, _ => string.Empty);
+                // Pré-preencher com valores existentes (API ou manual)
+                _values[source.SourceKey] = new Dictionary<string, string>();
+                foreach (var field in source.Fields)
+                {
+                    // Carregar valor existente ou string vazia
+                    _values[source.SourceKey][field.Key] = source.CurrentValues.TryGetValue(field.Key, out var val) ? val : string.Empty;
+                }
                 _justifications[source.SourceKey] = string.Empty;
             }
         }
@@ -208,4 +291,20 @@ else
             _submitting = false;
         }
     }
+
+    private (string route, string icon, string colorClass) GetSourceInfo(string sourceKey) =>
+        sourceKey.ToUpperInvariant() switch
+        {
+            "CRC" or "CIRBE" => ("crc", "🏦", "btn-outline-primary"),
+            "WORLDCHECK" => ("worldcheck", "⚠️", "btn-outline-danger"),
+            "YAPILY" => ("yapily", "💳", "btn-outline-success"),
+            "CITIUS" => ("citius", "⚖️", "btn-outline-secondary"),
+            "MOODYSDEF" or "MOODYSEDF" => ("moodys", "📊", "btn-outline-dark"),
+            "ESG" => ("esg", "🌱", "btn-outline-success"),
+            "SABI" => ("sabi", "📈", "btn-outline-primary"),
+            "ORBIS" => ("orbis", "🌍", "btn-outline-info"),
+            "IES" => ("ies", "📋", "btn-outline-secondary"),
+            "CREDITSAFE" => ("creditsafe", "⭐", "btn-outline-warning"),
+            _ => (string.Empty, "📄", "btn-outline-secondary")
+        };
 }

@@ -6,7 +6,11 @@ public sealed class IntegrationsOptions
 
     public IntegrationEndpointOptions Crc { get; set; } = new();
 
+    public IntegrationEndpointOptions Cirbe { get; set; } = new();
+
     public BpnetCrcOptions Bpnet { get; set; } = new();
+
+    public BdeCirbeOptions BdeCirbe { get; set; } = new();
 
     public IntegrationEndpointOptions Yapily { get; set; } = new();
 
@@ -17,6 +21,12 @@ public sealed class IntegrationsOptions
     public IntegrationEndpointOptions Ies { get; set; } = new();
 
     public IntegrationEndpointOptions Creditsafe { get; set; } = new();
+
+    public IntegrationEndpointOptions MoodysEdf { get; set; } = new();
+
+    public IntegrationEndpointOptions Esg { get; set; } = new();
+
+    public IntegrationEndpointOptions Citius { get; set; } = new();
 
     public IntegrationEndpointOptions WorldCheck { get; set; } = new();
 

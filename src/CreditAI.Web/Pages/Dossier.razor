@@ -1,154 +1,289 @@
 @page "/requests/{RequestId:guid}"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditRead")]
 @using CreditAI.Application.Abstractions
+@using CreditAI.Domain.Entities
+@using CreditAI.Web.Components
+@using CreditAI.Web.Helpers
 @using CreditAI.Web.Services
 
-<PageTitle>Dossier de crédito</PageTitle>
+<PageTitle>Pedido @RequestId.ToString("N")[..8]</PageTitle>
 
 @if (_loading)
 {
-    <p class="text-muted">A carregar dossier…</p>
+    <p class="text-muted">A carregar pedido…</p>
 }
 else if (_dossier is null)
 {
     <div class="alert alert-warning">Pedido não encontrado.</div>
+    <a class="btn btn-sm btn-outline-secondary" href="/requests">← Pedidos</a>
 }
 else
 {
-    <div class="d-flex justify-content-between align-items-start mb-3">
-        <div>
-            <h1 class="h5 mb-1">Dossier · <code>@RequestId</code></h1>
-            <p class="text-muted small mb-0">
-                @_dossier.Request.Segment · @_dossier.Request.AmountRequested.ToString("C0")
-                · estado @_dossier.Request.Status
-            </p>
-            @if (_dossier.Request.Status == CreditAI.Domain.Entities.CreditRequestStatus.AwaitingManualData)
-            {
-                <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small">
-                    Integrações incompletas —
-                    <a href="/requests/@RequestId/manual-data">preencher dados manuais</a>
-                </div>
-            }
-        </div>
-        <a class="btn btn-sm btn-outline-secondary" href="/requests">← Pedidos</a>
-    </div>
+    var status = _dossier.Request.Status;
+    var progress = RequestWorkflowHelper.ComputeProgress(status, _dossier.PipelineSteps);
+    var progressLabel = RequestWorkflowHelper.ProgressLabel(status, _dossier.PipelineSteps);
+    var nextAction = RequestWorkflowHelper.NextActionMessage(status, _manualForm);
+    var pendingCount = RequestWorkflowHelper.PendingSourceCount(_manualForm);
+    var canResume = status == CreditRequestStatus.AwaitingManualData
+        && RequestWorkflowHelper.AllManualGapsResolved(_manualForm);
 
-    <div class="row g-3">
-        <div class="col-12 col-lg-4">
-            <div class="card h-100">
-                <div class="card-header"><h2 class="h6 mb-0">Pipeline (auditoria)</h2></div>
-                <ul class="list-group list-group-flush">
-                    @if (_dossier.PipelineSteps.Count == 0)
+    <div class="request-hub">
+        <div class="page-header mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    Pedido de crédito
+                    <span class="badge @RequestWorkflowHelper.StatusBadgeClass(status) ms-1">
+                        @RequestWorkflowHelper.StatusLabel(status)
+                    </span>
+                </h1>
+                <p class="text-muted small mb-0">
+                    <code>@RequestId</code>
+                    · @_dossier.Request.Segment
+                    · @_dossier.Request.AmountRequested.ToString("C0")
+                    · @_dossier.Request.TermMonths meses
+                </p>
+            </div>
+            <div class="actions-toolbar">
+                <a class="btn btn-sm btn-outline-secondary" href="/requests">← Pedidos</a>
+                <AuthorizeView Policy="CreditWrite">
+                    <a class="btn btn-sm btn-outline-primary" href="/requests/@RequestId/upload-document">
+                        <span class="oi oi-cloud-upload"></span> Upload OCR
+                    </a>
+                    @if (canResume)
                     {
-                        <li class="list-group-item text-muted small">Sem passos registados — execute o pipeline.</li>
+                        <button class="btn btn-sm btn-success" disabled="@_actionBusy" @onclick="ResumePipelineAsync">
+                            Retomar pipeline
+                        </button>
+                    }
+                    @if (status is CreditRequestStatus.Scored or CreditRequestStatus.HumanReview)
+                    {
+                        <a class="btn btn-sm btn-primary" href="/human-review">Revisão humana</a>
+                    }
+                </AuthorizeView>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(nextAction))
+        {
+            <div class="alert alert-info next-action py-2 mb-3 small">@nextAction</div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-body py-3">
+                <PipelineProgressBar Label="@progressLabel" Percent="@progress"
+                                     Animated="@(status is not CreditRequestStatus.Decided and not CreditRequestStatus.AwaitingManualData)" />
+            </div>
+        </div>
+
+        @if (_manualForm is not null && _manualForm.Sources.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h2 class="h6 mb-0">Fontes de dados</h2>
+                    @if (pendingCount > 0)
+                    {
+                        <span class="badge bg-warning text-dark">@pendingCount pendente(s)</span>
                     }
                     else
                     {
-                        @foreach (var step in _dossier.PipelineSteps)
+                        <span class="badge bg-success">Completo</span>
+                    }
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        @foreach (var source in _manualForm.Sources)
                         {
-                            <li class="list-group-item small">
-                                <strong>@step.Step</strong>
-                                <div class="text-muted">@step.OccurredAt.ToLocalTime().ToString("HH:mm:ss")</div>
-                            </li>
+                            var needsAttention = RequestWorkflowHelper.SourceNeedsAttention(source);
+                            <div class="col-12 col-md-6 col-xl-4">
+                                <div class="card source-card h-100 @(needsAttention ? "pending" : "ok")">
+                                    <div class="card-body py-2 px-3">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <div class="small">
+                                                <strong>@source.DisplayName</strong>
+                                                <div class="text-muted">@source.SourceKey</div>
+                                            </div>
+                                            @if (source.Submitted)
+                                            {
+                                                <span class="badge bg-success">✓</span>
+                                            }
+                                            else if (string.Equals(source.OutcomeReason, "Ok", StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <span class="badge bg-info text-dark">API</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark">!</span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(source.ApiFailureReason))
+                                        {
+                                            <p class="small text-muted mb-2 mt-1">@source.ApiFailureReason</p>
+                                        }
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            <a class="btn btn-sm btn-outline-primary"
+                                               href="/requests/@RequestId/manual-data">
+                                                @(needsAttention ? "Preencher" : "Ver/editar")
+                                            </a>
+                                            <a class="btn btn-sm btn-outline-secondary"
+                                               href="/requests/@RequestId/upload-document">
+                                                OCR
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         }
+                    </div>
+                    <div class="mt-3 d-flex gap-2 flex-wrap">
+                        <a class="btn btn-sm btn-outline-primary" href="/requests/@RequestId/manual-data">
+                            Formulário completo
+                        </a>
+                        <AuthorizeView Policy="CreditWrite">
+                            @if (canResume)
+                            {
+                                <button class="btn btn-sm btn-success" disabled="@_actionBusy" @onclick="ResumePipelineAsync">
+                                    Retomar pipeline
+                                </button>
+                            }
+                        </AuthorizeView>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (_extractions.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header"><h2 class="h6 mb-0">Documentos processados (OCR)</h2></div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in _extractions.Take(5))
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-2 small">
+                            <span><strong>@item.SourceKey</strong> · @item.FileName · @item.Status</span>
+                            <a class="btn btn-sm btn-link" href="/requests/@RequestId/upload-document">Abrir</a>
+                        </li>
                     }
                 </ul>
             </div>
-        </div>
+        }
 
-        <div class="col-12 col-lg-8">
-            <div class="card mb-3">
-                <div class="card-header"><h2 class="h6 mb-0">Scoring e proposta</h2></div>
-                <div class="card-body">
-                    @if (_dossier.Score is null)
-                    {
-                        <p class="text-muted mb-0">Score ainda não disponível.</p>
-                    }
-                    else
-                    {
-                        <div class="row g-2 small">
-                            <div class="col-md-3"><strong>Score:</strong> @_dossier.Score.ScorePoints</div>
-                            <div class="col-md-3"><strong>PD:</strong> @_dossier.Score.Pd12m.ToString("P2")</div>
-                            <div class="col-md-3"><strong>Risco:</strong> @_dossier.Score.RiskClass</div>
-                            <div class="col-md-3"><strong>Modelo:</strong> @_dossier.Score.ModelVersion</div>
-                        </div>
-                        @if (_dossier.Score.ReasonCodes.Count > 0)
+        <div class="row g-3">
+            <div class="col-12 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-header"><h2 class="h6 mb-0">Pipeline (auditoria)</h2></div>
+                    <ul class="list-group list-group-flush" style="max-height: 320px; overflow-y: auto;">
+                        @if (_dossier.PipelineSteps.Count == 0)
                         {
-                            <h3 class="h6 mt-3">Reason codes</h3>
-                            <ul class="small mb-0">
-                                @foreach (var rc in _dossier.Score.ReasonCodes)
-                                {
-                                    <li>@rc.Code — @rc.Description (@rc.Impact.ToString("F1"))</li>
-                                }
-                            </ul>
+                            <li class="list-group-item text-muted small">Sem passos registados.</li>
                         }
-                        @if (_dossier.Score.ShapValues.Count > 0)
+                        else
                         {
-                            <h3 class="h6 mt-3">Contribuições (SHAP stub)</h3>
-                            <ul class="small mb-0">
-                                @foreach (var shap in _dossier.Score.ShapValues.OrderByDescending(x => Math.Abs(x.Value)).Take(6))
-                                {
-                                    <li>@shap.Key: @shap.Value.ToString("F2")</li>
-                                }
-                            </ul>
+                            @foreach (var step in _dossier.PipelineSteps)
+                            {
+                                <li class="list-group-item small">
+                                    <strong>@step.Step</strong>
+                                    <div class="text-muted">@step.OccurredAt.ToLocalTime().ToString("dd/MM HH:mm:ss")</div>
+                                </li>
+                            }
                         }
-                    }
-                    @if (_dossier.Package is not null)
-                    {
-                        <hr />
-                        <div class="small">
-                            <strong>Proposta IA:</strong> @_dossier.Package.AiRecommendation
-                            · limite @_dossier.Package.LimitSuggested?.ToString("C0")
-                            · spread @_dossier.Package.RateSpreadBps bps
-                        </div>
-                        @if (!string.IsNullOrWhiteSpace(_dossier.Package.NarrativeDossier))
-                        {
-                            <p class="small mt-2 mb-0"><strong>Narrativa:</strong> @_dossier.Package.NarrativeDossier</p>
-                        }
-                    }
+                    </ul>
                 </div>
             </div>
 
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <div class="card h-100">
-                        <div class="card-header"><h2 class="h6 mb-0">AML / Solvabilidade</h2></div>
-                        <div class="card-body small">
-                            @if (_dossier.AmlCase is not null)
+            <div class="col-12 col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-header"><h2 class="h6 mb-0">Scoring e proposta</h2></div>
+                    <div class="card-body">
+                        @if (_dossier.Score is null)
+                        {
+                            <p class="text-muted mb-2">Score ainda não disponível.</p>
+                            <AuthorizeView Policy="CreditWrite">
+                                <button class="btn btn-sm btn-outline-primary" disabled="@_actionBusy" @onclick="RunPipelineAsync">
+                                    Executar pipeline
+                                </button>
+                            </AuthorizeView>
+                        }
+                        else
+                        {
+                            <div class="row g-2 small">
+                                <div class="col-md-3"><strong>Score:</strong> @_dossier.Score.ScorePoints</div>
+                                <div class="col-md-3"><strong>PD:</strong> @_dossier.Score.Pd12m.ToString("P2")</div>
+                                <div class="col-md-3"><strong>Risco:</strong> @_dossier.Score.RiskClass</div>
+                                <div class="col-md-3"><strong>Modelo:</strong> @_dossier.Score.ModelVersion</div>
+                            </div>
+                            @if (_dossier.Score.ReasonCodes.Count > 0)
                             {
-                                <div>AML: @_dossier.AmlCase.RiskRating
-                                    @( _dossier.AmlCase.SanctionsHit ? " · sanções" : "")
-                                    @( _dossier.AmlCase.PepFlag ? " · PEP" : "")</div>
-                            }
-                            @if (_dossier.Solvency is not null)
-                            {
-                                <div class="mt-1">
-                                    DSTI @_dossier.Solvency.Dsti.ToString("P1")
-                                    · LTI @_dossier.Solvency.Lti.ToString("F2")
-                                    · stress @(_dossier.Solvency.StressPass ? "OK" : "falhou")
-                                </div>
-                            }
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card h-100">
-                        <div class="card-header"><h2 class="h6 mb-0">Art. 22 RGPD</h2></div>
-                        <div class="card-body small">
-                            @if (_dossier.Explanation is null)
-                            {
-                                <span class="text-muted">Explicação disponível após decisão final.</span>
-                            }
-                            else
-                            {
-                                <ul class="ps-3 mb-1">
-                                    @foreach (var f in _dossier.Explanation.MainFactors.Take(5))
+                                <h3 class="h6 mt-3">Reason codes</h3>
+                                <ul class="small mb-0">
+                                    @foreach (var rc in _dossier.Score.ReasonCodes)
                                     {
-                                        <li>@f.Description</li>
+                                        <li>@rc.Code — @rc.Description (@rc.Impact.ToString("F1"))</li>
                                     }
                                 </ul>
-                                <div class="text-muted">@_dossier.Explanation.RightToContest</div>
                             }
+                        }
+                        @if (_dossier.Package is not null)
+                        {
+                            <hr />
+                            <div class="small">
+                                <strong>Proposta IA:</strong> @_dossier.Package.AiRecommendation
+                                · limite @_dossier.Package.LimitSuggested?.ToString("C0")
+                                · spread @_dossier.Package.RateSpreadBps bps
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(_dossier.Package.NarrativeDossier))
+                            {
+                                <p class="small mt-2 mb-0"><strong>Narrativa:</strong> @_dossier.Package.NarrativeDossier</p>
+                            }
+                        }
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header"><h2 class="h6 mb-0">AML / Solvabilidade</h2></div>
+                            <div class="card-body small">
+                                @if (_dossier.AmlCase is not null)
+                                {
+                                    <div>AML: @_dossier.AmlCase.RiskRating
+                                        @(_dossier.AmlCase.SanctionsHit ? " · sanções" : "")
+                                        @(_dossier.AmlCase.PepFlag ? " · PEP" : "")</div>
+                                }
+                                @if (_dossier.Solvency is not null)
+                                {
+                                    <div class="mt-1">
+                                        DSTI @_dossier.Solvency.Dsti.ToString("P1")
+                                        · LTI @_dossier.Solvency.Lti.ToString("F2")
+                                        · stress @(_dossier.Solvency.StressPass ? "OK" : "falhou")
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header"><h2 class="h6 mb-0">Art. 22 RGPD</h2></div>
+                            <div class="card-body small">
+                                @if (_dossier.Explanation is null)
+                                {
+                                    <span class="text-muted">Explicação disponível após decisão final.</span>
+                                }
+                                else
+                                {
+                                    <ul class="ps-3 mb-1">
+                                        @foreach (var f in _dossier.Explanation.MainFactors.Take(5))
+                                        {
+                                            <li>@f.Description</li>
+                                        }
+                                    </ul>
+                                    <div class="text-muted">@_dossier.Explanation.RightToContest</div>
+                                }
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -163,11 +298,19 @@ else
     [Inject] public NavigationManager Nav { get; set; } = default!;
 
     private CreditDossierDto? _dossier;
+    private ManualDataEntryFormDto? _manualForm;
+    private List<CreditAiApiClient.DocumentExtractionDto> _extractions = [];
     private bool _loading = true;
+    private bool _actionBusy;
+    private string? _message;
+    private bool _messageIsError;
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
     {
         _loading = true;
+        _message = null;
         try
         {
             _dossier = await Api.GetDossierAsync(RequestId, CancellationToken.None);
@@ -180,8 +323,26 @@ else
                 }
                 catch
                 {
-                    // pedido existe mas pipeline pode ter falhado (AML, CRC, etc.)
+                    // pipeline pode ter falhado — dossier parcial OK
                 }
+            }
+
+            try
+            {
+                _manualForm = await Api.GetManualDataFormAsync(RequestId, CancellationToken.None);
+            }
+            catch
+            {
+                _manualForm = null;
+            }
+
+            try
+            {
+                _extractions = (await Api.ListDocumentExtractionsAsync(RequestId)).ToList();
+            }
+            catch
+            {
+                _extractions = [];
             }
         }
         catch
@@ -191,6 +352,66 @@ else
         finally
         {
             _loading = false;
+        }
+    }
+
+    private async Task RunPipelineAsync()
+    {
+        _actionBusy = true;
+        _message = null;
+        try
+        {
+            var result = await Api.BuildCreditDecisionAsync(RequestId, CancellationToken.None);
+            if (result.ManualDataRequired)
+            {
+                _message = "Integrações incompletas — complete as fontes de dados pendentes.";
+                _messageIsError = true;
+            }
+            else
+            {
+                _message = "Pipeline executado com sucesso.";
+                _messageIsError = false;
+            }
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _message = ex.Message;
+            _messageIsError = true;
+        }
+        finally
+        {
+            _actionBusy = false;
+        }
+    }
+
+    private async Task ResumePipelineAsync()
+    {
+        _actionBusy = true;
+        _message = null;
+        try
+        {
+            var result = await Api.ResumePipelineAfterManualDataAsync(RequestId, CancellationToken.None);
+            if (result.ManualDataStillRequired)
+            {
+                _message = "Ainda existem fontes de dados pendentes.";
+                _messageIsError = true;
+                await LoadAsync();
+                return;
+            }
+
+            _message = "Pipeline retomado com sucesso.";
+            _messageIsError = false;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _message = ex.Message;
+            _messageIsError = true;
+        }
+        finally
+        {
+            _actionBusy = false;
         }
     }
 }

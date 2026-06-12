@@ -1,0 +1,40 @@
+[
+  {
+    "activeAppsList": [],
+    "activeServicesList": [],
+    "billingPeriod__c": null,
+    "cost": 0.0,
+    "dafType__c": "XG+",
+    "id": "454234ebfea9c1125c6c16cb176e535b",
+    "plateNumber__c": null,
+    "ratePlans": [],
+    "status": "Active",
+    "subscriptionNumber": "S00002342",
+    "termEndDate": "2027-02-01",
+    "vehicleName__c": "",
+    "vehicleType__c": "XG+ 540 FT",
+    "vin__c": "XLRTEF530T230112091834",
+    "ownerName": "",
+    "ownerRelation": "Truck",
+    "ownerId": null
+  },
+  {
+    "activeAppsList": [],
+    "activeServicesList": [],
+    "billingPeriod__c": null,
+    "cost": 0.0,
+    "dafType__c": "XG+",
+    "id": "454234ebfea9c1125c6c16cb1364533d",
+    "plateNumber__c": null,
+    "ratePlans": [],
+    "status": "Active",
+    "subscriptionNumber": "S00002344",
+    "termEndDate": "2027-02-01",
+    "vehicleName__c": "",
+    "vehicleType__c": "XG+ 540 FT",
+    "vin__c": "XLRTEF530T230112091834",
+    "ownerName": "",
+    "ownerRelation": "Truck",
+    "ownerId": null
+  }
+]

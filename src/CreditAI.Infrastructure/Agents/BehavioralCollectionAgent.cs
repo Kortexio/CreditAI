@@ -11,8 +11,8 @@ public sealed class BehavioralCollectionAgent : ICollectionAgent
 
     public Task<AgentData> CollectAsync(CollectionContext context, CancellationToken ct)
     {
-        var incidents = context.CrcResult?.HasActiveIncidents == true ? 1 : 0;
-        var contracts = context.CrcResult?.ActiveContracts ?? 0;
+        var incidents = context.RegulatoryCreditResult?.HasActiveIncidents == true ? 1 : 0;
+        var contracts = context.RegulatoryCreditResult?.ActiveContracts ?? 0;
         var fields = new Dictionary<string, double>
         {
             ["crc_active_contracts"] = contracts,
@@ -26,8 +26,8 @@ public sealed class BehavioralCollectionAgent : ICollectionAgent
         return Task.FromResult(new AgentData(
             AgentName,
             fields,
-            DataQuality: context.CrcResult is null ? 0.4 : 0.92,
-            SourcesUsed: ["CRC-STUB", "BdP-STUB"],
+            DataQuality: context.RegulatoryCreditResult is null ? 0.4 : 0.92,
+            SourcesUsed: [context.RegulatoryCreditResult?.SourceSystem ?? "REGULATORY-STUB"],
             Flags: flags));
     }
 }

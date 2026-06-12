@@ -4,6 +4,7 @@ using CreditAI.Infrastructure.Agents;
 using CreditAI.Infrastructure.Aml;
 using CreditAI.Infrastructure.DecisionPackage;
 using CreditAI.Infrastructure.Audit;
+using CreditAI.Infrastructure.DocumentProcessing;
 using CreditAI.Infrastructure.HumanReview;
 using CreditAI.Infrastructure.Intake;
 using CreditAI.Infrastructure.ModelRegistry;
@@ -32,6 +33,7 @@ public static class DependencyInjection
     public static IServiceCollection AddCreditAiInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddCreditAiIntegrations(configuration);
+        services.Configure<IberianExpansionOptions>(configuration.GetSection(IberianExpansionOptions.SectionName));
         services.AddCreditAiDbContext(configuration);
 
         services.Configure<OllamaOptions>(configuration.GetSection(OllamaOptions.SectionName));
@@ -45,7 +47,7 @@ public static class DependencyInjection
         {
             var options = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
             client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
-            client.Timeout = TimeSpan.FromSeconds(60);
+            client.Timeout = TimeSpan.FromSeconds(120);
         });
 
         services.AddScoped<IScoringEngine, SegmentAwareScoringEngine>();
@@ -85,6 +87,32 @@ public static class DependencyInjection
         services.AddScoped<ICreditRequestIntakeService, CreditRequestIntakeService>();
         services.AddScoped<IHumanReviewService, HumanReviewService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
+        
+        // OCR e Document Parsing
+        var tessDataPath = ResolveTessDataPath();
+        services.AddScoped<IDocumentOcrService>(_ => new TesseractOcrService(tessDataPath));
+        services.AddScoped<IDocumentParsingService, OllamaDocumentParsingService>();
+        services.AddScoped<IDocumentExtractionService, DocumentExtractionService>();
+        
         return services;
+    }
+
+    private static string ResolveTessDataPath()
+    {
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "tessdata"),
+            Path.Combine(Directory.GetCurrentDirectory(), "tessdata"),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "tessdata")),
+            Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "tessdata"))
+        };
+
+        foreach (var path in candidates)
+        {
+            if (Directory.Exists(path) && File.Exists(Path.Combine(path, "por.traineddata")))
+                return path;
+        }
+
+        return "tessdata";
     }
 }

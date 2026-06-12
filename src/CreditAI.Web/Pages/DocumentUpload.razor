@@ -1,0 +1,570 @@
+@page "/requests/{RequestId:guid}/upload-document"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Application.Compliance
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Revisão de Documento (OCR + IA)</PageTitle>
+
+@if (RequestId == Guid.Empty)
+{
+    <div class="alert alert-warning">
+        <h2 class="h6">Nenhum pedido selecionado</h2>
+        <p class="mb-2">Selecione um pedido na lista antes de fazer upload de documentos.</p>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-primary btn-sm" href="/upload-documents">Ver pedidos</a>
+            <a class="btn btn-outline-secondary btn-sm" href="/manual-data">Dados manuais</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="document-upload-page">
+        <div class="page-header mb-3">
+            <div>
+                <h1 class="h5 mb-1">Upload e revisão de documentos</h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+                <p class="text-info small mb-0">
+                    O OCR extrai o texto; a IA organiza os campos. Revise, ajuste e guarde o JSON antes de submeter.
+                </p>
+            </div>
+            <div class="page-header-actions d-flex gap-2 flex-wrap">
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Dados manuais</a>
+            <a class="btn btn-sm btn-outline-primary" href="/requests/@RequestId">Workspace</a>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        @if (!_reviewMode)
+        {
+            <div class="row justify-content-center mb-3">
+                <div class="col-12 col-lg-8 col-xl-7">
+                    <div class="card upload-card">
+                        <div class="card-header"><h2 class="h6 mb-0">1. Fonte e ficheiro</h2></div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Fonte de dados *</label>
+                                <select class="form-select" @bind="_selectedSource">
+                                    <option value="">— Selecionar —</option>
+                                    <option value="@ManualDataSources.Crc">BDP CRC</option>
+                                    <option value="@ManualDataSources.Citius">Citius</option>
+                                    <option value="@ManualDataSources.WorldCheck">World-Check</option>
+                                    <option value="@ManualDataSources.MoodysEdf">Moody's EDF</option>
+                                    <option value="@ManualDataSources.Esg">ESG Ratings</option>
+                                    <option value="@ManualDataSources.Cirbe">CIRBE</option>
+                                    <option value="@ManualDataSources.Yapily">Open Banking (Yapily)</option>
+                                    <option value="@ManualDataSources.Sabi">SABI / Informa</option>
+                                    <option value="@ManualDataSources.Orbis">Orbis BvD</option>
+                                    <option value="@ManualDataSources.Ies">IES (AT)</option>
+                                    <option value="@ManualDataSources.Creditsafe">Creditsafe</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Ficheiro (PDF ou imagem) *</label>
+                                <InputFile OnChange="OnFileSelectedAsync" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.tiff,.tif" />
+                                <small class="text-muted">PDF, JPG, PNG, TIFF — máx. 10 MB</small>
+                            </div>
+
+                            @if (_uploading)
+                            {
+                                <div class="alert alert-info d-flex align-items-center mb-0">
+                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                    @_uploadStatus
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card meta-strip mb-3">
+                <div class="card-body py-3">
+                    <div class="meta-strip-content">
+                        <div class="meta-strip-info">
+                            <p class="small mb-1">
+                                <strong>Fonte:</strong> @_selectedSource
+                                <span class="text-muted mx-2">·</span>
+                                <strong>Ficheiro:</strong> @_fileName
+                            </p>
+                            <p class="small mb-0">
+                                <strong>Estado:</strong> <span class="badge @StatusBadgeClass">@_status</span>
+                                @if (_ocrConfidence > 0)
+                                {
+                                    <span class="text-muted mx-2">·</span>
+                                    <span>OCR: @_ocrConfidence.ToString("P0") · IA: @_parsingConfidence.ToString("P0")</span>
+                                }
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(_parsingError) && _parsingConfidence <= 0)
+                            {
+                                <p class="small text-warning mb-0 mt-1">@_parsingError</p>
+                            }
+                            else if (_parsingConfidence > 0 && !string.IsNullOrWhiteSpace(_parsingError))
+                            {
+                                <p class="small text-muted mb-0 mt-1">@_parsingError</p>
+                            }
+                        </div>
+                        <div class="meta-strip-actions">
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="ResetForNewUpload">Novo documento</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-lg-6">
+                    <div class="card review-panel h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h2 class="h6 mb-0">2. Texto OCR</h2>
+                            <span class="badge bg-secondary">@(_extractedText.Length.ToString("N0")) chars</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <textarea class="form-control border-0 rounded-0 font-monospace ocr-textarea"
+                                      @bind="_extractedText"
+                                      disabled="@IsSubmitted"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <div class="card review-panel h-100">
+                        <div class="card-header">
+                            <h2 class="h6 mb-0">3. Campos (IA + ajuste manual)</h2>
+                        </div>
+                        <div class="card-body fields-panel">
+                            @foreach (var field in _fieldDefinitions)
+                            {
+                                <div class="mb-3">
+                                    <label class="form-label mb-0">
+                                        @field.Label
+                                        @if (field.Required)
+                                        {
+                                            <span class="text-danger">*</span>
+                                        }
+                                    </label>
+                                    <small class="text-muted d-block mb-1">@field.Key</small>
+                                    @if (field.DataType == "boolean")
+                                    {
+                                        <select class="form-select form-select-sm"
+                                                @bind="_fields[field.Key]"
+                                                disabled="@IsSubmitted">
+                                            <option value="">—</option>
+                                            <option value="true">Sim</option>
+                                            <option value="false">Não</option>
+                                        </select>
+                                    }
+                                    else
+                                    {
+                                        <input class="form-control form-control-sm"
+                                               type="@InputType(field.DataType)"
+                                               @bind="_fields[field.Key]"
+                                               disabled="@IsSubmitted" />
+                                    }
+                                </div>
+                            }
+
+                            @if (!IsSubmitted)
+                            {
+                                <div class="mb-3">
+                                    <label class="form-label">Justificação (obrigatória na submissão) *</label>
+                                    <textarea class="form-control form-control-sm" rows="2"
+                                              @bind="_justification"
+                                              placeholder="Ex.: Documento validado visualmente"></textarea>
+                                </div>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(_justification))
+                            {
+                                <p class="small"><strong>Justificação:</strong> @_justification</p>
+                            }
+                        </div>
+                        @if (!IsSubmitted)
+                        {
+                            <div class="card-footer d-flex gap-2 flex-wrap">
+                                <button class="btn btn-outline-primary btn-sm" disabled="@_saving" @onclick="SaveDraftAsync">
+                                    @(_saving ? "A guardar…" : "Guardar rascunho")
+                                </button>
+                                <button class="btn btn-success btn-sm" disabled="@_submitting" @onclick="SubmitAsync">
+                                    @(_submitting ? "A submeter…" : "Submeter dados")
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="card json-panel mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 class="h6 mb-0">JSON guardado</h2>
+                    <button class="btn btn-sm btn-link" @onclick="() => _showJson = !_showJson">
+                        @(_showJson ? "Ocultar" : "Mostrar")
+                    </button>
+                </div>
+                @if (_showJson)
+                {
+                    <div class="card-body bg-light">
+                        <div class="json-preview-wrap">
+                            <pre class="json-preview mb-0 small font-monospace">@PreviewJson</pre>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (_previousExtractions.Count > 0)
+        {
+            <div class="card extractions-list">
+                <div class="card-header"><h2 class="h6 mb-0">Extrações anteriores</h2></div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in _previousExtractions)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
+                            <div class="small">
+                                <strong>@item.SourceKey</strong><br />
+                                @item.FileName · @item.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")
+                            </div>
+                            <button class="btn btn-sm btn-link" @onclick="() => LoadExtractionAsync(item.Id)">Abrir</button>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private string _selectedSource = string.Empty;
+    private bool _uploading;
+    private bool _saving;
+    private bool _submitting;
+    private bool _reviewMode;
+    private bool _showJson;
+    private string _uploadStatus = string.Empty;
+    private string? _message;
+    private bool _messageIsError;
+
+    private Guid? _extractionId;
+    private string _fileName = string.Empty;
+    private string _status = "Draft";
+    private string _extractedText = string.Empty;
+    private Dictionary<string, string> _fields = new();
+    private List<ManualDataFieldDefinition> _fieldDefinitions = [];
+    private string _justification = string.Empty;
+    private string? _parsingError;
+    private double _ocrConfidence;
+    private double _parsingConfidence;
+    private string _payloadJson = "{}";
+
+    private List<CreditAiApiClient.DocumentExtractionDto> _previousExtractions = [];
+
+    private bool IsSubmitted => string.Equals(_status, "Submitted", StringComparison.OrdinalIgnoreCase);
+
+    private string StatusBadgeClass => IsSubmitted ? "bg-success" : "bg-warning text-dark";
+
+    private string PreviewJson
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(_payloadJson))
+            {
+                try
+                {
+                    // Re-serializar sem extractedText e com indentação
+                    using var doc = System.Text.Json.JsonDocument.Parse(_payloadJson);
+                    var root = doc.RootElement;
+                    var clean = new System.Collections.Generic.Dictionary<string, object?>();
+                    foreach (var prop in root.EnumerateObject())
+                    {
+                        if (prop.Name == "extractedText")
+                            continue;
+                        clean[prop.Name] = prop.Value.Clone();
+                    }
+                    return System.Text.Json.JsonSerializer.Serialize(clean,
+                        new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+                }
+                catch
+                {
+                    return _payloadJson;
+                }
+            }
+
+            return System.Text.Json.JsonSerializer.Serialize(
+                new { extractedFields = _fields },
+                new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (RequestId != Guid.Empty)
+            await LoadPreviousExtractionsAsync();
+    }
+
+    private async Task LoadPreviousExtractionsAsync()
+    {
+        try
+        {
+            _previousExtractions = (await ApiClient.ListDocumentExtractionsAsync(RequestId)).ToList();
+        }
+        catch
+        {
+            _previousExtractions = [];
+        }
+    }
+
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        _message = null;
+        _uploading = true;
+        _uploadStatus = "A enviar ficheiro…";
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_selectedSource))
+            {
+                _message = "Selecione a fonte de dados antes de enviar o ficheiro.";
+                _messageIsError = true;
+                return;
+            }
+
+            var file = e.File;
+            if (file.Size > 10 * 1024 * 1024)
+            {
+                _message = "Ficheiro demasiado grande (máx. 10 MB).";
+                _messageIsError = true;
+                return;
+            }
+
+            var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+            if (extension is not (".pdf" or ".jpg" or ".jpeg" or ".png" or ".tiff" or ".tif"))
+            {
+                _message = "Formato não suportado.";
+                _messageIsError = true;
+                return;
+            }
+
+            _uploadStatus = "OCR + IA em curso…";
+            StateHasChanged();
+
+            using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+
+            var segment = await GetRequestSegmentAsync();
+            var result = await ApiClient.ProcessDocumentAsync(
+                RequestId, _selectedSource, segment, memoryStream.ToArray(), file.Name);
+
+            if (!result.Success || result.OcrResult is null)
+            {
+                _message = result.ErrorMessage ?? "Não foi possível extrair texto do documento.";
+                _messageIsError = true;
+                return;
+            }
+
+            ApplyProcessResult(result, file.Name);
+
+            if (result.ParsingConfidence > 0 && string.IsNullOrWhiteSpace(result.ErrorMessage))
+            {
+                _message = "OCR e IA concluídos. Revise os campos e guarde o rascunho ou submeta.";
+                _messageIsError = false;
+            }
+            else if (result.ParsingConfidence > 0)
+            {
+                _message = result.ErrorMessage?.Contains("IA respondeu", StringComparison.OrdinalIgnoreCase) == true
+                    ? "Campos preenchidos com apoio local (IA respondeu). Revise e ajuste antes de submeter."
+                    : "Campos sugeridos por análise local do OCR. Revise e ajuste antes de submeter.";
+                _messageIsError = false;
+            }
+            else
+            {
+                _message = "OCR concluído com sucesso. A IA não extraiu campos — preencha manualmente a partir do texto.";
+                _messageIsError = false;
+            }
+
+            await LoadPreviousExtractionsAsync();
+        }
+        catch (Exception ex)
+        {
+            _message = $"Erro ao processar: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    private void ApplyProcessResult(CreditAiApiClient.ProcessDocumentResultDto result, string fileName)
+    {
+        _reviewMode = true;
+        _extractionId = result.ExtractionId;
+        _fileName = fileName;
+        _selectedSource = result.SourceKey;
+        _status = "Draft";
+        _extractedText = result.OcrResult!.Text;
+        _ocrConfidence = result.OcrResult.Confidence;
+        _parsingConfidence = result.ParsingConfidence;
+        _parsingError = result.ErrorMessage;
+
+        var normalized = ManualDataEntryPolicy.NormalizeSourceKey(result.SourceKey);
+        _fieldDefinitions = ManualDataEntryPolicy.FieldDefinitions(normalized).ToList();
+
+        _fields = _fieldDefinitions.ToDictionary(
+            f => f.Key,
+            f => result.ParsedFields?.TryGetValue(f.Key, out var v) == true ? v : string.Empty);
+    }
+
+    private async Task LoadExtractionAsync(Guid extractionId)
+    {
+        _message = null;
+        try
+        {
+            var item = await ApiClient.GetDocumentExtractionAsync(extractionId);
+            if (item is null)
+            {
+                _message = "Extração não encontrada.";
+                _messageIsError = true;
+                return;
+            }
+
+            _reviewMode = true;
+            _extractionId = item.Id;
+            _fileName = item.FileName;
+            _selectedSource = item.SourceKey;
+            _status = item.Status;
+            _extractedText = item.ExtractedText;
+            _fields = item.ExtractedFields.ToDictionary(kv => kv.Key, kv => kv.Value);
+            _fieldDefinitions = ManualDataEntryPolicy.FieldDefinitions(item.SourceKey).ToList();
+            foreach (var field in _fieldDefinitions.Where(f => !_fields.ContainsKey(f.Key)))
+                _fields[field.Key] = string.Empty;
+
+            _ocrConfidence = item.OcrConfidence;
+            _parsingConfidence = item.ParsingConfidence;
+            _parsingError = item.ParsingError;
+            _justification = item.Justification ?? string.Empty;
+            _payloadJson = item.PayloadJson;
+        }
+        catch (Exception ex)
+        {
+            _message = $"Erro ao carregar extração: {ex.Message}";
+            _messageIsError = true;
+        }
+    }
+
+    private async Task SaveDraftAsync()
+    {
+        if (!_extractionId.HasValue)
+        {
+            _message = "Extração não persistida — processe novamente o documento.";
+            _messageIsError = true;
+            return;
+        }
+
+        _saving = true;
+        _message = null;
+        try
+        {
+            var updated = await ApiClient.UpdateDocumentExtractionAsync(
+                _extractionId.Value, _extractedText, _fields);
+            _payloadJson = updated.PayloadJson;
+            _message = "Rascunho guardado com JSON atualizado.";
+            _messageIsError = false;
+            await LoadPreviousExtractionsAsync();
+        }
+        catch (Exception ex)
+        {
+            _message = $"Erro ao guardar: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!_extractionId.HasValue)
+        {
+            _message = "Extração não persistida — processe novamente o documento.";
+            _messageIsError = true;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_justification))
+        {
+            _message = "Justificação é obrigatória.";
+            _messageIsError = true;
+            return;
+        }
+
+        _submitting = true;
+        _message = null;
+        try
+        {
+            var submitted = await ApiClient.SubmitDocumentExtractionAsync(
+                _extractionId.Value,
+                "analyst@creditai.local",
+                _justification,
+                _fields);
+
+            _status = submitted.Status;
+            _payloadJson = submitted.PayloadJson;
+            _message = "Dados submetidos e JSON guardado. Os valores estão disponíveis em dados manuais.";
+            _messageIsError = false;
+            await LoadPreviousExtractionsAsync();
+        }
+        catch (Exception ex)
+        {
+            _message = $"Erro ao submeter: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private void ResetForNewUpload()
+    {
+        _reviewMode = false;
+        _extractionId = null;
+        _fileName = string.Empty;
+        _status = "Draft";
+        _extractedText = string.Empty;
+        _fields = new();
+        _fieldDefinitions = [];
+        _justification = string.Empty;
+        _parsingError = null;
+        _payloadJson = "{}";
+        _message = null;
+    }
+
+    private static string InputType(string dataType) => dataType switch
+    {
+        "number" or "decimal" or "integer" => "number",
+        "date" => "date",
+        _ => "text"
+    };
+
+    private async Task<string> GetRequestSegmentAsync()
+    {
+        try
+        {
+            var request = await ApiClient.GetCreditRequestByIdAsync(RequestId, CancellationToken.None);
+            return request.Segment.ToString();
+        }
+        catch
+        {
+            return "Sme";
+        }
+    }
+}

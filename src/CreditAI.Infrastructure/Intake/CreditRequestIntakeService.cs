@@ -1,4 +1,5 @@
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
 using CreditAI.Domain.Entities;
 using CreditAI.Infrastructure.Audit;
 using CreditAI.Infrastructure.Persistence;
@@ -24,6 +25,7 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
             OpenBanking: false);
         CreditRequestConsentSerializer.ValidateRequired(consents);
 
+        var market = IberianMarketPolicy.ResolveMarket(command.ApplicantMarket, command.SubjectTaxId);
         var request = new CreditRequestEntity
         {
             Id = Guid.NewGuid(),
@@ -34,6 +36,10 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
             TermMonths = command.TermMonths,
             Purpose = command.Purpose.Trim(),
             Status = CreditRequestStatus.Intake.ToString().ToUpperInvariant(),
+            ApplicantMarket = ApplicantMarketCodes.ToCode(market),
+            SubjectTaxId = string.IsNullOrWhiteSpace(command.SubjectTaxId)
+                ? null
+                : command.SubjectTaxId.Trim(),
             ConsentsJson = CreditRequestConsentSerializer.ToJson(consents),
             CreatedAt = DateTimeOffset.UtcNow,
             ConcurrencyVersion = 0
@@ -66,6 +72,21 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
             .ToListAsync(ct);
 
         return entities.Select(ToDto).ToList();
+    }
+
+    public async Task<CreditRequestDto?> GetLatestBySubjectTaxIdAsync(string subjectTaxId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(subjectTaxId))
+            return null;
+
+        var normalized = subjectTaxId.Trim();
+        var entity = await _dbContext.CreditRequests
+            .AsNoTracking()
+            .Where(x => x.SubjectTaxId == normalized)
+            .OrderByDescending(x => x.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+
+        return entity is null ? null : ToDto(entity);
     }
 
     private Task AppendConsentAuditLogAsync(Guid requestId, CreditRequestConsents consents, CancellationToken ct)
@@ -130,6 +151,8 @@ public sealed class CreditRequestIntakeService : ICreditRequestIntakeService
             entity.Purpose,
             status,
             entity.CreatedAt,
-            CreditRequestConsentSerializer.FromJson(entity.ConsentsJson));
+            CreditRequestConsentSerializer.FromJson(entity.ConsentsJson),
+            ApplicantMarketCodes.FromCode(entity.ApplicantMarket),
+            entity.SubjectTaxId);
     }
 }

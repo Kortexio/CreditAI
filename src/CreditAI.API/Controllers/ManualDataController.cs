@@ -1,4 +1,5 @@
 using CreditAI.Application.Abstractions;
+using CreditAI.Application.Compliance;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -60,7 +61,7 @@ public sealed class ManualDataController : ControllerBase
             var result = await _manualData.SubmitAsync(
                 new SubmitManualDataCommand(
                     requestId,
-                    body.SourceKey,
+                    ManualDataEntryPolicy.NormalizeSourceKey(body.SourceKey),
                     body.EnteredBy,
                     body.Justification,
                     body.Values),

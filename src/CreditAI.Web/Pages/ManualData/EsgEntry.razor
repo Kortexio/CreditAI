@@ -1,0 +1,245 @@
+@page "/requests/{RequestId:guid}/manual-data/esg"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>ESG Ratings - Sustentabilidade</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-success me-2">ESG</span>
+                    Ratings Ambientais, Sociais e de Governança
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3 border-success">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0">🌱 ESG Ratings</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>ESG:</strong> Environmental, Social, and Governance (Ambiental, Social e Governança)</p>
+                <p class="mb-0 text-muted small">
+                    <strong>Objetivo:</strong> Avaliar riscos não-financeiros que podem impactar a sustentabilidade 
+                    e reputação da empresa, especialmente relevante para SMEs e Corporate em setores sensíveis.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Métricas ESG</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Score de Risco ESG (0-1) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.EsgRiskScore" min="0" max="1" step="0.01" />
+                        <small class="form-text text-muted">
+                            <strong>0 = Risco mínimo (melhor),</strong> <strong>1 = Risco máximo (pior)</strong>
+                            <br/>Ex: 0.15 = baixo risco, 0.45 = médio risco, 0.75 = alto risco
+                        </small>
+
+                        @if (_form.EsgRiskScore.HasValue)
+                        {
+                            var score = _form.EsgRiskScore.Value;
+                            var (level, color) = score switch
+                            {
+                                <= 0.2m => ("🟢 Risco BAIXO (Leader)", "success"),
+                                <= 0.4m => ("🟡 Risco MÉDIO (Average)", "warning"),
+                                <= 0.6m => ("🟠 Risco ELEVADO (Laggard)", "danger"),
+                                _ => ("🔴 Risco CRÍTICO (Severe)", "danger")
+                            };
+                            <div class="alert alert-@color mt-2 mb-0">
+                                <strong>@level</strong> (@score.ToString("F2"))
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Risco Climático (0-1)</strong>
+                            <small class="text-muted">(opcional)</small>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.ClimateRiskScore" min="0" max="1" step="0.01" />
+                        <small class="form-text text-muted">
+                            Exposição a riscos físicos e de transição climática. 
+                            <strong>0 = sem risco,</strong> <strong>1 = risco máximo</strong> (ex: setor petróleo/carvão)
+                        </small>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 Fatores ESG:</strong>
+                        <ul class="small mb-0">
+                            <li><strong>E (Environmental):</strong> Emissões CO2, gestão resíduos, eficiência energética</li>
+                            <li><strong>S (Social):</strong> Segurança laboral, direitos humanos, diversidade</li>
+                            <li><strong>G (Governance):</strong> Transparência, ética, anticorrupção, conselho de administração</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e fonte (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="5" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: Avaliação ESG de Sustainalytics em 2026-06-04.&#10;Empresa: [Nome], Setor: [Industrial]&#10;&#10;ESG Risk Score: 0.25 (Baixo risco - rating A)&#10;  - E: 0.30 (emissões controladas, certificação ISO 14001)&#10;  - S: 0.15 (bom histórico laboral, sem acidentes graves)&#10;  - G: 0.20 (estrutura de governança adequada, auditorias regulares)&#10;&#10;Risco Climático: 0.10 (baixa exposição - setor serviços)&#10;&#10;Report anexo (ref: ESG-2026-001)."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: fornecedor (Sustainalytics/MSCI/S&P/etc), data, scores por pilar (E/S/G), e rating
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar ratings ESG")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>✓ Consultou provider ESG (Sustainalytics/MSCI/S&P)?</li>
+                    <li>✓ Verificou empresa correta?</li>
+                    <li>✓ Anotou score global ESG?</li>
+                    <li>✓ Identificou pilares E/S/G individuais?</li>
+                    <li>✓ Avaliou risco climático (se aplicável)?</li>
+                    <li>✓ Anexou report ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-success text-white mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🌍 Interpretação ESG</h6>
+                <p class="small mb-2"><strong>Risk Score (Sustainalytics):</strong></p>
+                <ul class="small mb-0">
+                    <li><strong>0-0.10:</strong> 🟢 Negligible (AAA-AA)</li>
+                    <li><strong>0.10-0.20:</strong> 🟢 Low (A)</li>
+                    <li><strong>0.20-0.30:</strong> 🟡 Medium (BBB)</li>
+                    <li><strong>0.30-0.40:</strong> 🟠 High (BB-B)</li>
+                    <li><strong>&gt; 0.40:</strong> 🔴 Severe (CCC-D)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">⚠️ Setores de Alto Risco ESG</h6>
+                <ul class="small mb-0">
+                    <li>Petróleo & Gás</li>
+                    <li>Mineração</li>
+                    <li>Químicos</li>
+                    <li>Tabaco</li>
+                    <li>Armamento</li>
+                    <li>Jogo/Apostas</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 Providers ESG</h6>
+                <ul class="small mb-0">
+                    <li><a href="https://www.sustainalytics.com" target="_blank">Sustainalytics (Morningstar)</a></li>
+                    <li><a href="https://www.msci.com/esg-ratings" target="_blank">MSCI ESG</a></li>
+                    <li><a href="https://www.spglobal.com/esg/" target="_blank">S&P Global ESG</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly EsgFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (!_form.EsgRiskScore.HasValue || _form.EsgRiskScore < 0 || _form.EsgRiskScore > 1)
+            {
+                _message = "Score de risco ESG deve estar entre 0 e 1.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (_form.ClimateRiskScore.HasValue && (_form.ClimateRiskScore < 0 || _form.ClimateRiskScore > 1))
+            {
+                _message = "Risco climático deve estar entre 0 e 1.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["esg_risk_score"] = _form.EsgRiskScore.Value.ToString("F2")
+            };
+
+            if (_form.ClimateRiskScore.HasValue)
+                fields["climate_risk_score"] = _form.ClimateRiskScore.Value.ToString("F2");
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "Esg",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Ratings ESG guardados com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class EsgFormModel
+    {
+        public decimal? EsgRiskScore { get; set; }
+        public decimal? ClimateRiskScore { get; set; }
+        public string Justification { get; set; } = string.Empty;
+    }
+}

@@ -39,6 +39,7 @@ public sealed class CreditAiDbContext : DbContext
     public DbSet<WatchlistEntryEntity> WatchlistEntries => Set<WatchlistEntryEntity>();
     public DbSet<ProviderIntegrationOutcomeEntity> ProviderIntegrationOutcomes => Set<ProviderIntegrationOutcomeEntity>();
     public DbSet<ManualProviderDataEntity> ManualProviderData => Set<ManualProviderDataEntity>();
+    public DbSet<DocumentExtractionEntity> DocumentExtractions => Set<DocumentExtractionEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -99,6 +100,8 @@ public sealed class CreditAiDbContext : DbContext
             entity.Property(x => x.Segment).HasMaxLength(20).IsRequired();
             entity.Property(x => x.Purpose).HasMaxLength(250).IsRequired();
             entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.ApplicantMarket).HasMaxLength(5).IsRequired();
+            entity.Property(x => x.SubjectTaxId).HasMaxLength(20);
             entity.Property(x => x.ConsentsJson).HasColumnType("jsonb").IsRequired();
             entity.Property(x => x.ConcurrencyVersion).IsConcurrencyToken().HasDefaultValue(0L);
             entity.HasIndex(x => x.CreatedAt);
@@ -291,6 +294,23 @@ public sealed class CreditAiDbContext : DbContext
             entity.Property(x => x.Justification).HasMaxLength(500).IsRequired();
             entity.HasIndex(x => new { x.RequestId, x.SourceKey }).IsUnique();
         });
+
+        modelBuilder.Entity<DocumentExtractionEntity>(entity =>
+        {
+            entity.ToTable("document_extractions");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.SourceKey).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.FileName).HasMaxLength(260).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.ExtractedText).HasColumnType("text").IsRequired();
+            entity.Property(x => x.ExtractedFieldsJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(x => x.PayloadJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(x => x.ParsingError).HasMaxLength(500);
+            entity.Property(x => x.Justification).HasMaxLength(500);
+            entity.Property(x => x.EnteredBy).HasMaxLength(120);
+            entity.HasIndex(x => x.RequestId);
+            entity.HasIndex(x => new { x.RequestId, x.SourceKey, x.CreatedAt });
+        });
     }
 }
 
@@ -351,6 +371,8 @@ public sealed class CreditRequestEntity
     public int TermMonths { get; set; }
     public string Purpose { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string ApplicantMarket { get; set; } = "PT";
+    public string? SubjectTaxId { get; set; }
     public string ConsentsJson { get; set; } = "{}";
     public DateTimeOffset CreatedAt { get; set; }
     public long ConcurrencyVersion { get; set; }
@@ -558,4 +580,24 @@ public sealed class ManualProviderDataEntity
     public string EnteredBy { get; set; } = string.Empty;
     public string Justification { get; set; } = string.Empty;
     public DateTimeOffset EnteredAt { get; set; }
+}
+
+public sealed class DocumentExtractionEntity
+{
+    public Guid Id { get; set; }
+    public Guid RequestId { get; set; }
+    public string SourceKey { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public string Status { get; set; } = "Draft";
+    public string ExtractedText { get; set; } = string.Empty;
+    public string ExtractedFieldsJson { get; set; } = "{}";
+    public string PayloadJson { get; set; } = "{}";
+    public double OcrConfidence { get; set; }
+    public double ParsingConfidence { get; set; }
+    public string? ParsingError { get; set; }
+    public string? Justification { get; set; }
+    public string? EnteredBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? UpdatedAt { get; set; }
+    public DateTimeOffset? SubmittedAt { get; set; }
 }

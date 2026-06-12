@@ -19,7 +19,8 @@ public sealed record CollectionContext(
     decimal AmountRequested,
     int TermMonths,
     string Purpose,
-    CrcConsultationResult? CrcResult);
+    CrcConsultationResult? RegulatoryCreditResult,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, double>> ProviderMetricsBySource);
 
 public sealed record AgentData(
     string AgentName,

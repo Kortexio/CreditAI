@@ -1,0 +1,234 @@
+@page "/requests/{RequestId:guid}/manual-data/moodys"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Moody's EDF - Probabilidade de Default</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-dark me-2">Moody's</span>
+                    Expected Default Frequency (EDF™)
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header bg-dark text-white">
+                <h6 class="mb-0">📊 Moody's Analytics</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Moody's EDF™:</strong> Probabilidade de default a 1 ano baseada em modelo quantitativo</p>
+                <p class="mb-0 text-muted small">
+                    <strong>Modelo:</strong> Combina dados financeiros, mercado, e setor para estimar a probabilidade 
+                    da empresa entrar em incumprimento nos próximos 12 meses.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Métricas de Risco de Crédito</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Probabilidade de Default - EDF™ (0-1) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.ProbabilityOfDefault" min="0" max="1" step="0.0001" />
+                        <small class="form-text text-muted">
+                            Probabilidade de default a 1 ano. Ex: 0.02 = 2%, 0.15 = 15%
+                        </small>
+                        
+                        @if (_form.ProbabilityOfDefault.HasValue)
+                        {
+                            var pd = _form.ProbabilityOfDefault.Value;
+                            var riskLevel = pd switch
+                            {
+                                <= 0.01m => "🟢 Risco BAIXO",
+                                <= 0.05m => "🟡 Risco MODERADO",
+                                <= 0.15m => "🟠 Risco ELEVADO",
+                                _ => "🔴 Risco MUITO ELEVADO"
+                            };
+                            <div class="alert alert-info mt-2 mb-0">
+                                <strong>@riskLevel</strong> (@pd.ToString("P2"))
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Loss Given Default - LGD (0-1) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.LgdEstimate" min="0" max="1" step="0.01" />
+                        <small class="form-text text-muted">
+                            Perda esperada em caso de default, após recuperação de colaterais. 
+                            Ex: 0.45 = perda de 45% do valor exposto (recuperação de 55%)
+                        </small>
+
+                        @if (_form.LgdEstimate.HasValue && _form.ProbabilityOfDefault.HasValue)
+                        {
+                            var expectedLoss = _form.ProbabilityOfDefault.Value * _form.LgdEstimate.Value;
+                            <div class="alert alert-secondary mt-2 mb-0">
+                                <strong>Expected Loss (EL):</strong> @expectedLoss.ToString("P2") = PD × LGD
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e fonte (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="4" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: Consultado Moody's Analytics CreditEdge em 2026-06-04.&#10;Empresa: [Nome da empresa], NIF: [número]&#10;EDF 1-ano: 2.5% (rating implícito: Ba2)&#10;LGD: 45% (setor: industrial, garantias: equipamento)&#10;Report anexo (ref: MOODY-2026-001)."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: data da consulta, empresa, EDF%, LGD%, rating implícito, e referência do report
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar dados Moody's")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>✓ Acedeu ao Moody's CreditEdge?</li>
+                    <li>✓ Verificou empresa correta (NIF)?</li>
+                    <li>✓ Anotou EDF a 1 ano?</li>
+                    <li>✓ Confirmou LGD ou assumiu default (45%)?</li>
+                    <li>✓ Anexou report ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-dark text-white mt-3">
+            <div class="card-body">
+                <h6 class="card-title">📊 Interpretação EDF</h6>
+                <ul class="small mb-0">
+                    <li><strong>&lt; 0.1%:</strong> 🟢 Aaa-Aa (Excelente)</li>
+                    <li><strong>0.1-0.5%:</strong> 🟢 A-Baa (Boa qualidade)</li>
+                    <li><strong>0.5-2%:</strong> 🟡 Ba (Sub-investment grade)</li>
+                    <li><strong>2-10%:</strong> 🟠 B (Especulativo)</li>
+                    <li><strong>&gt; 10%:</strong> 🔴 Caa-C (Alto risco)</li>
+                    <li><strong>&gt; 35%:</strong> 🔴 Distressed (Em dificuldade)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">💡 LGD Típica</h6>
+                <ul class="small mb-0">
+                    <li><strong>Senior Secured:</strong> 30-40%</li>
+                    <li><strong>Senior Unsecured:</strong> 45-55%</li>
+                    <li><strong>Subordinated:</strong> 70-80%</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 Moody's</h6>
+                <p class="small mb-0">
+                    <a href="https://www.moodysanalytics.com/product-list/creditedge" target="_blank">CreditEdge™</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly MoodysFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (!_form.ProbabilityOfDefault.HasValue || _form.ProbabilityOfDefault < 0 || _form.ProbabilityOfDefault > 1)
+            {
+                _message = "Probabilidade de default (EDF) deve estar entre 0 e 1.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (!_form.LgdEstimate.HasValue || _form.LgdEstimate < 0 || _form.LgdEstimate > 1)
+            {
+                _message = "LGD deve estar entre 0 e 1.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["probability_of_default"] = _form.ProbabilityOfDefault.Value.ToString("F4"),
+                ["lgd_estimate"] = _form.LgdEstimate.Value.ToString("F2")
+            };
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "MoodysEdf",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Dados Moody's guardados com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class MoodysFormModel
+    {
+        public decimal? ProbabilityOfDefault { get; set; }
+        public decimal? LgdEstimate { get; set; }
+        public string Justification { get; set; } = string.Empty;
+    }
+}

@@ -19,11 +19,19 @@ builder.Services.AddCreditAiApplication();
 builder.Services.AddCreditAiInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<ApiAccessTokenHandler>();
-builder.Services.AddHttpClient<CreditAiApiClient>(client =>
+var apiClientBuilder = builder.Services.AddHttpClient<CreditAiApiClient>(client =>
 {
-    var baseUrl = builder.Configuration["Api:BaseUrl"] ?? "https://localhost:7107";
+    var baseUrl = builder.Configuration["Api:BaseUrl"] ?? "https://localhost:7257";
     client.BaseAddress = new Uri(baseUrl);
-}).AddHttpMessageHandler<ApiAccessTokenHandler>();
+});
+if (builder.Environment.IsDevelopment())
+{
+    apiClientBuilder.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+    });
+}
+apiClientBuilder.AddHttpMessageHandler<ApiAccessTokenHandler>();
 
 var app = builder.Build();
 
@@ -41,6 +49,13 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.Use(async (context, next) =>
+{
+    var ancestors = app.Configuration.GetSection("FinSight:EmbedAncestors").Get<string[]>();
+    if (ancestors is { Length: > 0 })
+        context.Response.Headers.ContentSecurityPolicy = $"frame-ancestors 'self' {string.Join(' ', ancestors)}";
+    await next();
+});
 app.UseAuthentication();
 app.UseAuthorization();
 

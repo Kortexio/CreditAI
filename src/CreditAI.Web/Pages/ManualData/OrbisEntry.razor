@@ -1,0 +1,243 @@
+@page "/requests/{RequestId:guid}/manual-data/orbis"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Orbis - Dados Financeiros Globais</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-info me-2">Orbis</span>
+                    Orbis - Base de Dados Financeiros Global
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0">🌍 Orbis by Bureau van Dijk</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Orbis:</strong> Base de dados global com informação financeira de +400M empresas</p>
+                <p class="mb-0 text-muted small">
+                    Inclui demonstrações financeiras, estrutura acionista, ratings, e dados de performance operacional.
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Métricas Financeiras</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Volume de Negócios (Milhões EUR) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.TurnoverMeur" min="0" step="0.01" />
+                        <small class="form-text text-muted">
+                            <strong>Turnover / Revenue</strong> anual em milhões de euros. Ex: 2.5 = €2.5M, 150 = €150M
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Margem EBITDA (0-1) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.EbitdaMargin" min="0" max="1" step="0.001" />
+                        <small class="form-text text-muted">
+                            <strong>Fórmula:</strong> EBITDA ÷ Volume de Negócios
+                            <br/>Ex: 0.15 = 15% de margem, 0.35 = 35% (excelente)
+                        </small>
+
+                        @if (_form.EbitdaMargin.HasValue)
+                        {
+                            var margin = _form.EbitdaMargin.Value;
+                            var (level, color) = margin switch
+                            {
+                                >= 0.30m => ("🟢 Excelente (≥30%)", "success"),
+                                >= 0.15m => ("🟢 Boa (15-30%)", "success"),
+                                >= 0.05m => ("🟡 Adequada (5-15%)", "warning"),
+                                > 0m => ("🟠 Fraca (0-5%)", "warning"),
+                                _ => ("🔴 Negativa", "danger")
+                            };
+                            <div class="alert alert-@color mt-2 mb-0">
+                                <strong>@level</strong> (@margin.ToString("P1"))
+                            </div>
+                        }
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 EBITDA:</strong>
+                        <p class="small mb-2">
+                            <strong>Earnings Before Interest, Taxes, Depreciation, and Amortization</strong>
+                        </p>
+                        <p class="small mb-0">
+                            Mede a rentabilidade operacional antes de custos financeiros e contabilísticos. 
+                            Uma margem EBITDA alta indica eficiência operacional e capacidade de gerar cash flow.
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e fonte (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="5" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: Consultado Orbis (Bureau van Dijk) em 2026-06-04.&#10;Empresa: [Nome da empresa], NIF/VAT: [número]&#10;Ano fiscal: 2025&#10;&#10;Dados financeiros:&#10;  - Turnover: €12.5M&#10;  - EBITDA: €2.1M&#10;  - Margem EBITDA: 16.8% (€2.1M / €12.5M)&#10;&#10;Fonte: Contas anuais auditadas depositadas em 2026-04-20.&#10;Report Orbis anexo (ref: ORBIS-2026-001)."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: empresa, NIF, ano fiscal, valores absolutos (turnover, EBITDA), e fonte das contas
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar dados Orbis")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>✓ Acedeu ao Orbis?</li>
+                    <li>✓ Verificou empresa correta (NIF/VAT)?</li>
+                    <li>✓ Confirmou ano fiscal mais recente?</li>
+                    <li>✓ Extraiu Turnover (receita total)?</li>
+                    <li>✓ Extraiu EBITDA?</li>
+                    <li>✓ Calculou margem EBITDA?</li>
+                    <li>✓ Verificou se contas são auditadas?</li>
+                    <li>✓ Anexou report ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-info text-white mt-3">
+            <div class="card-body">
+                <h6 class="card-title">📊 Margens EBITDA Típicas</h6>
+                <ul class="small mb-0">
+                    <li><strong>Tecnologia/Software:</strong> 20-40%</li>
+                    <li><strong>Serviços profissionais:</strong> 15-25%</li>
+                    <li><strong>Comércio retalhista:</strong> 5-10%</li>
+                    <li><strong>Restauração:</strong> 5-12%</li>
+                    <li><strong>Construção:</strong> 3-8%</li>
+                    <li><strong>Supermercados:</strong> 2-5%</li>
+                </ul>
+                <p class="small mt-2 mb-0"><em>Varia significativamente por setor!</em></p>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔢 Cálculo EBITDA</h6>
+                <p class="small mb-1"><strong>EBITDA =</strong></p>
+                <p class="small mb-0">
+                    Resultado Operacional<br/>
+                    + Amortizações<br/>
+                    + Depreciações<br/>
+                    + Provisões
+                </p>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 Orbis</h6>
+                <p class="small mb-0">
+                    <a href="https://www.bvdinfo.com/en-gb/our-products/data/international/orbis" target="_blank">Orbis by Bureau van Dijk</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly OrbisFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (!_form.TurnoverMeur.HasValue || _form.TurnoverMeur <= 0)
+            {
+                _message = "Volume de negócios é obrigatório e deve ser maior que 0.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (!_form.EbitdaMargin.HasValue || _form.EbitdaMargin < 0 || _form.EbitdaMargin > 1)
+            {
+                _message = "Margem EBITDA deve estar entre 0 e 1 (0-100%).";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["turnover_meur"] = _form.TurnoverMeur.Value.ToString("F2"),
+                ["ebitda_margin"] = _form.EbitdaMargin.Value.ToString("F3")
+            };
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "Orbis",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Dados Orbis guardados com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class OrbisFormModel
+    {
+        public decimal? TurnoverMeur { get; set; }
+        public decimal? EbitdaMargin { get; set; }
+        public string Justification { get; set; } = string.Empty;
+    }
+}

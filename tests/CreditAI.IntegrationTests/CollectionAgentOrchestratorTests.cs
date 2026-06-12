@@ -23,7 +23,8 @@ public sealed class CollectionAgentOrchestratorTests
             25000m,
             48,
             "Credito pessoal",
-            new CrcConsultationResult(Guid.NewGuid(), false, 1, DateTimeOffset.UtcNow, "CRC-STUB"));
+            new CrcConsultationResult(Guid.NewGuid(), false, 1, DateTimeOffset.UtcNow, "CRC-STUB"),
+            new Dictionary<string, IReadOnlyDictionary<string, double>>());
 
         var result = await orchestrator.CollectAllAsync(context, CancellationToken.None);
 

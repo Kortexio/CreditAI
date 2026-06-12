@@ -7,6 +7,7 @@ public interface ICreditRequestIntakeService
     Task<CreditRequestDto> CreateAsync(CreateCreditRequestCommand command, CancellationToken ct);
     Task<CreditRequestDto?> GetByIdAsync(Guid requestId, CancellationToken ct);
     Task<IReadOnlyList<CreditRequestDto>> GetLatestAsync(int take, CancellationToken ct);
+    Task<CreditRequestDto?> GetLatestBySubjectTaxIdAsync(string subjectTaxId, CancellationToken ct);
 }
 
 public sealed record CreditRequestConsents(
@@ -21,7 +22,9 @@ public sealed record CreateCreditRequestCommand(
     decimal AmountRequested,
     int TermMonths,
     string Purpose,
-    CreditRequestConsents? Consents = null);
+    CreditRequestConsents? Consents = null,
+    string? SubjectTaxId = null,
+    ApplicantMarket? ApplicantMarket = null);
 
 public sealed record CreditRequestDto(
     Guid Id,
@@ -33,5 +36,7 @@ public sealed record CreditRequestDto(
     string Purpose,
     CreditRequestStatus Status,
     DateTimeOffset CreatedAt,
-    CreditRequestConsents Consents
+    CreditRequestConsents Consents,
+    ApplicantMarket ApplicantMarket,
+    string? SubjectTaxId
 );

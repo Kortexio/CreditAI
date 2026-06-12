@@ -1,0 +1,243 @@
+@page "/requests/new"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Domain.Entities
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Nav
+
+<PageTitle>Novo pedido</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">Novo pedido de crédito</h1>
+                <p class="text-muted small mb-0">Após submissão será redirecionado para o workspace do pedido.</p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests">← Pedidos</a>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Tenant</label>
+                            <InputText class="form-control" @bind-Value="_form.TenantIdText" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Mercado *</label>
+                            <InputSelect class="form-select" @bind-Value="_form.ApplicantMarket">
+                                @foreach (var value in Enum.GetValues<ApplicantMarket>())
+                                {
+                                    <option value="@value">@value</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nome do requerente *</label>
+                            <InputText class="form-control" @bind-Value="_form.SubjectName" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">NIF/CIF *</label>
+                            <InputText class="form-control" @bind-Value="_form.SubjectTaxId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo de sujeito *</label>
+                            <InputSelect class="form-select" @bind-Value="_form.SubjectType">
+                                <option value="Natural">Natural</option>
+                                <option value="Company">Empresa</option>
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo de requerente</label>
+                            <InputSelect class="form-select" @bind-Value="_form.ApplicantType">
+                                @foreach (var value in Enum.GetValues<ApplicantType>())
+                                {
+                                    <option value="@value">@value</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Segmento *</label>
+                            <InputSelect class="form-select" @bind-Value="_form.Segment">
+                                @foreach (var value in Enum.GetValues<ApplicantSegment>())
+                                {
+                                    <option value="@value">@value</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Montante (EUR) *</label>
+                            <InputNumber class="form-control" @bind-Value="_form.AmountRequested" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Prazo (meses) *</label>
+                            <InputNumber class="form-control" @bind-Value="_form.TermMonths" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Finalidade *</label>
+                            <InputText class="form-control" @bind-Value="_form.Purpose" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Garantias (opcional)</label>
+                            <InputTextArea class="form-control" rows="2" @bind-Value="_form.CollateralDescription" />
+                        </div>
+                        <div class="col-12">
+                            <p class="form-label mb-1">Consentimentos RGPD</p>
+                            <div class="form-check">
+                                <InputCheckbox class="form-check-input" @bind-Value="_form.ConsentCreditAssessment" />
+                                <label class="form-check-label">Avaliação de crédito</label>
+                            </div>
+                            <div class="form-check">
+                                <InputCheckbox class="form-check-input" @bind-Value="_form.ConsentRegulatoryCompliance" />
+                                <label class="form-check-label">Obrigações regulatórias AML/CRC</label>
+                            </div>
+                            <div class="form-check">
+                                <InputCheckbox class="form-check-input" @bind-Value="_form.ConsentOpenBanking" />
+                                <label class="form-check-label">Open banking (opcional)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check mt-2">
+                                <InputCheckbox class="form-check-input" @bind-Value="_form.EnqueueToHumanReview" />
+                                <label class="form-check-label">Enviar para revisão humana</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Revisor</label>
+                            <InputText class="form-control" @bind-Value="_form.AssignedReviewer" disabled="@(!_form.EnqueueToHumanReview)" />
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <button class="btn btn-primary" type="submit" disabled="@_submitting">
+                            @(_submitting ? "A processar…" : "Criar e executar pipeline")
+                        </button>
+                    </div>
+                </EditForm>
+
+                @if (!string.IsNullOrWhiteSpace(_formError))
+                {
+                    <div class="alert alert-danger mt-3 mb-0">@_formError</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly CreateCreditRequestForm _form = new();
+    private bool _submitting;
+    private string? _formError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _formError = null;
+
+        try
+        {
+            if (!Guid.TryParse(_form.TenantIdText, out var tenantId))
+            {
+                _formError = "TenantId inválido (GUID).";
+                return;
+            }
+
+            if (_form.EnqueueToHumanReview && string.IsNullOrWhiteSpace(_form.AssignedReviewer))
+            {
+                _formError = "Informe o revisor.";
+                return;
+            }
+
+            if (!_form.ConsentCreditAssessment || !_form.ConsentRegulatoryCompliance)
+            {
+                _formError = "Aceite os consentimentos obrigatórios.";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.SubjectName) || string.IsNullOrWhiteSpace(_form.SubjectTaxId))
+            {
+                _formError = "Nome e NIF/CIF são obrigatórios.";
+                return;
+            }
+
+            var consents = new CreditAI.Application.Abstractions.CreditRequestConsents(
+                _form.ConsentCreditAssessment,
+                _form.ConsentRegulatoryCompliance,
+                _form.ConsentOpenBanking);
+
+            var created = await ApiClient.CreateCreditRequestAsync(
+                tenantId,
+                _form.ApplicantType,
+                _form.Segment,
+                _form.AmountRequested,
+                _form.TermMonths,
+                _form.Purpose,
+                consents,
+                _form.SubjectTaxId,
+                _form.ApplicantMarket,
+                CancellationToken.None);
+
+            var build = await ApiClient.BuildCreditDecisionAsync(created.Id, CancellationToken.None);
+
+            if (build.Snapshot is not null)
+            {
+                var needsHumanReview = _form.EnqueueToHumanReview
+                    || string.Equals(build.Snapshot.ProcessPhase, "AWAITING_HUMAN_REVIEW", StringComparison.Ordinal);
+
+                if (needsHumanReview)
+                {
+                    var queue = await ApiClient.GetHumanReviewQueueAsync(CancellationToken.None);
+                    if (!queue.Any(x => x.RequestId == created.Id))
+                        await ApiClient.EnqueueHumanReviewAsync(created.Id, _form.AssignedReviewer, CancellationToken.None);
+                }
+                else
+                {
+                    await ApiClient.FinalizeCreditDecisionAsync(
+                        created.Id,
+                        "analyst@creditai.local",
+                        "AUTO",
+                        "Decisão automática alinhada com a recomendação do motor determinístico.",
+                        reviewDurationMs: 3000,
+                        overrideFlag: false,
+                        useAiRecommendationWhenAligned: true,
+                        CancellationToken.None);
+                }
+            }
+
+            Nav.NavigateTo($"/requests/{created.Id}");
+        }
+        catch (Exception ex)
+        {
+            _formError = ex.Message;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class CreateCreditRequestForm
+    {
+        public string TenantIdText { get; set; } = Guid.NewGuid().ToString();
+        public string SubjectName { get; set; } = "Empresa Teste Lda";
+        public string SubjectTaxId { get; set; } = "503123456";
+        public string SubjectType { get; set; } = "Company";
+        public ApplicantMarket ApplicantMarket { get; set; } = ApplicantMarket.Portugal;
+        public ApplicantType ApplicantType { get; set; } = ApplicantType.Legal;
+        public ApplicantSegment Segment { get; set; } = ApplicantSegment.Sme;
+        public decimal AmountRequested { get; set; } = 100000;
+        public int TermMonths { get; set; } = 36;
+        public string Purpose { get; set; } = "Expansão de negócio";
+        public string? CollateralDescription { get; set; }
+        public bool ConsentCreditAssessment { get; set; } = true;
+        public bool ConsentRegulatoryCompliance { get; set; } = true;
+        public bool ConsentOpenBanking { get; set; }
+        public bool EnqueueToHumanReview { get; set; } = true;
+        public string AssignedReviewer { get; set; } = "analyst@creditai.local";
+    }
+}

@@ -20,9 +20,13 @@ public interface IManualDataEntryService
 
     Task RecordCrcFailureAsync(Guid requestId, string reason, CancellationToken ct);
 
+    Task RecordCirbeFailureAsync(Guid requestId, string reason, CancellationToken ct);
+
     Task RecordWorldCheckFailureAsync(Guid requestId, string providerReference, CancellationToken ct);
 
     Task<CrcConsultationResult?> TryGetManualCrcAsync(Guid requestId, CancellationToken ct);
+
+    Task<CrcConsultationResult?> TryGetManualCirbeAsync(Guid requestId, CancellationToken ct);
 
     Task<AmlManualScreeningDto?> TryGetManualAmlAsync(Guid requestId, CancellationToken ct);
 

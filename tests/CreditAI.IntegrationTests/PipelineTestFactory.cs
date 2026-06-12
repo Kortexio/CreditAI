@@ -9,6 +9,7 @@ using CreditAI.Infrastructure.ManualData;
 using CreditAI.Infrastructure.ModelRisk;
 using CreditAI.Infrastructure.Persistence;
 using CreditAI.Infrastructure.Pipeline;
+using CreditAI.Infrastructure.Integrations;
 using CreditAI.Infrastructure.Providers;
 using CreditAI.Infrastructure.Scoring;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,13 +32,17 @@ internal static class PipelineTestFactory
     private static IOptions<F1ComplianceOptions> DefaultF1Options =>
         Options.Create(new F1ComplianceOptions());
 
+    private static IOptions<IberianExpansionOptions> DefaultIberianOptions =>
+        Options.Create(new IberianExpansionOptions { EnableSpainExpansion = true });
+
     public static CreditDecisionPipeline Create(
         CreditAiDbContext db,
         ICreditRequestIntakeService intake,
         ICrcGateway? crcGateway = null,
         IModelRegistryService? modelRegistry = null,
         IOptions<ModelRiskOptions>? modelRiskOptions = null,
-        IOptions<F1ComplianceOptions>? f1Options = null)
+        IOptions<F1ComplianceOptions>? f1Options = null,
+        IOptions<IberianExpansionOptions>? iberianOptions = null)
     {
         var manualData = new ManualDataEntryService(db);
         return new CreditDecisionPipeline(
@@ -45,7 +50,9 @@ internal static class PipelineTestFactory
             NarrativeTestFactory.CreateWriter(),
             intake,
             crcGateway ?? new NonFailingCrcGateway(),
-            [new StubOpenBankingProvider()],
+            new StubCirbeGateway(),
+            iberianOptions ?? DefaultIberianOptions,
+            CreateTestDataProviders(),
             CreateCollectionOrchestrator(),
             db,
             modelRegistry ?? ModelRegistryTestFactory.CreateService("consumer-v1.0.0"),
@@ -78,6 +85,17 @@ internal static class PipelineTestFactory
 
     internal static OnnxScoringService CreateOnnxScoring() =>
         new(Options.Create(new OnnxScoringOptions()), NullLogger<OnnxScoringService>.Instance);
+
+    private static IDataProvider[] CreateTestDataProviders() =>
+    [
+        new StubOpenBankingProvider(),
+        new StubOrbisProvider(),
+        new StubSabiProvider(),
+        new StubIesProvider(),
+        new StubCreditsafeProvider(),
+        new StubMoodysEdfProvider(),
+        new StubEsgRatingsProvider()
+    ];
 
     internal sealed class NonFailingCrcGateway : ICrcGateway
     {

@@ -13,6 +13,7 @@ internal static class SegmentScoringProfiles
         var externalIncidents = features.Values.TryGetValue("external_incidents_12m", out var i) ? i : 0;
         var leverage = features.Values.TryGetValue("leverage_ratio", out var l) ? l : 0.4;
         var sectorRisk = features.Values.TryGetValue("sector_risk", out var sr) ? sr : 0.3;
+        var moodysPd = features.Values.TryGetValue("moodys_edf_pd", out var mpd) ? mpd : 0.0;
 
         var (pdBase, debtW, incomeW, incidentW, leverageW, sectorW, thresholds, version, reasonPrefix) =
             request.Segment switch
@@ -34,7 +35,8 @@ internal static class SegmentScoringProfiles
             + ((1 - incomeStability) * incomeW)
             + (externalIncidents * incidentW)
             + (leverage * leverageW)
-            + (sectorRisk * sectorW),
+            + (sectorRisk * sectorW)
+            + (moodysPd * (request.Segment is ApplicantSegment.Sme or ApplicantSegment.Corporate ? 0.12 : 0.0)),
             0.01,
             challenger ? 0.80 : 0.75);
 
@@ -59,6 +61,8 @@ internal static class SegmentScoringProfiles
         {
             shap["leverage_ratio"] = -Math.Round(leverage * 90, 2);
             shap["sector_risk"] = -Math.Round(sectorRisk * 70, 2);
+            if (moodysPd > 0)
+                shap["moodys_edf_pd"] = -Math.Round(moodysPd * 140, 2);
         }
 
         var codePrefix = challenger ? "CH" : "RC";

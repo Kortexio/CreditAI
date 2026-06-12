@@ -21,6 +21,7 @@ public sealed class ManualDataEntryService : IManualDataEntryService
             ?? throw new InvalidOperationException("Pedido de credito nao encontrado.");
 
         var segment = Enum.Parse<ApplicantSegment>(request.Segment, true);
+        var market = ApplicantMarketCodes.FromCode(request.ApplicantMarket);
         var outcomes = await _db.ProviderIntegrationOutcomes.AsNoTracking()
             .Where(x => x.RequestId == requestId)
             .ToListAsync(ct);
@@ -29,13 +30,38 @@ public sealed class ManualDataEntryService : IManualDataEntryService
             .ToListAsync(ct);
 
         var sources = new List<ManualDataSourceFormDto>();
-        foreach (var sourceKey in ManualDataEntryPolicy.ApplicableSources(segment))
+        foreach (var sourceKey in ManualDataEntryPolicy.ApplicableSources(segment, market))
         {
             var outcome = outcomes.FirstOrDefault(x => x.SourceKey == sourceKey);
             var submission = manual.FirstOrDefault(x => x.SourceKey == sourceKey);
             var outcomeReason = outcome?.OutcomeReason;
             var submitted = submission is not null;
-            var formEnabled = ManualDataEntryPolicy.IsFormEnabled(outcomeReason, submitted);
+            
+            // NOVA LÓGICA: Sempre habilitar formulários para revisão/edição
+            var formEnabled = true;
+
+            // Pré-preencher com dados: prioridade para submissão manual, depois API
+            var currentValues = new Dictionary<string, string>();
+            
+            // Primeiro, carregar dados da API se disponíveis
+            if (outcome is not null && !string.IsNullOrWhiteSpace(outcome.MetricsJson))
+            {
+                var apiMetrics = DeserializeValues(outcome.MetricsJson);
+                foreach (var kv in apiMetrics)
+                {
+                    currentValues[kv.Key] = kv.Value.ToString();
+                }
+            }
+            
+            // Se houver submissão manual, sobrescrever com esses valores
+            if (submission is not null)
+            {
+                var manualValues = DeserializeValues(submission.ValuesJson);
+                foreach (var kv in manualValues)
+                {
+                    currentValues[kv.Key] = kv.Value;
+                }
+            }
 
             sources.Add(new ManualDataSourceFormDto(
                 sourceKey,
@@ -49,9 +75,7 @@ public sealed class ManualDataEntryService : IManualDataEntryService
                 ManualDataEntryPolicy.FieldDefinitions(sourceKey)
                     .Select(f => new ManualDataFieldDefinitionDto(f.Key, f.Label, f.DataType, f.Required))
                     .ToList(),
-                submission is null
-                    ? new Dictionary<string, string>()
-                    : DeserializeValues(submission.ValuesJson)));
+                currentValues));
         }
 
         var anyEnabled = sources.Any(x => x.FormEnabled);
@@ -76,8 +100,7 @@ public sealed class ManualDataEntryService : IManualDataEntryService
         var outcome = await _db.ProviderIntegrationOutcomes.AsNoTracking()
             .FirstOrDefaultAsync(x => x.RequestId == command.RequestId && x.SourceKey == command.SourceKey, ct);
 
-        if (outcome?.OutcomeReason is null)
-            throw new InvalidOperationException("Entrada manual nao habilitada para esta fonte.");
+        // NOVA LÓGICA: Permitir submissão mesmo quando API teve sucesso (para revisão/correção)
 
         var existing = await _db.ManualProviderData
             .FirstOrDefaultAsync(x => x.RequestId == command.RequestId && x.SourceKey == command.SourceKey, ct);
@@ -141,7 +164,8 @@ public sealed class ManualDataEntryService : IManualDataEntryService
         foreach (var request in requests)
         {
             var segment = Enum.Parse<ApplicantSegment>(request.Segment, true);
-            var pending = await GetPendingSourceKeysInternalAsync(request.Id, segment, ct);
+            var market = ApplicantMarketCodes.FromCode(request.ApplicantMarket);
+            var pending = await GetPendingSourceKeysInternalAsync(request.Id, segment, market, ct);
             if (pending.Count == 0)
                 continue;
 
@@ -185,6 +209,16 @@ public sealed class ManualDataEntryService : IManualDataEntryService
             metrics: new Dictionary<string, double>(),
             ct);
 
+    public Task RecordCirbeFailureAsync(Guid requestId, string reason, CancellationToken ct) =>
+        UpsertOutcomeAsync(
+            requestId,
+            ManualDataSources.Cirbe,
+            apiSuccess: false,
+            outcomeReason: "Failed",
+            failureReason: reason,
+            metrics: new Dictionary<string, double>(),
+            ct);
+
     public Task RecordWorldCheckFailureAsync(Guid requestId, string providerReference, CancellationToken ct) =>
         UpsertOutcomeAsync(
             requestId,
@@ -195,9 +229,19 @@ public sealed class ManualDataEntryService : IManualDataEntryService
             metrics: new Dictionary<string, double>(),
             ct);
 
-    public async Task<CrcConsultationResult?> TryGetManualCrcAsync(Guid requestId, CancellationToken ct)
+    public async Task<CrcConsultationResult?> TryGetManualCrcAsync(Guid requestId, CancellationToken ct) =>
+        await TryGetManualRegulatoryAsync(requestId, ManualDataSources.Crc, "CRC-MANUAL", ct);
+
+    public async Task<CrcConsultationResult?> TryGetManualCirbeAsync(Guid requestId, CancellationToken ct) =>
+        await TryGetManualRegulatoryAsync(requestId, ManualDataSources.Cirbe, "CIRBE-MANUAL", ct);
+
+    private async Task<CrcConsultationResult?> TryGetManualRegulatoryAsync(
+        Guid requestId,
+        string sourceKey,
+        string sourceSystem,
+        CancellationToken ct)
     {
-        var values = await TryGetManualMetricsAsync(requestId, ManualDataSources.Crc, ct);
+        var values = await TryGetManualMetricsAsync(requestId, sourceKey, ct);
         if (values is null)
             return null;
 
@@ -208,7 +252,7 @@ public sealed class ManualDataEntryService : IManualDataEntryService
             hasIncidents,
             contracts,
             DateTimeOffset.UtcNow,
-            "CRC-MANUAL");
+            sourceSystem);
     }
 
     public async Task<AmlManualScreeningDto?> TryGetManualAmlAsync(Guid requestId, CancellationToken ct)
@@ -241,7 +285,12 @@ public sealed class ManualDataEntryService : IManualDataEntryService
 
     public async Task<bool> HasUnresolvedGapsAsync(Guid requestId, ApplicantSegment segment, CancellationToken ct)
     {
-        var pending = await GetPendingSourceKeysInternalAsync(requestId, segment, ct);
+        var request = await _db.CreditRequests.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == requestId, ct);
+        var market = request is null
+            ? ApplicantMarket.Portugal
+            : ApplicantMarketCodes.FromCode(request.ApplicantMarket);
+        var pending = await GetPendingSourceKeysInternalAsync(requestId, segment, market, ct);
         return pending.Count > 0;
     }
 
@@ -277,11 +326,25 @@ public sealed class ManualDataEntryService : IManualDataEntryService
         Guid requestId,
         ApplicantSegment segment,
         CancellationToken ct) =>
-        GetPendingSourceKeysInternalAsync(requestId, segment, ct);
+        GetPendingSourceKeysForRequestAsync(requestId, segment, ct);
+
+    private async Task<IReadOnlyList<string>> GetPendingSourceKeysForRequestAsync(
+        Guid requestId,
+        ApplicantSegment segment,
+        CancellationToken ct)
+    {
+        var request = await _db.CreditRequests.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == requestId, ct);
+        var market = request is null
+            ? ApplicantMarket.Portugal
+            : ApplicantMarketCodes.FromCode(request.ApplicantMarket);
+        return await GetPendingSourceKeysInternalAsync(requestId, segment, market, ct);
+    }
 
     private async Task<IReadOnlyList<string>> GetPendingSourceKeysInternalAsync(
         Guid requestId,
         ApplicantSegment segment,
+        ApplicantMarket market,
         CancellationToken ct)
     {
         var outcomes = await _db.ProviderIntegrationOutcomes.AsNoTracking()
@@ -293,7 +356,7 @@ public sealed class ManualDataEntryService : IManualDataEntryService
             .ToListAsync(ct);
 
         var pending = new List<string>();
-        foreach (var sourceKey in ManualDataEntryPolicy.ApplicableSources(segment))
+        foreach (var sourceKey in ManualDataEntryPolicy.ApplicableSources(segment, market))
         {
             var outcome = outcomes.FirstOrDefault(x => x.SourceKey == sourceKey);
             if (outcome?.OutcomeReason is null)
@@ -354,12 +417,35 @@ public sealed class ManualDataEntryService : IManualDataEntryService
         }
     }
 
-    private static Dictionary<string, string> DeserializeValues(string json) =>
-        JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new Dictionary<string, string>();
+    private static Dictionary<string, string> DeserializeValues(string json)
+    {
+        var result = new Dictionary<string, string>();
+        if (string.IsNullOrWhiteSpace(json))
+            return result;
+
+        using var doc = JsonDocument.Parse(json);
+        foreach (var prop in doc.RootElement.EnumerateObject())
+        {
+            result[prop.Name] = prop.Value.ValueKind switch
+            {
+                JsonValueKind.String => prop.Value.GetString() ?? string.Empty,
+                JsonValueKind.Number => prop.Value.GetRawText(),
+                JsonValueKind.True => "true",
+                JsonValueKind.False => "false",
+                JsonValueKind.Null => string.Empty,
+                _ => prop.Value.GetRawText()
+            };
+        }
+
+        return result;
+    }
 
     private static string DisplayName(string sourceKey) => sourceKey switch
     {
         ManualDataSources.Crc => "CRC / BPnet",
+        ManualDataSources.Cirbe => "CIRBE / BdE",
+        ManualDataSources.MoodysEdf => "Moody's Analytics EDF",
+        ManualDataSources.Esg => "Sustainalytics / MSCI ESG",
         ManualDataSources.WorldCheck => "World-Check (AML)",
         ManualDataSources.Yapily => "Open banking (Yapily)",
         ManualDataSources.Orbis => "Orbis BvD",

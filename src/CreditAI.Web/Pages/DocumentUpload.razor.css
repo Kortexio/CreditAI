@@ -1,0 +1,117 @@
+.document-upload-page {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.document-upload-page .row {
+    --bs-gutter-x: 1rem;
+    max-width: 100%;
+}
+
+.document-upload-page .row > [class*="col-"] {
+    min-width: 0;
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem 1rem;
+}
+
+.page-header-actions {
+    flex-shrink: 0;
+}
+
+.meta-strip-content {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem 1rem;
+}
+
+.meta-strip-info {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.meta-strip-actions {
+    flex-shrink: 0;
+}
+
+.review-panel {
+    min-width: 0;
+}
+
+.review-panel .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ocr-textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-height: 420px;
+    max-height: 60vh;
+    font-size: 0.8rem;
+    resize: vertical;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.fields-panel {
+    max-height: 420px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.json-panel {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.json-panel .card-body {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.json-preview-wrap {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.json-preview {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    max-height: 240px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    margin: 0;
+}
+
+.extractions-list .list-group-item {
+    min-width: 0;
+}
+
+.extractions-list .list-group-item > .small {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}

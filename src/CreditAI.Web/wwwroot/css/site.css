@@ -107,3 +107,38 @@ a:hover, .btn-link:hover {
 .blazor-error-boundary::after {
     content: "Ocorreu um erro na aplicação.";
 }
+
+.platform-switcher {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    flex-wrap: wrap;
+}
+
+.platform-switcher a {
+    flex: 1;
+    min-width: 80px;
+    text-align: center;
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(226, 236, 250, 0.85);
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: all 0.15s ease;
+}
+
+.platform-switcher a:hover {
+    background: rgba(226, 239, 255, 0.12);
+    color: #fff;
+}
+
+.platform-switcher a.active {
+    background: linear-gradient(90deg, rgba(33, 110, 199, 0.75), rgba(24, 82, 151, 0.74));
+    border-color: rgba(176, 214, 255, 0.45);
+    color: #fff;
+}

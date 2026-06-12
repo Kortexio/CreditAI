@@ -1,0 +1,223 @@
+@page "/requests/{RequestId:guid}/manual-data/yapily"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CreditWrite")]
+@using CreditAI.Web.Services
+@inject CreditAiApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Yapily - Open Banking</PageTitle>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h1 class="h5 mb-1">
+                    <span class="badge bg-success me-2">Open Banking</span>
+                    Yapily - Dados Bancários
+                </h1>
+                <p class="text-muted small mb-0">Pedido <code>@RequestId</code></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/requests/@RequestId/manual-data">← Voltar</a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert @(_messageIsError ? "alert-danger" : "alert-success")">@_message</div>
+        }
+
+        <div class="card mb-3 border-info">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0">🏦 Open Banking (PSD2)</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Yapily:</strong> Agregador Open Banking para acesso a dados bancários via PSD2</p>
+                <p class="mb-2 text-muted small">
+                    <strong>Consentimento necessário:</strong> O cliente deve autorizar o acesso aos dados bancários 
+                    através da app do banco (consentimento RGPD Art. 6(1)(a)).
+                </p>
+                <p class="mb-0 text-danger small">
+                    <strong>IMPORTANTE:</strong> Se a API Yapily falhou, os dados devem ser fornecidos pelo próprio cliente 
+                    (extratos bancários dos últimos 90 dias).
+                </p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">Dados Bancários (últimos 90 dias)</h2>
+            </div>
+            <div class="card-body">
+                <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Rendimento líquido mensal (EUR) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.MonthlyNetIncome" min="0" step="0.01" />
+                        <small class="form-text text-muted">
+                            Média dos últimos 3 meses de rendimentos recorrentes (salário, pensão, rendas, etc.)
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Índice de estabilidade do rendimento (0-1) *</strong>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.IncomeStabilityIndex" min="0" max="1" step="0.01" />
+                        <small class="form-text text-muted">
+                            <strong>Cálculo:</strong> 1 = rendimento fixo mensal (ex: funcionário público), 
+                            0.7-0.9 = rendimento variável mas regular (ex: comissões), 
+                            0.3-0.6 = rendimento irregular (ex: freelancer), 
+                            0-0.2 = muito irregular
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Saldo médio dos últimos 90 dias (EUR)</strong>
+                            <small class="text-muted">(opcional)</small>
+                        </label>
+                        <InputNumber class="form-control" @bind-Value="_form.AvgBalance90d" step="0.01" />
+                        <small class="form-text text-muted">
+                            Média aritmética do saldo diário nos últimos 3 meses
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <strong>Justificação e fonte dos dados (obrigatória) *</strong>
+                        </label>
+                        <InputTextArea class="form-control" rows="4" @bind-Value="_form.Justification" 
+                                      placeholder="Ex: API Yapily indisponível. Dados obtidos de extratos bancários fornecidos pelo cliente:&#10;- Banco: Millennium BCP, IBAN: PT50...&#10;- Período: março a maio 2026&#10;- Rendimento: salário fixo de €2.500/mês (estabilidade: 1.0)&#10;- Saldo médio: €3.200&#10;- Extratos anexos ao dossier (ref: DOC-2026-002)."/>
+                        <small class="form-text text-muted">
+                            DEVE incluir: banco, período analisado, tipo de rendimento, e referência dos extratos anexos
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? "A guardar..." : "Guardar dados bancários")
+                        </button>
+                        <a class="btn btn-outline-secondary" href="/requests/@RequestId/manual-data">Cancelar</a>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">📋 Checklist</h6>
+                <ul class="small mb-0">
+                    <li>✓ Cliente autorizou acesso (consentimento PSD2)?</li>
+                    <li>✓ Extratos dos últimos 90 dias?</li>
+                    <li>✓ Identificou rendimentos recorrentes?</li>
+                    <li>✓ Calculou saldo médio?</li>
+                    <li>✓ Avaliou estabilidade do rendimento?</li>
+                    <li>✓ Anexou extratos ao dossier?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-success text-white mt-3">
+            <div class="card-body">
+                <h6 class="card-title">✅ Guia de Estabilidade</h6>
+                <p class="small mb-2"><strong>Índice de Estabilidade:</strong></p>
+                <ul class="small mb-0">
+                    <li><strong>1.0:</strong> Salário fixo, funcional público</li>
+                    <li><strong>0.9:</strong> Salário fixo + pequenas variações</li>
+                    <li><strong>0.7-0.8:</strong> Salário + comissões regulares</li>
+                    <li><strong>0.5-0.6:</strong> Freelancer com clientes recorrentes</li>
+                    <li><strong>0.3-0.4:</strong> Rendimento irregular</li>
+                    <li><strong>0-0.2:</strong> Muito irregular ou sem histórico</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-light mt-3">
+            <div class="card-body">
+                <h6 class="card-title">🔗 Yapily</h6>
+                <p class="small mb-0">
+                    <a href="https://www.yapily.com" target="_blank">www.yapily.com</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid RequestId { get; set; }
+
+    private readonly YapilyFormModel _form = new();
+    private bool _submitting;
+    private string? _message;
+    private bool _messageIsError;
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _message = null;
+
+        try
+        {
+            if (!_form.MonthlyNetIncome.HasValue || _form.MonthlyNetIncome <= 0)
+            {
+                _message = "Informe o rendimento líquido mensal (deve ser maior que 0).";
+                _messageIsError = true;
+                return;
+            }
+
+            if (!_form.IncomeStabilityIndex.HasValue || _form.IncomeStabilityIndex < 0 || _form.IncomeStabilityIndex > 1)
+            {
+                _message = "Índice de estabilidade deve estar entre 0 e 1.";
+                _messageIsError = true;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_form.Justification))
+            {
+                _message = "Justificação é obrigatória.";
+                _messageIsError = true;
+                return;
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["monthly_net_income"] = _form.MonthlyNetIncome.Value.ToString("F2"),
+                ["income_stability_index"] = _form.IncomeStabilityIndex.Value.ToString("F2")
+            };
+
+            if (_form.AvgBalance90d.HasValue)
+                fields["avg_balance_90d"] = _form.AvgBalance90d.Value.ToString("F2");
+
+            await ApiClient.SubmitManualDataAsync(
+                RequestId,
+                "Yapily",
+                fields,
+                _form.Justification,
+                CancellationToken.None);
+
+            _message = "✅ Dados bancários guardados com sucesso!";
+            _messageIsError = false;
+
+            await Task.Delay(2000);
+            Navigation.NavigateTo($"/requests/{RequestId}/manual-data");
+        }
+        catch (Exception ex)
+        {
+            _message = $"❌ Erro: {ex.Message}";
+            _messageIsError = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class YapilyFormModel
+    {
+        public decimal? MonthlyNetIncome { get; set; }
+        public decimal? IncomeStabilityIndex { get; set; }
+        public decimal? AvgBalance90d { get; set; }
+        public string Justification { get; set; } = string.Empty;
+    }
+}

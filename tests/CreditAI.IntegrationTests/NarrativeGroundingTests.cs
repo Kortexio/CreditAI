@@ -89,7 +89,7 @@ public sealed class NarrativeGroundingTests
 
         public StubLlmClient(string? content = null) => _content = content;
 
-        public Task<NarrativeLlmResponse?> GenerateAsync(string systemPrompt, string userPrompt, CancellationToken ct)
+        public Task<NarrativeLlmResponse?> GenerateAsync(string systemPrompt, string userPrompt, CancellationToken ct, LlmRequestOptions? options = null)
         {
             if (_content is null)
                 return Task.FromResult<NarrativeLlmResponse?>(null);

@@ -10,6 +10,12 @@
     </div>
 </div>
 
+<div class="platform-switcher">
+    <a href="@(_creditAiUrl)" class="active">CreditAI</a>
+    <a href="@(_kycUrl)" target="_blank" rel="noopener">KYC</a>
+    <a href="@(_fdeUrl)" target="_blank" rel="noopener">FDE</a>
+</div>
+
 <div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
     <nav class="flex-column nav-menu-body">
         <div class="nav-section-label px-3">Operações</div>
@@ -28,10 +34,10 @@
             </AuthorizeView>
         </div>
         <div class="nav-item px-3">
-            <AuthorizeView Policy="CreditRead">
-                <NavLink class="nav-link" href="/manual-data" Match="NavLinkMatch.Prefix">
-                    <span class="oi oi-pencil" aria-hidden="true"></span>
-                    <span class="nav-label">Dados manuais</span>
+            <AuthorizeView Policy="CreditWrite">
+                <NavLink class="nav-link" href="/requests/new">
+                    <span class="oi oi-plus" aria-hidden="true"></span>
+                    <span class="nav-label">Novo pedido</span>
                 </NavLink>
             </AuthorizeView>
         </div>
@@ -86,8 +92,20 @@
 
 @code {
     private bool _collapseNavMenu = true;
+    private string _creditAiUrl = "http://localhost:5050";
+    private string _kycUrl = "http://localhost:5060";
+    private string _fdeUrl = "http://localhost:5070";
 
     private string? NavMenuCssClass => _collapseNavMenu ? "collapse" : null;
+
+    [Inject] private IConfiguration Config { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        _creditAiUrl = Config["PlatformUrls:CreditAI"] ?? _creditAiUrl;
+        _kycUrl = Config["PlatformUrls:KYC"] ?? _kycUrl;
+        _fdeUrl = Config["PlatformUrls:FDE"] ?? _fdeUrl;
+    }
 
     private void ToggleNavMenu() => _collapseNavMenu = !_collapseNavMenu;
 }

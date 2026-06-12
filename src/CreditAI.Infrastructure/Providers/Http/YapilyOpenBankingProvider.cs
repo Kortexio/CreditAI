@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+using System.Text;
 using CreditAI.Domain.Entities;
 using CreditAI.Infrastructure.Integrations;
 using CreditAI.Infrastructure.Secrets;
@@ -21,4 +23,22 @@ public sealed class YapilyOpenBankingProvider : HttpDataProviderBase
 
     public override IReadOnlyList<string> SupportedSegments { get; } =
         [nameof(ApplicantSegment.Consumer), nameof(ApplicantSegment.Sme)];
+
+    protected override async Task ApplyAuthenticationAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(Endpoint.ApplicationId)
+            || string.IsNullOrWhiteSpace(Endpoint.ApiKeySecretName))
+        {
+            return;
+        }
+
+        var secret = await Secrets.GetSecretAsync(Endpoint.ApiKeySecretName, ct);
+        if (string.IsNullOrWhiteSpace(secret))
+            return;
+
+        var credentials = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes($"{Endpoint.ApplicationId}:{secret}"));
+        HttpClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Basic", credentials);
+    }
 }

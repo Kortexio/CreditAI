@@ -1,0 +1,116 @@
+%% CreditAI - Credit Decision Pipeline Flow
+%% Para visualizar: https://mermaid.live/ ou extensão Mermaid
+
+graph TB
+    Start([Pedido de Crédito]) --> Intake[INTAKE<br/>CreditRequestIntakeService]
+    
+    Intake --> Regulatory{Mercado?}
+    Regulatory -->|Portugal| CRC[Consulta CRC<br/>Banco de Portugal]
+    Regulatory -->|Spain| CIRBE[Consulta CIRBE<br/>Banco de España]
+    
+    CRC --> CheckCRC{Sucesso?}
+    CIRBE --> CheckCIRBE{Sucesso?}
+    
+    CheckCRC -->|Sim| ExternalData
+    CheckCRC -->|Não| ManualCRC[Dados Manuais<br/>CRC]
+    CheckCIRBE -->|Sim| ExternalData
+    CheckCIRBE -->|Não| ManualCIRBE[Dados Manuais<br/>CIRBE]
+    
+    ManualCRC --> WaitManual[Aguarda Analista]
+    ManualCIRBE --> WaitManual
+    WaitManual --> ExternalData
+    
+    ExternalData[COLETA EXTERNA<br/>11 Data Providers]
+    ExternalData --> Yapily[Yapily<br/>Open Banking]
+    ExternalData --> Orbis[Orbis<br/>Financeiro]
+    ExternalData --> SABI[SABI<br/>Financeiro]
+    ExternalData --> Moody[Moody's EDF<br/>Risco]
+    ExternalData --> ESG[ESG<br/>Sustentabilidade]
+    ExternalData --> WorldCheck[World-Check<br/>AML]
+    ExternalData --> Citius[Citius<br/>Judicial]
+    ExternalData --> IES[IES<br/>Fiscal]
+    ExternalData --> Creditsafe[Creditsafe<br/>Crédito]
+    
+    Yapily --> CheckProviders{Todos OK?}
+    Orbis --> CheckProviders
+    SABI --> CheckProviders
+    Moody --> CheckProviders
+    ESG --> CheckProviders
+    WorldCheck --> CheckProviders
+    Citius --> CheckProviders
+    IES --> CheckProviders
+    Creditsafe --> CheckProviders
+    
+    CheckProviders -->|Não| ManualProviders[Dados Manuais<br/>Providers]
+    ManualProviders --> WaitManual2[Aguarda Analista]
+    WaitManual2 --> Agents
+    CheckProviders -->|Sim| Agents
+    
+    Agents[AGENTES IA<br/>6 Collection Agents]
+    Agents --> Behavioral[Behavioral Agent<br/>CRC/CIRBE]
+    Agents --> Financial[Financial Agent<br/>Orbis/SABI/Moody's]
+    Agents --> Income[Income Agent<br/>Yapily]
+    Agents --> Legal[Legal Structure<br/>Company data]
+    Agents --> Sector[Sector/Macro<br/>Economic context]
+    Agents --> Sanctions[Sanctions/AML<br/>WorldCheck/ESG/Citius]
+    
+    Behavioral --> Merge[Merge & Normalize<br/>50+ Features]
+    Financial --> Merge
+    Income --> Merge
+    Legal --> Merge
+    Sector --> Merge
+    Sanctions --> Merge
+    
+    Merge --> Scoring[ML SCORING<br/>Model Registry]
+    Scoring --> ScoreCalc[Score: 0-1000<br/>PD_12m: 0.0-1.0<br/>Rating: AAA-D<br/>SHAP Values]
+    
+    ScoreCalc --> Solvency[SOLVENCY RULES<br/>F1-F5 Gates]
+    Solvency --> F1{F1: High Risk?}
+    F1 -->|Sim| Decline[DECLINE<br/>Automático]
+    F1 -->|Não| F2{F2-F4: Issues?}
+    F2 -->|Sim| Refer[REFER<br/>Mais informação]
+    F2 -->|Não| F5{F5: Model OK?}
+    F5 -->|Não| Refer
+    F5 -->|Sim| Approve[APPROVE<br/>Preliminar]
+    
+    Decline --> Narrative
+    Refer --> Narrative
+    Approve --> Narrative
+    
+    Narrative[NARRATIVA IA<br/>Ollama Local LLM]
+    Narrative --> Report[Relatório Natural<br/>500-800 palavras]
+    
+    Report --> Snapshot[Decision Snapshot<br/>Consolidação]
+    Snapshot --> Audit[Audit Log<br/>Hash Chain]
+    Audit --> Review[REVISÃO HUMANA<br/>Supervisor]
+    
+    Review --> ReviewDecision{Decisão?}
+    ReviewDecision -->|Aprovar| Final_Approve[APPROVED<br/>Concessão]
+    ReviewDecision -->|Rejeitar| Final_Decline[DECLINED<br/>Recusa]
+    ReviewDecision -->|Refer| Final_Refer[REFERRED<br/>Mais info]
+    
+    Final_Approve --> Monitoring[Early Warning<br/>Monitoramento]
+    Monitoring --> EWCheck{Deterioração?}
+    EWCheck -->|Sim| Alert[Alerta Analista]
+    EWCheck -->|Não| Continue[Continua Monitor]
+    Continue --> Monitoring
+    
+    Final_Decline --> End([FIM])
+    Final_Refer --> MoreInfo[Solicitar Info]
+    MoreInfo --> Review
+    Alert --> ReviewAlert[Revisar Alerta]
+    ReviewAlert --> End
+    
+    style Start fill:#e1f5e1
+    style End fill:#ffe1e1
+    style Decline fill:#ffcccc
+    style Approve fill:#ccffcc
+    style Refer fill:#ffffcc
+    style Final_Approve fill:#90ee90
+    style Final_Decline fill:#ff6b6b
+    style Narrative fill:#e6f3ff
+    style Scoring fill:#fff4e6
+    style Agents fill:#f0e6ff
+    style ManualCRC fill:#ffe6cc
+    style ManualCIRBE fill:#ffe6cc
+    style ManualProviders fill:#ffe6cc

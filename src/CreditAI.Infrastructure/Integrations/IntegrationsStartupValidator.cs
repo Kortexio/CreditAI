@@ -20,6 +20,9 @@ public sealed class IntegrationsStartupValidator : IHostedService
     public Task StartAsync(CancellationToken cancellationToken)
     {
         LogMode("CRC", _options.Crc);
+        LogMode("CIRBE", _options.Cirbe);
+        LogMode("Moody's EDF", _options.MoodysEdf);
+        LogMode("ESG", _options.Esg);
         LogMode("Yapily", _options.Yapily);
         LogMode("Orbis", _options.Orbis);
         LogMode("SABI", _options.Sabi);
