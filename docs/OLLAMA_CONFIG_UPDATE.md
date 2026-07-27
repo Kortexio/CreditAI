@@ -10,7 +10,7 @@
 ### **1. Configuração Atualizada**
 
 **Ollama agora está configurado para:**
-- 🌐 **Servidor remoto:** `192.168.68.67:11434`
+- 🌐 **Servidor remoto:** `localhost:11434`
 - ✅ **Habilitado:** `true`
 - 🤖 **Modelo:** `qwen3.5:9b`
 - 🌡️ **Temperature:** `0.1` (baixa = mais preciso)
@@ -63,7 +63,7 @@ A aplicação agora usa uma **combinação de serviços**:
 ### **Teste 1: Verificar Conectividade com Ollama**
 
 ```powershell
-# No servidor onde Ollama está rodando (192.168.68.67):
+# No servidor onde Ollama está rodando (localhost):
 curl http://localhost:11434/api/tags
 
 # Deve retornar lista de modelos instalados
@@ -97,10 +97,10 @@ curl http://localhost:11434/api/tags
 
 ```powershell
 # Testar conectividade
-Test-NetConnection -ComputerName 192.168.68.67 -Port 11434
+Test-NetConnection -ComputerName localhost -Port 11434
 
 # Tentar chamar API do Ollama
-curl http://192.168.68.67:11434/api/tags
+curl http://localhost:11434/api/tags
 ```
 
 ### **Possíveis problemas:**
@@ -179,7 +179,7 @@ Precisão: ~85-95%
 
 2. **Testar Ollama diretamente:**
    ```bash
-   # No servidor Ollama (192.168.68.67)
+   # No servidor Ollama (localhost)
    curl http://localhost:11434/api/generate -d '{
      "model": "qwen3.5:9b",
      "prompt": "Extraia o número de contratos: Empresa tem 3 contratos ativos",
@@ -213,7 +213,7 @@ Precisão: ~85-95%
 {
   "Ollama": {
     "Enabled": true,
-    "BaseUrl": "http://192.168.68.67:11434",
+    "BaseUrl": "http://localhost:11434",
     "Model": "qwen3.5:9b",
     "Temperature": 0.1,
     "MaxGroundingRetries": 1
@@ -232,7 +232,7 @@ Precisão: ~85-95%
            ↓
 ┌─────────────────────┐
 │  Ollama Server      │
-│  192.168.68.67:11434│
+│  localhost:11434│
 │  Model: qwen3.5:9b  │
 └─────────────────────┘
 ```

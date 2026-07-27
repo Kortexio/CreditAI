@@ -231,7 +231,7 @@ O parsing usa o Ollama já configurado no CreditAI:
 {
   "Ollama": {
     "Enabled": true,
-    "BaseUrl": "http://192.168.68.67:11434",
+    "BaseUrl": "http://localhost:11434",
     "Model": "qwen3.5:9b",
     "Temperature": 0.1
   }

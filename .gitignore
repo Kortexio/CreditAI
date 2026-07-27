@@ -40,3 +40,9 @@ tessdata/
 *.tif
 uploads/
 temp_ocr_*
+
+# Local scratch
+tmp-*
+*.local.json
+appsettings.*.local.json
+

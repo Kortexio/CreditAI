@@ -52,7 +52,7 @@
 ┌───────────────────────────▼───────────────────────────────────────────┐
 │                      CAMADA DE DADOS                                  │
 ├───────────────────────────────────────────────────────────────────────┤
-│  PostgreSQL 9.0 (192.168.68.60:5432)                                 │
+│  PostgreSQL 9.0 (localhost:5432)                                 │
 │  • credit_requests              • manual_data_entries                │
 │  • audit_logs (hash chain)      • model_registry_entries             │
 │  • early_warning_signals        • AspNetUsers (Identity)             │

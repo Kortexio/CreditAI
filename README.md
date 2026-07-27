@@ -67,7 +67,7 @@ Plataforma de decisão de crédito com IA, arquitetura em camadas, auditoria imu
 4. **Login inicial:**
    - URL: `http://localhost:5188`
    - Email: `admin@creditai.local`
-   - Password: `Lara@2308`
+   - Password: `ChangeMe@1234`
 
 As migrações são aplicadas automaticamente no startup.
 
@@ -77,7 +77,7 @@ As migrações são aplicadas automaticamente no startup.
 
 Padrão (development):
 ```
-Host=192.168.68.60;Port=5432;Database=creditai;Username=creditai;Password=lara@2308;
+Host=localhost;Port=5432;Database=creditai;Username=creditai;Password=CHANGE_ME;
 ```
 
 Customizar via variável de ambiente:

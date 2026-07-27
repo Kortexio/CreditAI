@@ -45,7 +45,7 @@ try {
     Write-Host ""
     Write-Host "📝 Alternativa: Criar pedido pela interface Web" -ForegroundColor Cyan
     Write-Host "   1. Acesse: http://localhost:5188" -ForegroundColor White
-    Write-Host "   2. Login: admin@creditai.local / Lara@2308" -ForegroundColor White
+    Write-Host "   2. Login: admin@creditai.local / ChangeMe@1234" -ForegroundColor White
     Write-Host "   3. Clique em 'Pedidos' ou 'Novo Pedido'" -ForegroundColor White
     Write-Host "   4. Preencha o formulário" -ForegroundColor White
     Write-Host "   5. Submeta" -ForegroundColor White

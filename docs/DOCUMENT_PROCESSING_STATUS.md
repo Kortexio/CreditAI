@@ -187,7 +187,7 @@ Campos Identificados (IA):
 
 **Configuração:**
 - 🟡 **OCR:** Stub (Tesseract não instalado)
-- 🟢 **IA/Parsing:** **Ollama Real** (servidor remoto: `192.168.68.67:11434`)
+- 🟢 **IA/Parsing:** **Ollama Real** (servidor remoto: `localhost:11434`)
 - 🤖 **Modelo:** `qwen3.5:9b`
 
 ### **Aplicações:**
@@ -203,7 +203,7 @@ Campos Identificados (IA):
 - ✅ Integração com manual data entry
 
 ### **Próximos Passos:**
-1. ✅ Testar conectividade com Ollama (`192.168.68.67:11434`)
+1. ✅ Testar conectividade com Ollama (`localhost:11434`)
 2. ✅ Testar fluxo completo com upload de documentos
 3. ⏸️ **Opcional:** Instalar Tesseract para OCR real
 4. ✅ Continuar desenvolvimento de outras features
