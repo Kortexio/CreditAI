@@ -1,61 +1,61 @@
 # Document Processing - OCR + AI Parsing
 
-Sistema de processamento automático de documentos para CreditAI.
+Automatic document processing system for CreditAI.
 
-## Componentes
+## Components
 
 ### TesseractOcrService
-Extrai texto de PDFs e imagens usando Tesseract OCR (open-source).
+Extracts text from PDFs and images using Tesseract OCR (open-source).
 
-- **Entrada:** PDF, PNG, JPG, TIFF, BMP
-- **Saída:** Texto extraído + confiança
-- **Tecnologia:** Tesseract 5.x, PdfSharpCore, ImageSharp
-- **On-premise:** 100% local, sem cloud
+- **Input:** PDF, PNG, JPG, TIFF, BMP
+- **Output:** Extracted text + confidence
+- **Technology:** Tesseract 5.x, PdfSharpCore, ImageSharp
+- **On-premise:** 100% local, no cloud
 
 ### OllamaDocumentParsingService
-Parsing inteligente de texto usando LLM local (Ollama).
+Intelligent text parsing using local LLM (Ollama).
 
-- **Entrada:** Texto bruto + fonte de dados + segmento
-- **Saída:** Campos estruturados (JSON)
-- **Tecnologia:** Ollama (Qwen 3.5)
-- **On-premise:** 100% local, conformidade regulatória
+- **Input:** Raw text + data source + segment
+- **Output:** Structured fields (JSON)
+- **Technology:** Ollama (Qwen 3.5)
+- **On-premise:** 100% local, regulatory compliance
 
-## Uso via API
+## API Usage
 
 ```bash
-# Processar documento completo (OCR + Parsing)
+# Process complete document (OCR + Parsing)
 POST /api/documents/{requestId}/process
-  - file: documento.pdf
+  - file: document.pdf
   - sourceKey: "Citius"
   - segment: "Sme"
 
-# Apenas extração de texto
+# Text extraction only
 POST /api/documents/extract-text
-  - file: documento.pdf
+  - file: document.pdf
 ```
 
-## Fontes Suportadas
+## Supported Sources
 
-Qualquer fonte configurada em `ManualDataEntryPolicy`:
-- CRC / CIRBE (regulatório)
+Any source configured in `ManualDataEntryPolicy`:
+- CRC / CIRBE (regulatory)
 - Citius (judicial)
 - World-Check (AML)
 - Yapily (Open Banking)
-- Orbis / SABI (financeiro)
+- Orbis / SABI (financial)
 - Moody's EDF
 - ESG
 
-## Configuração
+## Configuration
 
 ### Tesseract
-Requer instalação separada e `tessdata/` com idioma português.
+Requires separate installation and `tessdata/` with Portuguese language.
 
 **Windows:** `choco install tesseract`  
 **Linux:** `apt-get install tesseract-ocr tesseract-ocr-por`  
-**Docker:** Ver `docs/document-processing.md`
+**Docker:** See `docs/document-processing.md`
 
 ### Ollama
-Usa configuração existente do CreditAI:
+Uses existing CreditAI configuration:
 
 ```json
 {
@@ -67,19 +67,19 @@ Usa configuração existente do CreditAI:
 }
 ```
 
-## Fluxo
+## Flow
 
 ```
-Upload → OCR → Texto bruto → LLM Parsing → Campos estruturados → Entrada manual
+Upload → OCR → Raw text → LLM Parsing → Structured fields → Manual entry
 ```
 
-## Limitações
+## Limitations
 
-- Max 10 MB por ficheiro
-- Requer revisão manual (confiança < 100%)
-- Documentos manuscritos: baixa precisão
-- PDFs encriptados: não suportados
+- Max 10 MB per file
+- Requires manual review (confidence < 100%)
+- Handwritten documents: low accuracy
+- Encrypted PDFs: not supported
 
-## Documentação
+## Documentation
 
-Ver `docs/document-processing.md` para detalhes completos.
+See `docs/document-processing.md` for complete details.

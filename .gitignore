@@ -16,8 +16,15 @@ out/
 
 # Secrets / local env
 .env
+.env.*
+!.env.example
 *.pfx
 secrets.json
+appsettings.Development.json
+
+# Local drafts (not required to run the app)
+blueprint/
+blueprint_*.md
 
 # Playwright / test artifacts
 .playwright/
@@ -31,6 +38,9 @@ Thumbs.db
 # NuGet
 packages/
 *.nupkg
+
+# Node (local docx / Playwright helpers)
+**/node_modules/
 
 # ONNX artifacts (optional — uncomment to version control)
 # artifacts/onnx/*.onnx

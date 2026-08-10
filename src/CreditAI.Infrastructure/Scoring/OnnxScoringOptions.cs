@@ -9,7 +9,7 @@ public sealed class OnnxScoringOptions
     public string ArtifactsDirectory { get; set; } = "artifacts/onnx";
 
     /// <summary>
-    /// Em dev/teste: simula inferência ONNX quando o ficheiro .onnx não existe (blueprint §8.1 — caminho de integração).
+    /// In dev/test: simulate ONNX inference when the .onnx file is missing (ONNX integration path).
     /// </summary>
     public bool UseSimulatorWhenArtifactMissing { get; set; }
 

@@ -1,57 +1,58 @@
-# Dossier de evidências — Homologação CreditAI
+# Evidence Dossier — CreditAI Homologation
 
-> Anexar screenshots, exports JSON, `.trx` e registos de execução por pasta.  
-> Gerar base automaticamente: `.\scripts\generate-homologation-evidence.ps1`
+> Attach screenshots, JSON exports, `.trx` files, and execution records by folder.  
+> Automatically generate base: `.\scripts\generate-homologation-evidence.ps1`
 
-## Estrutura
+## Structure
 
-| Pasta | Cenários E2E | Evidências mínimas |
-|-------|--------------|-------------------|
-| [01-pipeline-core/](01-pipeline-core/) | #1–3 | Intake RGPD, Art. 22, human review |
-| [02-model-risk/](02-model-risk/) | #6 | Gate MRM, model cards, backtest |
-| [03-aml-solvency/](03-aml-solvency/) | #4–5 | AML sanções, solvabilidade, goAML |
-| [04-narrative-ai/](04-narrative-ai/) | #7 | Narrativa grounded, audit grounding failed |
+| Folder | E2E scenarios | Minimum evidence |
+|--------|---------------|------------------|
+| [01-pipeline-core/](01-pipeline-core/) | #1–3 | GDPR (RGPD) intake, Art. 22, human review |
+| [02-model-risk/](02-model-risk/) | #6 | MRM gate, model cards, backtest |
+| [03-aml-solvency/](03-aml-solvency/) | #4–5 | AML sanctions, solvency, goAML |
+| [04-narrative-ai/](04-narrative-ai/) | #7 | Grounded narrative, audit grounding failure |
 | [05-monitoring/](05-monitoring/) | #9 | EWI, watchlist |
-| [06-audit/](06-audit/) | #11 | Export JSON audit, cadeia hash |
-| [07-regulatory-exports/](07-regulatory-exports/) | #10 | Supervisor, CIRBE, CRC mensal |
-| [08-manual-data/](08-manual-data/) | #8 | Formulário manual, retomar pipeline |
-| [09-e2e/](09-e2e/) | #12 + auto | `.trx`, health, OpenAPI, `REGISTO_EXECUCAO_*.md` |
-| [10-seguranca/](10-seguranca/) | — | Pen test checklist + relatório PDF |
+| [06-audit/](06-audit/) | #11 | JSON audit export, hash chain |
+| [07-regulatory-exports/](07-regulatory-exports/) | #10 | Supervisor, CIRBE, monthly CRC |
+| [08-manual-data/](08-manual-data/) | #8 | Manual form, resume pipeline |
+| [09-e2e/](09-e2e/) | #12 + auto | `.trx`, health, OpenAPI, `EXECUTION_RECORD_*.md` |
+| [10-security/](10-security/) | — | Pen test checklist + PDF report |
 
-## Convenções de nomenclatura
+## Naming conventions
 
 ### Screenshots
 ```
-{nn}-{area}-{descricao-kebab}-{yyyyMMdd-HHmmss}.png
+{nn}-{area}-{description-kebab}-{yyyyMMdd-HHmmss}.png
 ```
-Exemplo: `01-pipeline-human-review-20260603-120000.png`
+Example: `01-pipeline-human-review-20260603-120000.png`
 
-### Registos Markdown
+### Markdown records
 ```
-REGISTO_EXECUCAO_{yyyyMMdd-HHmmss}.md
-REGISTO_E2E_MANUAL_{yyyyMMdd}.md
+EXECUTION_RECORD_{yyyyMMdd-HHmmss}.md
+UI_RECORD_{yyyyMMdd-HHmmss}.md
+E2E_MANUAL_RECORD_{yyyyMMdd}.md
 ```
 
-### Artefactos técnicos
-| Padrão | Tipo |
-|--------|------|
-| `test-results-{timestamp}.trx` | Resultados xUnit |
-| `mrm-gate-{timestamp}.log` | Gate MRM |
-| `audit-export-{timestamp}.json` | Export auditoria |
-| `supervisor-export-{timestamp}.json` | KPIs supervisão |
-| `cirbe-export-{timestamp}.json` | Export CIRBE |
+### Technical artifacts
+| Pattern | Type |
+|---------|------|
+| `test-results-{timestamp}.trx` | xUnit results |
+| `mrm-gate-{timestamp}.log` | MRM gate |
+| `audit-export-{timestamp}.json` | Audit export |
+| `supervisor-export-{timestamp}.json` | Supervisor KPIs |
+| `cirbe-export-{timestamp}.json` | CIRBE export |
 | `http-health-{timestamp}.txt` | Health check |
 | `http-openapi-{timestamp}.json` | OpenAPI spec |
-| `providers-health-{timestamp}.json` | Saúde integrações |
+| `providers-health-{timestamp}.json` | Integration health |
 
-## Registos gerados
+## Generated records
 
-Após executar o script, consultar `09-e2e/REGISTO_EXECUCAO_*.md` para índice completo.
+After running the script, see `09-e2e/EXECUTION_RECORD_*.md` for complete index.
 
-## Assinaturas
+## Signatures
 
-| Papel | Nome | Data | Assinatura |
-|-------|------|------|------------|
-| Responsável técnico | | | |
+| Role | Name | Date | Signature |
+|------|------|------|-----------|
+| Technical lead | | | |
 | Compliance | | | |
 | Model validator | | | |

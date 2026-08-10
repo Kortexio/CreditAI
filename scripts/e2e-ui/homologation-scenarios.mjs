@@ -1,5 +1,5 @@
 /**
- * E2E UI homologação CreditAI — docs/E2E_HOMOLOGACAO.md
+ * E2E UI homologation CreditAI — docs/E2E_HOMOLOGATION.md
  */
 import { chromium } from "playwright";
 import fs from "fs";
@@ -12,8 +12,8 @@ const BASE = process.env.CREDITAI_WEB_URL || "http://localhost:5188";
 const EMAIL = process.env.CREDITAI_E2E_EMAIL || "admin@creditai.local";
 const PASS_CANDIDATES = [...new Set([
   process.env.CREDITAI_E2E_PASSWORD,
+  "ChangeMe@1234",
   "Admin@1234",
-  "Lara@2308",
 ].filter(Boolean))];
 const stamp = process.env.E2E_STAMP || new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
 
@@ -69,12 +69,12 @@ async function login(page) {
       note(`Login OK → ${page.url()}`);
       return;
     } catch {
-      lastErr = await page.locator(".alert-danger, .validation-summary-errors").first().textContent().catch(() => "credenciais invalidas");
-      note(`Tentativa login falhou — a tentar alternativa...`);
+      lastErr = await page.locator(".alert-danger, .validation-summary-errors").first().textContent().catch(() => "invalid credentials");
+      note(`Login attempt failed — trying next candidate...`);
       await page.goto(`${BASE}/Identity/Account/Login`, { waitUntil: "domcontentloaded" });
     }
   }
-  throw new Error(`Login falhou: ${lastErr?.trim() || "sem credenciais validas"}`);
+  throw new Error(`Login failed: ${lastErr?.trim() || "no valid credentials"}`);
 }
 
 async function fillPurpose(page, purpose) {
@@ -105,9 +105,9 @@ async function setReviewer(page, email) {
   if (await input.isVisible().catch(() => false)) await input.fill(email);
 }
 
-/** Cenário 1 — Login + dashboard */
+/** Scenario 1 — Login + dashboard */
 async function scenario1(page) {
-  note("=== Cenário 1 — Dashboard ===");
+  note("=== Scenario 1 — Dashboard ===");
   await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
   await waitBlazor(page);
   await page.getByRole("heading", { name: "Executive Credit Dashboard" }).waitFor({ timeout: 30000 });
@@ -115,9 +115,9 @@ async function scenario1(page) {
   return { ok: true };
 }
 
-/** Cenário 2+3 — Pedido + revisão humana */
+/** Scenario 2+3 — Request + human review */
 async function scenarioHumanReview(page) {
-  note("=== Cenários 2–3 — Pedido + human review ===");
+  note("=== Scenarios 2–3 — Request + human review ===");
   const purpose = `E2E-HR-${stamp}`.slice(0, 24);
   await gotoRequests(page);
 
@@ -154,9 +154,9 @@ async function scenarioHumanReview(page) {
   return { ok: true, requestId, purpose };
 }
 
-/** Cenário 8 — Entrada manual CRC-UNAVAILABLE */
+/** Scenario 8 — Manual entry CRC-UNAVAILABLE */
 async function scenarioManualData(page) {
-  note("=== Cenário 8 — Entrada manual ===");
+  note("=== Scenario 8 — Manual entry ===");
   const purpose = `CRC-UNAVAILABLE E2E ${stamp}`.slice(0, 40);
   await gotoRequests(page);
 
@@ -182,7 +182,7 @@ async function scenarioManualData(page) {
     await gotoRequests(page);
     const rowLink = page.getByRole("link", { name: "Dados manuais" }).first;
     if (await rowLink.isVisible().catch(() => false)) await rowLink.click();
-    else return { ok: false, reason: "sem pedido manual pendente" };
+    else return { ok: false, reason: "no pending manual request" };
   }
   await waitBlazor(page);
   await page.getByText("Entrada manual de dados").waitFor({ timeout: 30000 });
@@ -213,9 +213,9 @@ async function scenarioManualData(page) {
   return { ok: true, purpose };
 }
 
-/** Cenário 10 — Exports regulatórios UI */
+/** Scenario 10 — Regulatory exports UI */
 async function scenarioRegulatory(page) {
-  note("=== Cenário 10 — Regulatório ===");
+  note("=== Scenario 10 — Regulatory ===");
   await page.goto(`${BASE}/regulatory`, { waitUntil: "domcontentloaded" });
   await waitBlazor(page);
   await shot(page, dirs.regulatory, "10-regulatory-pagina");
@@ -237,9 +237,9 @@ async function scenarioRegulatory(page) {
   return { ok: true };
 }
 
-/** Cenário 6 — Modelos MRM */
+/** Scenario 6 — MRM models */
 async function scenarioModels(page) {
-  note("=== Cenário 6 — Model Risk ===");
+  note("=== Scenario 6 — Model Risk ===");
   await page.goto(`${BASE}/models`, { waitUntil: "domcontentloaded" });
   await waitBlazor(page);
   await shot(page, dirs.modelRisk, "06-modelos-registry");
@@ -264,13 +264,13 @@ async function main() {
       try {
         results[key] = await fn();
       } catch (err) {
-        note(`ERRO ${key}: ${err.message}`);
+        note(`ERROR ${key}: ${err.message}`);
         results[key] = { ok: false, error: err.message };
         await shot(page, dirs.e2e, `ui-error-${key}`).catch(() => {});
       }
     }
   } catch (err) {
-    note(`ERRO fatal: ${err.message}`);
+    note(`FATAL: ${err.message}`);
     results.fatal = err.message;
   } finally {
     await browser.close();
@@ -283,18 +283,18 @@ async function main() {
   );
 
   const registro = [
-    `# E2E UI homologação — ${stamp}`,
+    `# E2E UI homologation — ${stamp}`,
     "",
     `Web: ${BASE}`,
-    `Utilizador: ${EMAIL}`,
+    `User: ${EMAIL}`,
     "",
-    "| Cenário | Resultado | Evidência |",
-    "|---------|-----------|-----------|",
-    `| 1 Dashboard | ${results.s1?.ok ? "OK" : "FALHA"} | 01-pipeline-core/*-${stamp}.png |`,
-    `| 2–3 Human review | ${results.s23?.ok ? "OK" : "FALHA"} | 01-pipeline-core/*-${stamp}.png |`,
-    `| 8 Entrada manual | ${results.s8?.ok ? "OK" : "PARCIAL"} | 08-manual-data/*-${stamp}.png |`,
-    `| 10 Regulatório | ${results.s10?.ok ? "OK" : "FALHA"} | 07-regulatory-exports/*-${stamp}.png |`,
-    `| 6 Model Risk | ${results.s6?.ok ? "OK" : "FALHA"} | 02-model-risk/*-${stamp}.png |`,
+    "| Scenario | Result | Evidence |",
+    "|----------|--------|----------|",
+    `| 1 Dashboard | ${results.s1?.ok ? "OK" : "FAIL"} | 01-pipeline-core/*-${stamp}.png |`,
+    `| 2–3 Human review | ${results.s23?.ok ? "OK" : "FAIL"} | 01-pipeline-core/*-${stamp}.png |`,
+    `| 8 Manual entry | ${results.s8?.ok ? "OK" : "PARTIAL"} | 08-manual-data/*-${stamp}.png |`,
+    `| 10 Regulatory | ${results.s10?.ok ? "OK" : "FAIL"} | 07-regulatory-exports/*-${stamp}.png |`,
+    `| 6 Model Risk | ${results.s6?.ok ? "OK" : "FAIL"} | 02-model-risk/*-${stamp}.png |`,
     "",
     "## Log",
     ...log,
@@ -305,8 +305,8 @@ async function main() {
     "```",
   ].join("\n");
 
-  fs.writeFileSync(path.join(dirs.e2e, `REGISTO_UI_${stamp}.md`), registro, "utf8");
-  note(`Registo: docs/dossier/09-e2e/REGISTO_UI_${stamp}.md`);
+  fs.writeFileSync(path.join(dirs.e2e, `UI_RECORD_${stamp}.md`), registro, "utf8");
+  note(`Record: docs/dossier/09-e2e/UI_RECORD_${stamp}.md`);
 
   const failed = Object.entries(results).some(([k, v]) => k !== "fatal" && v && v.ok === false);
   if (results.fatal || failed) process.exit(1);

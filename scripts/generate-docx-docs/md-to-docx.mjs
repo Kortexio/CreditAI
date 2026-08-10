@@ -318,9 +318,9 @@ export function createStandardDocument({ title, subtitle, meta, mdPath, repoRoot
               new Paragraph({
                 alignment: AlignmentType.CENTER,
                 children: [
-                  new TextRun({ text: "Página ", size: 18 }),
+                  new TextRun({ text: "Page ", size: 18 }),
                   new TextRun({ children: [PageNumber.CURRENT], size: 18 }),
-                  new TextRun({ text: " de ", size: 18 }),
+                  new TextRun({ text: " of ", size: 18 }),
                   new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 18 }),
                 ],
               }),
@@ -344,7 +344,7 @@ export function addImageSection(imagePath, caption, width = 500, height = 280) {
   if (!fs.existsSync(imagePath)) {
     return [
       new Paragraph({
-        children: [new TextRun({ text: `[Imagem não encontrada: ${caption}]`, italics: true, color: "CC0000" })],
+        children: [new TextRun({ text: `[Image not found: ${caption}]`, italics: true, color: "CC0000" })],
       }),
     ];
   }

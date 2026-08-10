@@ -1,18 +1,18 @@
 ﻿# Model Card — consumer-challenger-v1.0.0
 
-## Objetivo
-Scorecard PD 12m para credito — segmento: Consumidor (challenger). Inferencia ONNX opcional em `artifacts/onnx/consumer-challenger-v1.0.0.onnx`.
+## Purpose
+PD 12m challenger scorecard for credit — segment: Consumer. Shadow mode for validation. Optional ONNX inference at `artifacts/onnx/consumer-challenger-v1.0.0.onnx`.
 
-## Metricas
-| Metrica | Valor | Limiar gate |
-|---------|-------|-------------|
+## Metrics
+| Metric | Value | Gate threshold |
+|--------|-------|----------------|
 | AUC | 0.78 | >= 0.70 |
 | Gini | 0.56 | >= 0.40 |
 | Brier | 0.12 | <= 0.25 |
 | PSI | 0.08 | <= 0.25 |
 
 ## Fairness
-DI ratio <= 1.25 (ml/validation/fairness_check.py). Resultado: **PASS**.
+DI ratio <= 1.25 (ml/validation/fairness_check.py). Result: **PASS**.
 
-## Validacao independente
-Validador: validator@creditai.local — aprovado para promocao MRM (gate + backtest PASS).
+## Independent validation
+Validator: validator@creditai.local — approved for shadow deployment (challenger mode).

@@ -1,53 +1,72 @@
 # CreditAI
 
-Plataforma de decisão de crédito com IA, arquitetura em camadas, auditoria imutável e conformidade regulatória F1-F5.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-9.0-512BD4" alt=".NET 9"></a>
+  <a href="version.txt"><img src="https://img.shields.io/badge/version-0.0.1--beta-orange" alt="Version"></a>
+  <a href="https://github.com/vitorcastro78/CreditAI/actions/workflows/dotnet-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/vitorcastro78/CreditAI/dotnet-tests.yml?branch=master&label=tests" alt="Tests"></a>
+  <a href="https://github.com/vitorcastro78/CreditAI/commits/master"><img src="https://img.shields.io/github/commit-activity/m/vitorcastro78/CreditAI?style=flat-square" alt="GitHub commit activity"></a>
+</p>
 
-## ✨ Features Principais
+<p align="center">
+  <strong>Deterministic credit decisioning. AI only writes the narrative.</strong>
+</p>
 
-- ✅ **Pipeline Automático** - Decisão em 5-15 segundos com 11 integrações paralelas
-- ✅ **6 Agentes IA** - Coleta e normalização especializada (Behavioral, Financial, Income, etc.)
-- ✅ **ML Scoring** - Modelos por segmento (Consumer/SME/Corporate) com SHAP explainability
-- ✅ **OCR + AI Parsing** - Upload de documentos → extração automática de dados (Tesseract + Ollama)
-- ✅ **Entrada Manual Robusta** - Fallback quando APIs falham + UI forms dinâmicos
-- ✅ **Conformidade F1-F5** - Gates regulatórios + revisão humana obrigatória
-- ✅ **Audit Log Imutável** - Hash chain SHA-256, rastreabilidade completa
-- ✅ **Expansão Ibérica** - Suporte Portugal (CRC) e Espanha (CIRBE)
-- ✅ **Early Warning System** - Monitoramento pós-concessão automático (60 min)
-- ✅ **Model Risk Management** - Registry, backtesting, drift monitoring (PSI)
-- ✅ **100% On-Premise** - LLM local (Ollama), OCR local (Tesseract), sem cloud
-- ✅ **Multi-tenant** - RLS PostgreSQL + EF Core tenant filter
+<p align="center">
+  On-prem pipeline with versioned scoring, F1–F5 compliance gates, CRC/CIRBE,
+  immutable audit, and grounded local-LLM explanations — never an LLM score.
+</p>
 
-## 📚 Documentação
+AI-driven credit decision platform with layered architecture, immutable audit trail, and F1–F5 regulatory compliance.
 
-- **[Arquitetura Completa](./docs/ARCHITECTURE.md)** - Visão geral do sistema, componentes e tech stack
-- **[Pipeline Detalhado](./docs/architecture-pipeline.md)** - Fluxo completo fase por fase
-- **[Diagrama Visual (Mermaid)](./docs/pipeline-diagram.mmd)** - Fluxo visual do pipeline
-- **[Integrações](./docs/integrations.md)** - Configuração de data providers (CRC, CIRBE, APIs)
-- **[Document Processing (OCR + AI)](./docs/document-processing.md)** - Upload e extração automática de dados
+## Key Features
 
-## 🚀 Quick Start
+- **Automated Pipeline** — 5–15 second decisions with 11 parallel integrations
+- **6 AI Agents** — Specialized collection and normalization (Behavioral, Financial, Income, etc.)
+- **ML Scoring** — Segment-based models (Consumer/SME/Corporate) with SHAP explainability
+- **OCR + AI Parsing** — Document upload → automated data extraction (Tesseract + Ollama)
+- **Robust Manual Entry** — Fallback when APIs fail + dynamic UI forms
+- **F1–F5 Compliance** — Regulatory gates + mandatory human review
+- **Immutable Audit Log** — SHA-256 hash chain, complete traceability
+- **Iberian Expansion** — Support for Portugal (CRC) and Spain (CIRBE)
+- **Early Warning System** — Automated post-disbursement monitoring
+- **Model Risk Management** — Registry, backtesting, drift monitoring (PSI)
+- **100% On-Premise** — Local LLM (Ollama), local OCR (Tesseract)
+- **Multi-tenant** — PostgreSQL RLS + EF Core tenant filter
 
-### Requisitos
+## Documentation
+
+- **[Complete Architecture](./docs/ARCHITECTURE.md)** — System overview, components and tech stack
+- **[Detailed Pipeline](./docs/architecture-pipeline.md)** — Complete phase-by-phase flow
+- **[Visual Diagram (Mermaid)](./docs/pipeline-diagram.mmd)** — Visual pipeline flow
+- **[Integrations](./docs/integrations.md)** — Data provider configuration (CRC, CIRBE, APIs)
+- **[Document Processing (OCR + AI)](./docs/document-processing.md)** — Upload and automated data extraction
+- **[License & support](./docs/license-and-support.md)** — MIT terms and contribution pointers
+- **[Contributing](./CONTRIBUTING.md)** — Local setup and PR guidelines
+
+## Quick Start
+
+### Requirements
 
 - .NET SDK 9.0
-- PostgreSQL 9.0+ (ou Docker Desktop)
-- Ollama (opcional, para narrativas IA)
-- Tesseract OCR (opcional, para processamento de documentos)
+- PostgreSQL 9.0+ (or Docker Desktop)
+- Ollama (optional, for AI narratives)
+- Tesseract OCR (optional, for document processing)
 
-### Arranque Local
+### Local Startup
 
-1. **Preparar variáveis de ambiente:**
+1. **Prepare environment variables:**
    ```bash
    cp .env.example .env
    ```
 
-2. **Subir PostgreSQL:**
+2. **Start PostgreSQL:**
    ```bash
    docker compose up -d
-   docker compose ps  # Validar estado
+   docker compose ps  # Validate status
    ```
 
-3. **Executar aplicações (dois terminais):**
+3. **Run applications (two terminals):**
    
    Terminal 1 - API:
    ```bash
@@ -64,132 +83,132 @@ Plataforma de decisão de crédito com IA, arquitetura em camadas, auditoria imu
    # → http://localhost:5188
    ```
 
-4. **Login inicial:**
+4. **Initial login:**
    - URL: `http://localhost:5188`
    - Email: `admin@creditai.local`
    - Password: `ChangeMe@1234`
 
-As migrações são aplicadas automaticamente no startup.
+Migrations are applied automatically on startup.
 
-## 🔧 Configuração
+## 🔧 Configuration
 
 ### Connection String (PostgreSQL)
 
-Padrão (development):
+Default (development):
 ```
 Host=localhost;Port=5432;Database=creditai;Username=creditai;Password=CHANGE_ME;
 ```
 
-Customizar via variável de ambiente:
+Customize via environment variable:
 ```bash
 export ConnectionStrings__CreditAiDatabase="Host=localhost;..."
 ```
 
-### Integrações (Stub vs Production)
+### Integrations (Stub vs Production)
 
-Por padrão, todas as integrações estão em modo **Stub** (desenvolvimento):
+By default, all integrations are in **Stub** mode (development):
 ```bash
 Integrations__Crc__Mode=Stub
 Integrations__Yapily__Mode=Stub
-Integrations__Citius__Mode=Manual  # Apenas entrada manual
+Integrations__Citius__Mode=Manual  # Manual entry only
 # ... etc
 ```
 
-Para ativar integrações reais, ver [docs/integrations.md](./docs/integrations.md).
+To enable real integrations, see [docs/integrations.md](./docs/integrations.md).
 
-## 🏗️ Arquitetura de Alto Nível
+## 🏗️ High-Level Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  CREDIT DECISION PIPELINE (5-15 segundos)                   │
+│  CREDIT DECISION PIPELINE (5-15 seconds)                    │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  1. INTAKE → Validação e criação do pedido                  │
-│  2. REGULATORY → CRC (PT) ou CIRBE (ES)                     │
-│  3. EXTERNAL DATA → 11 data providers paralelos             │
-│  4. AI AGENTS → 6 agentes normalizam (50+ features)         │
+│  1. INTAKE → Validation and request creation                │
+│  2. REGULATORY → CRC (PT) or CIRBE (ES)                     │
+│  3. EXTERNAL DATA → 11 parallel data providers              │
+│  4. AI AGENTS → 6 agents normalize (50+ features)           │
 │  5. ML SCORING → PD + Rating + SHAP values                  │
 │  6. SOLVENCY RULES → Gates F1-F5 (compliance)               │
-│  7. NARRATIVE AI → Relatório Ollama (LLM local)             │
-│  8. DECISION SNAPSHOT → Consolidação                        │
-│  9. AUDIT LOG → Hash chain imutável                         │
-│ 10. HUMAN REVIEW → Supervisor aprova/rejeita               │
-│ 11. MONITORING → Early Warning System (contínuo)            │
+│  7. NARRATIVE AI → Ollama report (local LLM)                │
+│  8. DECISION SNAPSHOT → Consolidation                       │
+│  9. AUDIT LOG → Immutable hash chain                        │
+│ 10. HUMAN REVIEW → Supervisor approves/rejects             │
+│ 11. MONITORING → Early Warning System (continuous)          │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**Fallback robusto:** Se qualquer API falhar → entrada manual de dados (UI forms ou upload de documentos com OCR).
+**Robust fallback:** If any API fails → manual data entry (UI forms or document upload with OCR).
 
-**100% on-premise:** Ollama (LLM) e Tesseract (OCR) rodando localmente. Zero data leakage.
+**100% on-premise:** Ollama (LLM) and Tesseract (OCR) running locally. Zero data leakage.
 
-Ver detalhes em [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+See details in [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 ---
 
-## 📄 Processamento de Documentos (OCR + IA) - NOVO!
+## 📄 Document Processing (OCR + AI) - NEW!
 
-Upload de PDFs/imagens → extração automática de dados:
+Upload PDFs/images → automated data extraction:
 
 ```bash
 POST /api/documents/{requestId}/process
-  - file: documento.pdf
-  - sourceKey: "Citius"  # ou CRC, WorldCheck, etc.
+  - file: document.pdf
+  - sourceKey: "Citius"  # or CRC, WorldCheck, etc.
   - segment: "Sme"
 ```
 
-**Fluxo:**
-1. **OCR** (Tesseract) → extrai texto
-2. **AI Parsing** (Ollama local) → identifica campos
-3. **Validação** → analista revisa
-4. **Submissão** → integra com entrada manual
+**Flow:**
+1. **OCR** (Tesseract) → extracts text
+2. **AI Parsing** (local Ollama) → identifies fields
+3. **Validation** → analyst reviews
+4. **Submission** → integrates with manual entry
 
-**Formatos suportados:** PDF, PNG, JPG, JPEG, TIFF, BMP (max 10 MB)
+**Supported formats:** PDF, PNG, JPG, JPEG, TIFF, BMP (max 10 MB)
 
-Ver guia completo em [docs/document-processing.md](./docs/document-processing.md).
+See complete guide in [docs/document-processing.md](./docs/document-processing.md).
 
 ---
 
-## 📡 Endpoints Principais
+## 📡 Main Endpoints
 
 - Health: `GET /health`
-- Decisao: `GET /api/credit-decisions/{requestId}`
-- Intake de pedido:
+- Decision: `GET /api/credit-decisions/{requestId}`
+- Request intake:
   - `POST /api/credit-requests`
   - `GET /api/credit-requests`
   - `GET /api/credit-requests/{requestId}`
-- Revisao humana:
+- Human review:
   - `GET /api/human-review/queue`
   - `POST /api/human-review/queue`
   - `POST /api/human-review/decisions`
   - `POST /api/human-review/decisions/batch`
   - `GET /api/human-review/history`
-- Auditoria:
+- Audit:
   - `GET /api/audit-log`
   - `GET /api/audit-log/export/csv`
   - `GET /api/audit-log/export/json`
 
-## Autenticacao e RBAC
+## Authentication and RBAC
 
-Dois modos suportados via `Authentication:Mode`:
+Two modes supported via `Authentication:Mode`:
 
-| Modo | Uso | API | Web |
+| Mode | Use | API | Web |
 |------|-----|-----|-----|
-| `Development` | Local sem Entra (Identity, como KYC) | Bearer token assinado ou `dev` | `/Identity/Account/Login` |
-| `Entra` | Producao (Microsoft Entra ID) | JWT Bearer | Cookie + OIDC |
+| `Development` | Local without Entra (Identity, like KYC) | Signed Bearer token or `dev` | `/Identity/Account/Login` |
+| `Entra` | Production (Microsoft Entra ID) | JWT Bearer | Cookie + OIDC |
 
-### Modo Development (local)
+### Development Mode (local)
 
-- Web: login email/password em `/Identity/Account/Login` (utilizador seed: `Auth:AdminEmail` / `Auth:AdminPassword`, por defeito `admin@creditai.local` / `Admin@1234`)
-- API: o Web propaga `access_token` assinado apos login; testes podem usar `Authorization: Bearer dev`
+- Web: email/password login at `/Identity/Account/Login` (seed user: `Auth:AdminEmail` / `Auth:AdminPassword`, default `admin@creditai.local` / `ChangeMe@1234`)
+- API: Web propagates signed `access_token` after login; tests can use `Authorization: Bearer dev`
 - Roles: `Analyst`, `Supervisor`, `Auditor`, `RiskValidator`, `AmlOfficer`, `Admin`
 
-### Modo Entra (producao)
+### Entra Mode (production)
 
-1. Registar **duas** app registrations no Entra ID:
+1. Register **two** app registrations in Entra ID:
    - **API** — expose scope `access_as_user`, app roles `Analyst`, `Supervisor`, `Auditor`
-   - **Web (Blazor)** — redirect URI `https://{host}/signin-oidc`, permissao ao scope da API
-2. Configurar variaveis (API e Web):
+   - **Web (Blazor)** — redirect URI `https://{host}/signin-oidc`, permission to API scope
+2. Configure variables (API and Web):
 
 ```
 Authentication__Mode=Entra
@@ -200,9 +219,9 @@ Authentication__ClientSecret={web-client-secret}
 Authentication__ApiScope=api://creditai/access_as_user
 ```
 
-3. Atribuir app roles aos utilizadores/grupos no Entra ID.
+3. Assign app roles to users/groups in Entra ID.
 
-Politicas RBAC:
+RBAC Policies:
 
 - `CreditRead`: `Analyst`, `Supervisor`, `Auditor`
 - `CreditWrite`: `Analyst`, `Supervisor`
@@ -210,75 +229,85 @@ Politicas RBAC:
 - `HumanReviewWrite`: `Analyst`, `Supervisor`
 - `AuditRead`: `Auditor`, `Supervisor`
 
-Rotas Web:
+Web Routes:
 
 - Login: `/account/login`
 - Logout: `/account/logout`
 
-O Web propaga o `access_token` OIDC para a API (`Authorization: Bearer`).
+Web propagates the OIDC `access_token` to the API (`Authorization: Bearer`).
 
-## Comandos uteis
+## Useful Commands
 
 - Build: `dotnet build CreditAI.sln`
-- Gate MRM: `dotnet run --project tools/CreditAI.MrmGate`
-- Testes unitarios: `dotnet test tests/CreditAI.UnitTests`
-- Testes (rapidos, sem Docker): `dotnet test tests/CreditAI.IntegrationTests --filter "Category!=Postgres"`
-- Testes de arquitetura: `dotnet test tests/CreditAI.ArchitectureTests`
-- Testes PostgreSQL (requer Docker): `dotnet test tests/CreditAI.IntegrationTests --filter "Category=Postgres"`
-- Desligar base local: `docker compose down`
-- Desligar e remover volume: `docker compose down -v`
+- MRM Gate: `dotnet run --project tools/CreditAI.MrmGate`
+- Unit tests: `dotnet test tests/CreditAI.UnitTests`
+- Tests (fast, no Docker): `dotnet test tests/CreditAI.IntegrationTests --filter "Category!=Postgres"`
+- Architecture tests: `dotnet test tests/CreditAI.ArchitectureTests`
+- PostgreSQL tests (requires Docker): `dotnet test tests/CreditAI.IntegrationTests --filter "Category=Postgres"`
+- Stop local database: `docker compose down`
+- Stop and remove volume: `docker compose down -v`
 
-## Homologacao institucional
+## Institutional Homologation
 
-Documentacao completa em [`docs/README.md`](docs/README.md).
+Complete documentation in [`docs/README.md`](docs/README.md).
 
 ```powershell
-# Gerar dossier de evidencias (testes + MRM + exports API)
+# Generate evidence dossier (tests + MRM + API exports)
 .\scripts\generate-homologation-evidence.ps1 -StartApp
 
-# Screenshots UI (Playwright) + docx
+# UI screenshots (Playwright) + docx
 .\scripts\run-homologation-full.ps1
 ```
 
-| Documento | Descricao |
-|-----------|-----------|
-| [`docs/CHECKLIST_HOMOLOGACAO_CREDITAI.md`](docs/CHECKLIST_HOMOLOGACAO_CREDITAI.md) | Checklist regulatório F1–F5 |
-| [`docs/E2E_HOMOLOGACAO.md`](docs/E2E_HOMOLOGACAO.md) | 12 cenários E2E + registo |
-| [`docs/dossier/`](docs/dossier/README.md) | Evidências (.trx, JSON, logs) |
-| [`docs/OPERACOES_E_HOMOLOGACAO.md`](docs/OPERACOES_E_HOMOLOGACAO.md) | Deploy + runbooks |
+| Document | Description |
+|----------|-------------|
+| [`docs/HOMOLOGATION_CHECKLIST.md`](docs/HOMOLOGATION_CHECKLIST.md) | F1–F5 regulatory checklist |
+| [`docs/E2E_HOMOLOGATION.md`](docs/E2E_HOMOLOGATION.md) | 12 E2E scenarios + execution log |
+| [`docs/dossier/`](docs/dossier/README.md) | Evidence files (.trx, JSON, logs) |
+| [`docs/OPERATIONS_AND_HOMOLOGATION.md`](docs/OPERATIONS_AND_HOMOLOGATION.md) | Deploy + runbooks |
 
-## Conformidade (F1–F5)
+## Compliance (F1–F5)
 
-| Fase | Estado | Referencia |
-|------|--------|------------|
-| **F1** — Nucleo conforme (RGPD, Art. 22, human review, CRC no pipeline) | 100% logica | `docs/F1-completion-checklist.md` |
-| **F2** — Model Risk (registry, gate MRM, model cards, ONNX) | 100% repo | `docs/F2-completion-checklist.md` |
-| **F3** — AML + solvabilidade (sancoes, PEP/EDD, DSTI/LTI, UIF/goAML, CRC reporte) | 100% repo | `docs/F3-completion-checklist.md` |
-| **F4** — Multi-segmento + narrativa (grounding, Ollama, open banking) | 100% repo | `docs/F4-completion-checklist.md` |
-| **F5** — Competitivo (EWI, watchlist, export supervisor/CIRBE, dashboard risco) | 100% repo | `docs/F5-completion-checklist.md` |
+| Phase | Status | Reference |
+|-------|--------|-----------|
+| **F1** — Compliant core (GDPR, Art. 22, human review, CRC in pipeline) | 100% logic | `docs/F1-completion-checklist.md` |
+| **F2** — Model Risk (registry, MRM gate, model cards, ONNX) | 100% repo | `docs/F2-completion-checklist.md` |
+| **F3** — AML + solvency (sanctions, PEP/EDD, DSTI/LTI, FIU/goAML, CRC reporting) | 100% repo | `docs/F3-completion-checklist.md` |
+| **F4** — Multi-segment + narrative (grounding, Ollama, open banking) | 100% repo | `docs/F4-completion-checklist.md` |
+| **F5** — Competitive (EWI, watchlist, supervisor/CIRBE export, risk dashboard) | 100% repo | `docs/F5-completion-checklist.md` |
 
-Documentacao: `docs/compliance/`, `docs/architecture/ADR-001-llm-scoring-separation.md`.
+Documentation: `docs/compliance/`, `docs/architecture/ADR-001-llm-scoring-separation.md`.
 
-Gate MRM local: `dotnet run --project tools/CreditAI.MrmGate`
+Local MRM gate: `dotnet run --project tools/CreditAI.MrmGate`
 
-## CI (Azure Pipelines)
+## CI
 
-O pipeline esta definido em `azure-pipelines.yml` (entrada) e `infra/azure-pipelines.yml` (template).
+### GitHub Actions
+
+- [`dotnet-tests.yml`](.github/workflows/dotnet-tests.yml) — build, MRM gate, unit/architecture/integration tests
+- [`release-please.yml`](.github/workflows/release-please.yml) — version bumps + release PRs from conventional commits
+- [`announce-release.yml`](.github/workflows/announce-release.yml) — LinkedIn + dev.to on published releases
+
+Current version: see [`version.txt`](version.txt).
+
+### Azure Pipelines
+
+Pipeline is defined in `azure-pipelines.yml` (entry) and `infra/azure-pipelines.yml` (template).
 
 Stages:
 
-1. **Build + gate MRM** — valida `ml/model_cards/*.md` via `CreditAI.MrmGate`
-2. **Unit + architecture tests** — gate promocao, fronteira LLM/scoring/CRC
-3. **Integration tests** — in-memory e stubs (sem Docker)
-4. **PostgreSQL regulatory gates** — Testcontainers valida triggers `audit_log` append-only
+1. **Build + MRM gate** — validates `ml/model_cards/*.md` via `CreditAI.MrmGate`
+2. **Unit + architecture tests** — promotion gate, LLM/scoring/CRC boundary
+3. **Integration tests** — in-memory and stubs (no Docker)
+4. **PostgreSQL regulatory gates** — Testcontainers validates append-only `audit_log` triggers
 
-Para ligar no Azure DevOps: criar pipeline apontando para `azure-pipelines.yml` na raiz do repositorio.
+To connect in Azure DevOps: create pipeline pointing to `azure-pipelines.yml` in the repository root.
 
-## Testes E2E (Playwright)
+## E2E Tests (Playwright)
 
-Projeto: `tests/CreditAI.E2ETests`
+Project: `tests/CreditAI.E2ETests`
 
-Requisitos: Docker (PostgreSQL via Testcontainers) + browsers Playwright.
+Requirements: Docker (PostgreSQL via Testcontainers) + Playwright browsers.
 
 ```bash
 dotnet build tests/CreditAI.E2ETests
@@ -286,8 +315,8 @@ pwsh tests/CreditAI.E2ETests/bin/Debug/net9.0/playwright.ps1 install chromium
 dotnet test tests/CreditAI.E2ETests --filter "Category=E2E"
 ```
 
-Cenarios cobertos:
+Covered scenarios:
 
-- Login Identity (`/Identity/Account/Login`) e dashboard
-- Submissao de pedido com envio para revisao humana
-- Aprovacao na fila de revisao humana
+- Identity login (`/Identity/Account/Login`) and dashboard
+- Request submission with human review escalation
+- Approval in human review queue

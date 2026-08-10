@@ -1,18 +1,18 @@
-# CreditAI - regras invioláveis
+# CreditAI - inviolable rules
 
-## Fronteira regulatória
-- O LLM nunca calcula score, PD, limite, taxa, prazo ou decisão.
-- O LLM só escreve texto com base em números já calculados.
-- `INarrativeWriter` nunca depende de `IScoringEngine`, providers ou fontes externas.
-- O motor de scoring é determinístico, validado e versionado.
+## Regulatory boundary
+- The LLM never calculates score, PD, limit, rate, term, or decision.
+- The LLM only writes text based on already-calculated numbers.
+- `INarrativeWriter` never depends on `IScoringEngine`, providers, or external sources.
+- The scoring engine is deterministic, validated, and versioned.
 
-## Arquitetura
-- `Domain` e `Application` não importam SDKs de LLM, EF, HTTP ou Azure.
-- Interfaces em `Application.Abstractions`; implementações em `Infrastructure`.
-- Toda integração I/O usa `CancellationToken`.
+## Architecture
+- `Domain` and `Application` do not import LLM SDKs, EF, HTTP, or Azure.
+- Interfaces in `Application.Abstractions`; implementations in `Infrastructure`.
+- All I/O integrations use `CancellationToken`.
 
-## Conformidade
-- Reforçar human-in-the-loop para decisões sobre pessoas singulares.
-- Não usar categorias especiais do RGPD (Art. 9) como features.
-- CRC nunca deve ser cacheada.
-- Logs de auditoria devem ser append-only.
+## Compliance
+- Enforce human-in-the-loop for decisions about natural persons.
+- Do not use GDPR special categories (Art. 9) as features.
+- CRC must never be cached.
+- Audit logs must be append-only.

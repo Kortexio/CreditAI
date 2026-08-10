@@ -1,13 +1,13 @@
-# F1 — Núcleo conforme (checklist 100%)
+# F1 — Core Compliant (100% Checklist)
 
-- [x] Pipeline determinístico com auditoria `PIPELINE_*`
-- [x] Motor de scoring por segmento + registry
+- [x] Deterministic pipeline with `PIPELINE_*` audit
+- [x] Scoring engine by segment + registry
 - [x] Human review + override + `ReviewDurationMs`
-- [x] Auditoria append-only + cadeia de hash
-- [x] Consentimentos RGPD no intake + `CONSENT_RECORDED`
-- [x] Art. 22 — escalonamento consumo + gate `FinalizeDecision`
-- [x] CRC consulta no pipeline (stub dev; gateway BPnet Production configurável)
-- [x] Testes: `F1ComplianceTests`, `CreditProcessCompletionTests`
-- [x] Documentação: `docs/compliance/`, ADR-001
+- [x] Append-only audit + hash chain
+- [x] GDPR consents at intake + `CONSENT_RECORDED`
+- [x] Art. 22 — consumer escalation + `FinalizeDecision` gate
+- [x] CRC consultation in pipeline (stub dev; configurable BPnet gateway Production)
+- [x] Tests: `F1ComplianceTests`, `CreditProcessCompletionTests`
+- [x] Documentation: `docs/compliance/`, ADR-001
 
-**F1 lógica: 100%** (produção CRC real = credenciais BPnet do banco, fora do código).
+**F1 logic: 100%** (production real CRC = bank's BPnet credentials, outside code).

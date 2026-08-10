@@ -1,60 +1,60 @@
-# Checklist — Pen test homologação CreditAI
+# Checklist — CreditAI Staging Penetration Test
 
-> Preencher após teste de penetração interno ou externo. Anexar relatório PDF em `docs/dossier/10-seguranca/`.
+> Fill out after internal or external penetration test. Attach PDF report in `docs/dossier/10-security/`.
 
-## Autenticação e autorização
+## Authentication and Authorization
 
-| # | Verificação | Resultado | Notas |
-|---|-------------|-----------|-------|
-| 1 | Endpoints API exigem autenticação (exceto `/health`, OpenAPI dev) | ☐ OK ☐ N/A ☐ Falha | |
-| 2 | Token inválido rejeitado (401) | ☐ OK ☐ Falha | |
-| 3 | RBAC — Analyst não acede funções Admin | ☐ OK ☐ Falha | |
-| 4 | MFA Entra em produção | ☐ OK ☐ Pendente | |
+| # | Verification | Result | Notes |
+|---|-------------|--------|-------|
+| 1 | API endpoints require authentication (except `/health`, OpenAPI dev) | ☐ OK ☐ N/A ☐ Fail | |
+| 2 | Invalid token rejected (401) | ☐ OK ☐ Fail | |
+| 3 | RBAC — Analyst cannot access Admin functions | ☐ OK ☐ Fail | |
+| 4 | Entra MFA in production | ☐ OK ☐ Pending | |
 
-## Input e injecção
+## Input and Injection
 
-| # | Verificação | Resultado | Notas |
-|---|-------------|-----------|-------|
-| 5 | SQL injection — EF parametrizado | ☐ OK ☐ Falha | |
-| 6 | XSS — Blazor encoding | ☐ OK ☐ Falha | |
+| # | Verification | Result | Notes |
+|---|-------------|--------|-------|
+| 5 | SQL injection — EF parameterized | ☐ OK ☐ Fail | |
+| 6 | XSS — Blazor encoding | ☐ OK ☐ Fail | |
 | 7 | Path traversal uploads/exports | ☐ OK ☐ N/A | |
 
-## Dados sensíveis
+## Sensitive Data
 
-| # | Verificação | Resultado | Notas |
-|---|-------------|-----------|-------|
-| 8 | Passwords/secrets fora do repo | ☐ OK ☐ Falha | |
-| 9 | Connection strings não expostas em logs | ☐ OK ☐ Falha | |
-| 10 | Audit log não permite alteração | ☐ OK ☐ Falha | Teste Postgres |
-| 11 | PII minimizada em exports supervisor | ☐ OK ☐ Revisar | |
+| # | Verification | Result | Notes |
+|---|-------------|--------|-------|
+| 8 | Passwords/secrets outside repo | ☐ OK ☐ Fail | |
+| 9 | Connection strings not exposed in logs | ☐ OK ☐ Fail | |
+| 10 | Audit log prevents modification | ☐ OK ☐ Fail | Test Postgres |
+| 11 | PII minimized in supervisor exports | ☐ OK ☐ Review | |
 
-## Transporte e headers
+## Transport and Headers
 
-| # | Verificação | Resultado | Notas |
-|---|-------------|-----------|-------|
-| 12 | HTTPS enforced | ☐ OK ☐ Falha | |
-| 13 | Headers segurança (HSTS, CSP) | ☐ OK ☐ Parcial | |
-| 14 | CORS restrito | ☐ OK ☐ N/A | |
+| # | Verification | Result | Notes |
+|---|-------------|--------|-------|
+| 12 | HTTPS enforced | ☐ OK ☐ Fail | |
+| 13 | Security headers (HSTS, CSP) | ☐ OK ☐ Partial | |
+| 14 | CORS restricted | ☐ OK ☐ N/A | |
 
-## Dependências
+## Dependencies
 
-| # | Verificação | Resultado | Notas |
-|---|-------------|-----------|-------|
-| 15 | `dotnet list package --vulnerable` | ☐ OK ☐ Falha | |
-| 16 | Imagens Docker base actualizadas | ☐ OK ☐ Pendente | |
+| # | Verification | Result | Notes |
+|---|-------------|--------|-------|
+| 15 | `dotnet list package --vulnerable` | ☐ OK ☐ Fail | |
+| 16 | Base Docker images updated | ☐ OK ☐ Pending | |
 
-## Regulatório
+## Regulatory
 
-| # | Verificação | Resultado | Notas |
-|---|-------------|-----------|-------|
-| 17 | OpenAPI/ReDoc só em Development | ☐ OK ☐ Falha | |
-| 18 | Bearer `dev` desactivado em produção | ☐ OK ☐ Verificar | |
-| 19 | Tenant isolation (RLS/filter) | ☐ OK ☐ Parcial | |
+| # | Verification | Result | Notes |
+|---|-------------|--------|-------|
+| 17 | OpenAPI/ReDoc only in Development | ☐ OK ☐ Fail | |
+| 18 | Bearer `dev` disabled in production | ☐ OK ☐ Verify | |
+| 19 | Tenant isolation (RLS/filter) | ☐ OK ☐ Partial | |
 
 ---
 
-**Data teste:** __________ **Executor:** __________ **Metodologia:** __________
+**Test date:** __________ **Tester:** __________ **Methodology:** __________
 
-**Findings críticos em aberto:** ☐ Nenhum ☐ Sim (listar abaixo)
+**Critical findings open:** ☐ None ☐ Yes (list below)
 
-**Aprovado para homologação:** ☐ Sim ☐ Não **Assinatura CISO:** __________
+**Approved for staging:** ☐ Yes ☐ No **CISO signature:** __________

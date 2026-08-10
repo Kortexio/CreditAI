@@ -1,55 +1,55 @@
-# 📄 Configuração de OCR e AI Document Parsing
+# 📄 OCR and AI Document Parsing Configuration
 
-## ⚠️ Estado Atual
+## ⚠️ Current Status
 
-A aplicação está usando **implementações STUB** para OCR e parsing de documentos.
+The application is using **STUB implementations** for OCR and document parsing.
 
-**Funcionamento:**
-- ✅ Interface funcional para upload de documentos
-- ✅ Simulação de extração de texto (dados de demonstração)
-- ✅ Simulação de parsing com IA (extração baseada em palavras-chave)
-- ✅ Todos os fluxos funcionam para testes e demonstrações
+**Operation:**
+- ✅ Functional interface for document upload
+- ✅ Simulated text extraction (demo data)
+- ✅ Simulated AI parsing (keyword-based extraction)
+- ✅ All flows work for testing and demonstrations
 
-**Limitações:**
-- ❌ Não extrai texto real de PDFs/imagens
-- ❌ Não usa IA real para parsing inteligente
+**Limitations:**
+- ❌ Does not extract real text from PDFs/images
+- ❌ Does not use real AI for intelligent parsing
 
 ---
 
-## 🔧 Configuração para Produção
+## 🔧 Production Configuration
 
-Para usar **extração real** de dados, é necessário instalar e configurar:
+To use **real** data extraction, you need to install and configure:
 
-### 1️⃣ Tesseract OCR (Extração de Texto)
+### 1️⃣ Tesseract OCR (Text Extraction)
 
-#### Instalação no Windows:
+#### Windows Installation:
 
-1. **Baixar o instalador:**
+1. **Download the installer:**
    ```
    https://github.com/UB-Mannheim/tesseract/wiki
    ```
-   - Escolher a versão mais recente (ex: `tesseract-ocr-w64-setup-5.3.3.20231005.exe`)
+   - Choose the latest version (e.g., `tesseract-ocr-w64-setup-5.3.3.20231005.exe`)
 
-2. **Instalar Tesseract:**
-   - Executar o instalador
-   - Durante a instalação, **selecionar idiomas adicionais**: `Portuguese` (por)
-   - Caminho padrão: `C:\Program Files\Tesseract-OCR\`
+2. **Install Tesseract:**
+   - Run the installer
+   - During installation, **select additional languages**: `Portuguese` (por)
+   - Default path: `C:\Program Files\Tesseract-OCR\`
 
-3. **Adicionar ao PATH (opcional mas recomendado):**
-   - Painel de Controle → Sistema → Configurações avançadas → Variáveis de Ambiente
-   - Adicionar `C:\Program Files\Tesseract-OCR` à variável `Path`
+3. **Add to PATH (optional but recommended):**
+   - Control Panel → System → Advanced settings → Environment Variables
+   - Add `C:\Program Files\Tesseract-OCR` to `Path` variable
 
-4. **Copiar tessdata para o projeto:**
+4. **Copy tessdata to project:**
    ```powershell
-   # Na raiz do projeto CreditAI
+   # In CreditAI project root
    mkdir tessdata
    
-   # Copiar arquivos de idioma
+   # Copy language files
    Copy-Item "C:\Program Files\Tesseract-OCR\tessdata\por.traineddata" .\tessdata\
    Copy-Item "C:\Program Files\Tesseract-OCR\tessdata\eng.traineddata" .\tessdata\
    ```
 
-#### Instalação no Linux/macOS:
+#### Linux/macOS Installation:
 
 ```bash
 # Ubuntu/Debian
@@ -58,124 +58,124 @@ sudo apt-get install tesseract-ocr tesseract-ocr-por
 # macOS
 brew install tesseract tesseract-lang
 
-# Copiar tessdata
+# Copy tessdata
 mkdir tessdata
 cp /usr/share/tesseract-ocr/5/tessdata/por.traineddata ./tessdata/
 ```
 
 ---
 
-### 2️⃣ Ollama (AI/LLM Local)
+### 2️⃣ Ollama (Local AI/LLM)
 
-#### Instalação no Windows:
+#### Windows Installation:
 
-1. **Baixar Ollama:**
+1. **Download Ollama:**
    ```
    https://ollama.ai/download/windows
    ```
 
-2. **Instalar e iniciar:**
+2. **Install and start:**
    ```powershell
-   # Ollama roda como serviço
-   # Após instalação, verificar:
+   # Ollama runs as a service
+   # After installation, verify:
    ollama list
    ```
 
-3. **Baixar modelo recomendado:**
+3. **Download recommended model:**
    ```powershell
-   # Modelo pequeno e eficiente para parsing (4GB)
+   # Small and efficient parsing model (4GB)
    ollama pull llama3.2
    
-   # OU modelo maior com melhor precisão (7GB)
+   # OR larger model with better accuracy (7GB)
    ollama pull mistral
    ```
 
-4. **Verificar que está rodando:**
+4. **Verify it's running:**
    ```powershell
    ollama list
-   # Deve mostrar os modelos instalados
+   # Should show installed models
    
    curl http://localhost:11434/api/tags
-   # Deve retornar JSON com lista de modelos
+   # Should return JSON with model list
    ```
 
-#### Instalação no Linux/macOS:
+#### Linux/macOS Installation:
 
 ```bash
-# Download e instalação
+# Download and installation
 curl -fsSL https://ollama.ai/install.sh | sh
 
-# Baixar modelo
+# Download model
 ollama pull llama3.2
 
-# Verificar
+# Verify
 ollama list
 ```
 
 ---
 
-### 3️⃣ Ativar Implementações de Produção
+### 3️⃣ Activate Production Implementations
 
-Editar `src/CreditAI.Infrastructure/DependencyInjection.cs`:
+Edit `src/CreditAI.Infrastructure/DependencyInjection.cs`:
 
 ```csharp
-// COMENTAR as linhas STUB:
+// COMMENT OUT the STUB lines:
 // services.AddScoped<IDocumentOcrService, StubOcrService>();
 // services.AddScoped<IDocumentParsingService, StubDocumentParsingService>();
 
-// DESCOMENTAR as linhas de PRODUÇÃO:
+// UNCOMMENT the PRODUCTION lines:
 services.AddScoped<IDocumentOcrService, TesseractOcrService>();
 services.AddScoped<IDocumentParsingService, OllamaDocumentParsingService>();
 ```
 
 ---
 
-### 4️⃣ Testar a Configuração
+### 4️⃣ Test the Configuration
 
 ```powershell
-# 1. Reiniciar a API
+# 1. Restart the API
 cd c:\Development\CreditAI\src\CreditAI.API
 dotnet run
 
-# 2. No navegador, criar um pedido de crédito
-# 3. Ir para "Upload documentos"
-# 4. Fazer upload de:
-#    - PDF com texto (ex: extrato bancário, certidão CRC)
-#    - Imagem com texto (ex: screenshot de documento)
-# 5. Verificar que o texto é extraído corretamente
-# 6. Verificar que campos são identificados automaticamente
+# 2. In browser, create a credit request
+# 3. Go to "Upload documents"
+# 4. Upload:
+#    - PDF with text (e.g., bank statement, CRC certificate)
+#    - Image with text (e.g., document screenshot)
+# 5. Verify text is extracted correctly
+# 6. Verify fields are identified automatically
 ```
 
 ---
 
-## 📊 Comparação: Stub vs Produção
+## 📊 Comparison: Stub vs Production
 
-| Aspecto | Stub (Atual) | Produção (Tesseract + Ollama) |
-|---------|--------------|-------------------------------|
-| **Instalação** | ✅ Pronta (sem dependências) | ⚠️ Requer instalação manual |
-| **Upload de documentos** | ✅ Funciona | ✅ Funciona |
-| **Extração de texto** | ⚠️ Simulada (texto fixo) | ✅ **Real** (OCR do documento) |
-| **Parsing com IA** | ⚠️ Regex simples | ✅ **IA real** (contexto, inferência) |
-| **Precisão** | ~60% (palavras-chave) | ~85-95% (LLM) |
-| **Offline** | ✅ Sim | ✅ Sim (ambos locais) |
-| **Custo** | €0 | €0 (após instalação inicial) |
-| **Velocidade** | Instantâneo | 2-5s por documento |
-| **Uso para demo** | ✅ Perfeito | ✅ Opcional |
-| **Uso em produção** | ❌ Não recomendado | ✅ Recomendado |
+| Aspect | Stub (Current) | Production (Tesseract + Ollama) |
+|--------|---------------|-------------------------------|
+| **Installation** | ✅ Ready (no dependencies) | ⚠️ Requires manual installation |
+| **Document upload** | ✅ Works | ✅ Works |
+| **Text extraction** | ⚠️ Simulated (fixed text) | ✅ **Real** (document OCR) |
+| **AI parsing** | ⚠️ Simple regex | ✅ **Real AI** (context, inference) |
+| **Accuracy** | ~60% (keywords) | ~85-95% (LLM) |
+| **Offline** | ✅ Yes | ✅ Yes (both local) |
+| **Cost** | €0 | €0 (after initial installation) |
+| **Speed** | Instant | 2-5s per document |
+| **Use for demo** | ✅ Perfect | ✅ Optional |
+| **Production use** | ❌ Not recommended | ✅ Recommended |
 
 ---
 
-## 🎯 Recomendação
+## 🎯 Recommendation
 
-### Para Demonstrações/Testes:
-- ✅ **Usar implementação STUB** (atual)
-- Vantagens: pronto, rápido, sem dependências
-- Desvantagem: não funciona com documentos reais
+### For Demonstrations/Tests:
+- ✅ **Use STUB implementation** (current)
+- Advantages: ready, fast, no dependencies
+- Disadvantage: does not work with real documents
 
-### Para Produção:
-- ✅ **Instalar Tesseract + Ollama**
-- Vantagens: extração real, IA inteligente, offline
-- Investimento: ~30 min de setup inicial
+### For Production:
+- ✅ **Install Tesseract + Ollama**
+- Advantages: real extraction, intelligent AI, offline
+- Investment: ~30 min initial setup
 
 ---
 
@@ -183,69 +183,69 @@ dotnet run
 
 ### "Tesseract engine not found"
 ```powershell
-# Verificar instalação
+# Verify installation
 Test-Path "C:\Program Files\Tesseract-OCR\tesseract.exe"
 
-# Verificar tessdata
+# Verify tessdata
 Test-Path "c:\Development\CreditAI\tessdata\por.traineddata"
 
-# Se falhar, recopiar tessdata
+# If fails, recopy tessdata
 Copy-Item "C:\Program Files\Tesseract-OCR\tessdata\*" .\tessdata\ -Force
 ```
 
 ### "Ollama connection refused"
 ```powershell
-# Verificar se Ollama está rodando
+# Check if Ollama is running
 Get-Process | Where-Object { $_.ProcessName -like "*ollama*" }
 
-# Iniciar manualmente (se necessário)
+# Start manually (if needed)
 ollama serve
 
-# Testar endpoint
+# Test endpoint
 curl http://localhost:11434/api/tags
 ```
 
-### "LLM retornou resposta vazia"
+### "LLM returned empty response"
 ```powershell
-# Verificar que modelo está baixado
+# Verify model is downloaded
 ollama list
 
-# Testar modelo diretamente
-ollama run llama3.2 "Olá, você está funcionando?"
+# Test model directly
+ollama run llama3.2 "Hello, are you working?"
 
-# Se necessário, re-baixar
+# If needed, re-download
 ollama pull llama3.2
 ```
 
-### Texto extraído está em inglês
-- Verificar que `por.traineddata` está no tessdata/
-- No código `TesseractOcrService.cs`, linha 118, deve estar `"por"` (português)
+### Extracted text is in English
+- Verify that `por.traineddata` is in tessdata/
+- In `TesseractOcrService.cs` code, line 118, should be `"por"` (Portuguese)
 
 ---
 
-## 📚 Referências
+## 📚 References
 
 - **Tesseract OCR:** https://github.com/tesseract-ocr/tesseract
 - **Ollama:** https://ollama.ai/
-- **Modelos LLM:** https://ollama.ai/library
+- **LLM Models:** https://ollama.ai/library
 - **Tesseract.NET:** https://github.com/charlesw/tesseract
 
 ---
 
-## ✅ Checklist de Setup Completo
+## ✅ Complete Setup Checklist
 
-- [ ] Tesseract instalado (`tesseract --version`)
-- [ ] Idioma português instalado (`por.traineddata`)
-- [ ] Tessdata copiado para projeto (`./tessdata/por.traineddata`)
-- [ ] Ollama instalado (`ollama --version`)
-- [ ] Modelo baixado (`ollama list` mostra llama3.2 ou mistral)
-- [ ] Ollama rodando (`curl http://localhost:11434/api/tags`)
-- [ ] `DependencyInjection.cs` atualizado (implementações de produção)
-- [ ] API reiniciada
-- [ ] Teste com documento real → texto extraído corretamente
-- [ ] Teste com documento real → campos identificados pela IA
+- [ ] Tesseract installed (`tesseract --version`)
+- [ ] Portuguese language installed (`por.traineddata`)
+- [ ] Tessdata copied to project (`./tessdata/por.traineddata`)
+- [ ] Ollama installed (`ollama --version`)
+- [ ] Model downloaded (`ollama list` shows llama3.2 or mistral)
+- [ ] Ollama running (`curl http://localhost:11434/api/tags`)
+- [ ] `DependencyInjection.cs` updated (production implementations)
+- [ ] API restarted
+- [ ] Test with real document → text extracted correctly
+- [ ] Test with real document → fields identified by AI
 
 ---
 
-**Status Atual:** ✅ Aplicação funcional com implementações STUB  
-**Próximo Passo:** Instalar Tesseract + Ollama para extração real (opcional)
+**Current Status:** ✅ Application functional with STUB implementations  
+**Next Step:** Install Tesseract + Ollama for real extraction (optional)

@@ -1,16 +1,16 @@
-# F5 — Competitivo (checklist 100%)
+# F5 — Competitive (100% Checklist)
 
-- [x] Early warning indicators (EWI) pós-concessão — atrasos, DSTI, open banking, override
-- [x] `PostConcessionMonitoringService` + API `MonitoringController` (sinais, watchlist, batch, evaluate)
-- [x] Watchlist ativa + escalonamento para human review em sinais HIGH
-- [x] `EarlyWarningBatchRunner` + hosted service para avaliação periódica
-- [x] Exportação supervisor (`SupervisorExportService`, KPIs AML/EWI/drift/watchlist)
-- [x] Exportação CIRBE ibérica stub (`CirbeExportService`, formato `CIRBE-STUB-1.0`)
-- [x] Dashboard de risco (`RiskDashboardService`, `RiskDashboardController`, KPIs na home)
+- [x] Post-approval early warning indicators (EWI) — arrears, DSTI, open banking, override
+- [x] `PostConcessionMonitoringService` + API `MonitoringController` (signals, watchlist, batch, evaluate)
+- [x] Active watchlist + escalation to human review on HIGH signals
+- [x] `EarlyWarningBatchRunner` + hosted service for periodic evaluation
+- [x] Supervisor export (`SupervisorExportService`, AML/EWI/drift/watchlist KPIs)
+- [x] Iberian CIRBE export stub (`CirbeExportService`, format `CIRBE-STUB-1.0`)
+- [x] Risk dashboard (`RiskDashboardService`, `RiskDashboardController`, KPIs on home)
 - [x] UI: `Monitoring.razor`, `Regulatory.razor` (supervisor + CIRBE)
-- [x] Política centralizada: `CompetitiveMonitoringPolicy`
-- [x] Auditoria append-only: `CIRBE_EXPORT_BUILT`, `SUPERVISOR_EXPORT_BUILT`, `EWI_*`, `WATCHLIST_ADDED`
-- [x] Testes: `EarlyWarningMonitoringTests`, `EarlyWarningBatchRunnerTests`, `SupervisorExportTests`, `OperationalHealthAndCirbeTests`, `F5CompletionTests`
-- [x] Política documentada: `docs/compliance/post-concession-monitoring-policy.md`
+- [x] Centralized policy: `CompetitiveMonitoringPolicy`
+- [x] Append-only audit: `CIRBE_EXPORT_BUILT`, `SUPERVISOR_EXPORT_BUILT`, `EWI_*`, `WATCHLIST_ADDED`
+- [x] Tests: `EarlyWarningMonitoringTests`, `EarlyWarningBatchRunnerTests`, `SupervisorExportTests`, `OperationalHealthAndCirbeTests`, `F5CompletionTests`
+- [x] Documented policy: `docs/compliance/post-concession-monitoring-policy.md`
 
-**F5: 100%** no repositório (CIRBE/UIF produção = integração portal regulador por tenant).
+**F5: 100%** in repository (production CIRBE/FIU = regulator portal integration per tenant).

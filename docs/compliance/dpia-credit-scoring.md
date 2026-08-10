@@ -1,34 +1,34 @@
-# DPIA — Scoring de crédito assistido (CreditAI)
+# DPIA — AI-Assisted Credit Scoring (CreditAI)
 
-**Estado:** Rascunho para revisão DPO | **Sistema:** CreditAI (alto risco EU AI Act Anexo III §5(b))
+**Status:** Draft for DPO review | **System:** CreditAI (high-risk EU AI Act Annex III §5(b))
 
-## Finalidade
+## Purpose
 
-Avaliação de solvabilidade e risco de crédito com decisão final humana; scoring determinístico; narrativa LLM opcional e grounded.
+Creditworthiness and credit risk assessment with final human decision; deterministic scoring; optional grounded LLM narrative.
 
-## Base legal
+## Legal basis
 
-- Art. 6(1)(b) — contrato / diligências pré-contratuais
-- Art. 6(1)(c) — obrigações legais (AML, solvabilidade, CRC)
-- Consentimentos registados no intake (`CONSENT_RECORDED`)
+- Art. 6(1)(b) — contract / pre-contractual measures
+- Art. 6(1)(c) — legal obligations (AML, solvency, CRC)
+- Consents recorded at intake (`CONSENT_RECORDED`)
 
 ## Art. 22
 
-Revisão humana significativa para consumo com decisão adversa ou PD acima do apetite; `ReviewDurationMs` auditado.
+Meaningful human review for consumer applications with adverse decision or PD above risk appetite; `ReviewDurationMs` audited.
 
-## Minimização
+## Data minimization
 
-Features documentadas no model card; sem categorias Art. 9 RGPD; teste de fairness em `ml/validation/fairness_check.py`.
+Features documented in model card; no GDPR (RGPD) Art. 9 special categories; fairness test in `ml/validation/fairness_check.py`.
 
-## Subprocessadores
+## Sub-processors
 
-Providers configuráveis (Yapily, Orbis, etc.); LLM on-premise (Ollama) — sem cloud generativa por defeito em produção.
+Configurable providers (Yapily, Orbis, etc.); on-premise LLM (Ollama) — no cloud generative AI by default in production.
 
-## Riscos e mitigações
+## Risks and mitigations
 
-| Risco | Mitigação |
+| Risk | Mitigation |
 |-------|-----------|
-| Decisão automatizada indevida | Gate Art. 22 + fila human review |
-| Viés discriminatório | Fairness gate + monitorização |
-| Falha de modelo | MRM, challenger, drift PSI |
-| Fuga de dados | RLS tenant, auditoria append-only |
+| Unlawful automated decision | Art. 22 gate + human review queue |
+| Discriminatory bias | Fairness gate + monitoring |
+| Model failure | MRM, challenger, PSI drift |
+| Data breach | Tenant RLS, append-only audit |

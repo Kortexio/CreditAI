@@ -1,15 +1,15 @@
-# RoPA — Registo de atividades de tratamento (extrato CreditAI)
+# RoPA — Record of Processing Activities (CreditAI excerpt)
 
-| Campo | Valor |
-|-------|--------|
-| Atividade | Scoring e decisão de crédito assistida |
-| Responsável | Instituição de crédito (controlador) |
-| Categorias de dados | Identificação, financeiros, comportamento CRC, open banking (com consentimento) |
-| Titulares | Clientes pessoas singulares e representantes de empresas |
-| Finalidade | Concessão e gestão de crédito |
-| Base legal | Contrato; obrigação legal; consentimento (open banking) |
-| Prazo conservação | Conforme política de retenção institucional |
-| Medidas segurança | RBAC, RLS, auditoria imutável, mTLS BPnet |
-| Transferências | UE; LLM on-premise sem transferência para modelos cloud |
+| Field | Value |
+|-------|-------|
+| Activity | AI-assisted credit scoring and decision |
+| Controller | Credit institution (controller) |
+| Data categories | Identification, financial, CRC behavior, open banking (with consent) |
+| Data subjects | Individual customers and company representatives |
+| Purpose | Credit origination and management |
+| Legal basis | Contract; legal obligation; consent (open banking) |
+| Retention period | Per institutional retention policy |
+| Security measures | RBAC, RLS, immutable audit, mTLS BPnet |
+| Transfers | EU; on-premise LLM without transfer to cloud models |
 
-Atividades relacionadas: AML (World-Check), reporte CRC/UIF — ver módulos AML e Regulatory no sistema.
+Related activities: AML (World-Check), CRC/UIF reporting — see AML and Regulatory modules in system.

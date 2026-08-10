@@ -21,7 +21,7 @@ foreach (var version in requiredProduction)
     try
     {
         validator.EnsureModelCardExists($"repo://ml/model_cards/{version}.md");
-        Console.WriteLine($"OK model card producao: {version}");
+        Console.WriteLine($"OK production model card: {version}");
     }
     catch (Exception ex)
     {
@@ -51,18 +51,18 @@ if (Directory.Exists(cardsDir))
 }
 else
 {
-    errors.Add($"Diretorio em falta: {cardsDir}");
+    errors.Add($"Missing directory: {cardsDir}");
 }
 
 if (errors.Count > 0)
 {
-    Console.Error.WriteLine("Gate MRM CI falhou:");
+    Console.Error.WriteLine("MRM CI gate failed:");
     foreach (var err in errors)
         Console.Error.WriteLine($"  - {err}");
     return 1;
 }
 
-Console.WriteLine("Gate MRM CI: todos os model cards validos.");
+Console.WriteLine("MRM CI gate: all model cards valid.");
 return 0;
 
 static string? FindRepoRoot(string[] args)

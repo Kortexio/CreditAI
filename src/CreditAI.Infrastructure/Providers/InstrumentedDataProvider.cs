@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace CreditAI.Infrastructure.Providers;
 
 /// <summary>
-/// Decorator de telemetria operacional (latencia e falhas de providers — blueprint §16).
+/// Operational telemetry decorator (provider latency and failures).
 /// </summary>
 public sealed class InstrumentedDataProvider : IDataProvider
 {

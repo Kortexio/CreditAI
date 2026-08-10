@@ -1,10 +1,10 @@
-# CreditAI - Arquitetura e Pipeline Lógico
+# CreditAI - Architecture and Logical Pipeline
 
-## 📐 Visão Geral da Arquitetura
+## 📐 Architecture Overview
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                        CAMADA DE APRESENTAÇÃO                        │
+│                        PRESENTATION LAYER                            │
 ├─────────────────────────────────────────────────────────────────────┤
 │  ┌──────────────────────┐         ┌──────────────────────┐         │
 │  │   CreditAI.Web       │         │    CreditAI.API      │         │
@@ -16,23 +16,23 @@
               └───────────────┬───────────────┘
                               │
 ┌─────────────────────────────▼────────────────────────────────────────┐
-│                      CAMADA DE APLICAÇÃO                              │
+│                      APPLICATION LAYER                                │
 ├───────────────────────────────────────────────────────────────────────┤
-│  CreditAI.Application (Abstrações, DTOs, Interfaces)                 │
+│  CreditAI.Application (Abstractions, DTOs, Interfaces)               │
 │  • ICollectionAgent                • INarrativeWriter                │
 │  • IScoringEngine                  • IManualDataEntryService         │
-│  • ICreditDecisionPipeline         • IDocumentOcrService (NOVO)      │
-│  • IDocumentParsingService (NOVO)  • IAuditLogService                │
+│  • ICreditDecisionPipeline         • IDocumentOcrService (NEW)       │
+│  • IDocumentParsingService (NEW)   • IAuditLogService                │
 └───────────────────────────┬───────────────────────────────────────────┘
                             │
 ┌───────────────────────────▼───────────────────────────────────────────┐
-│                      CAMADA DE INFRAESTRUTURA                         │
+│                      INFRASTRUCTURE LAYER                             │
 ├───────────────────────────────────────────────────────────────────────┤
-│  CreditAI.Infrastructure (Implementações Concretas)                   │
+│  CreditAI.Infrastructure (Concrete Implementations)                   │
 │                                                                       │
 │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
 │  │   Pipeline      │  │    Agents       │  │   Integrations  │     │
-│  │   Orchestrator  │  │   (6 tipos)     │  │   (11 fontes)   │     │
+│  │   Orchestrator  │  │   (6 types)     │  │   (11 sources)  │     │
 │  └─────────────────┘  └─────────────────┘  └─────────────────┘     │
 │                                                                       │
 │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
@@ -42,17 +42,17 @@
 └───────────────────────────┬───────────────────────────────────────────┘
                             │
 ┌───────────────────────────▼───────────────────────────────────────────┐
-│                      CAMADA DE DOMÍNIO                                │
+│                      DOMAIN LAYER                                     │
 ├───────────────────────────────────────────────────────────────────────┤
-│  CreditAI.Domain (Entidades, Value Objects, Enums)                   │
+│  CreditAI.Domain (Entities, Value Objects, Enums)                    │
 │  • CreditRequestEntity  • ApplicantSegment  • DecisionOutcome        │
 │  • AuditLogEntity       • ApplicantMarket   • ModelRegistryEntry     │
 └───────────────────────────┬───────────────────────────────────────────┘
                             │
 ┌───────────────────────────▼───────────────────────────────────────────┐
-│                      CAMADA DE DADOS                                  │
+│                      DATA LAYER                                       │
 ├───────────────────────────────────────────────────────────────────────┤
-│  PostgreSQL 9.0 (localhost:5432)                                 │
+│  PostgreSQL 9.0 (localhost:5432)                                      │
 │  • credit_requests              • manual_data_entries                │
 │  • audit_logs (hash chain)      • model_registry_entries             │
 │  • early_warning_signals        • AspNetUsers (Identity)             │
@@ -61,50 +61,50 @@
 
 ---
 
-## 🔄 Pipeline Principal - Credit Decision Pipeline
+## 🔄 Main Pipeline - Credit Decision Pipeline
 
-### **Fase 1: INTAKE (Entrada de Pedido)**
+### **Phase 1: INTAKE (Request Entry)**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  INTAKE - Recepção do Pedido de Crédito                        │
+│  INTAKE - Credit Request Reception                             │
 └─────────────────────────────────────────────────────────────────┘
 
-Entrada (UI/API)
+Entry (UI/API)
     ↓
 ┌─────────────────────────────────┐
 │ CreditRequestIntakeService      │
 │                                 │
-│ • Valida dados básicos          │
-│ • Resolve ApplicantMarket       │
+│ • Validates basic data          │
+│ • Resolves ApplicantMarket      │
 │   (IberianMarketPolicy)         │
-│ • Cria CreditRequestEntity      │
-│ • Persiste no PostgreSQL        │
-│ • Retorna RequestId (GUID)      │
+│ • Creates CreditRequestEntity   │
+│ • Persists to PostgreSQL        │
+│ • Returns RequestId (GUID)      │
 └─────────────────┬───────────────┘
                   │
                   ▼
-        [Request ID Gerado]
+        [Request ID Generated]
                   │
                   ▼
     Trigger: CreditDecisionPipeline
 ```
 
-**Componentes:**
+**Components:**
 - `ICreditRequestIntakeService` (Interface)
-- `CreditRequestIntakeService` (Implementação)
-- `IberianMarketPolicy` (Lógica de mercado PT/ES)
-- `ApplicantMarketCodes` (Conversão enum ↔ string)
+- `CreditRequestIntakeService` (Implementation)
+- `IberianMarketPolicy` (PT/ES market logic)
+- `ApplicantMarketCodes` (enum ↔ string conversion)
 
 **Output:** `RequestId` (GUID)
 
 ---
 
-### **Fase 2: CONSULTA REGULATÓRIA**
+### **Phase 2: REGULATORY CONSULTATION**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  REGULATORY CREDIT BUREAU - Consulta Obrigatória               │
+│  REGULATORY CREDIT BUREAU - Mandatory Consultation             │
 └─────────────────────────────────────────────────────────────────┘
 
 Request ID
@@ -125,38 +125,38 @@ Request ID
                   │
         ┌─────────┴─────────┐
         │                   │
-    [Sucesso]          [Falha]
+    [Success]          [Failure]
         │                   │
         ▼                   ▼
 CrcConsultationResult  ManualDataRequired
     (incidents)          (CRC/CIRBE)
         │
         ▼
-[Pipeline Continua]
+[Pipeline Continues]
 ```
 
-**Componentes:**
+**Components:**
 - `IBpnetCrcClient` (Portugal)
 - `ICirbeGateway` (Spain)
 - `StubCrcClient` / `BpnetCrcClient`
 - `StubCirbeGateway` / `BdeCirbeGateway`
 - `IManualDataEntryService` (Fallback)
 
-**Output:** `CrcConsultationResult?` ou `ManualDataRequiredException`
+**Output:** `CrcConsultationResult?` or `ManualDataRequiredException`
 
 ---
 
-### **Fase 3: COLETA DE DADOS EXTERNOS**
+### **Phase 3: EXTERNAL DATA COLLECTION**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  EXTERNAL DATA PROVIDERS - Coleta Paralela (11 fontes)         │
+│  EXTERNAL DATA PROVIDERS - Parallel Collection (11 sources)    │
 └─────────────────────────────────────────────────────────────────┘
 
 CrcConsultationResult
     ↓
 ┌──────────────────────────────────────────────────────────────┐
-│  Para cada IDataProvider configurado:                         │
+│  For each configured IDataProvider:                           │
 │                                                               │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐         │
 │  │  Yapily     │  │  Orbis      │  │  SABI       │         │
@@ -179,16 +179,16 @@ CrcConsultationResult
                            │
                 ┌──────────┴──────────┐
                 │                     │
-            [Sucesso]             [Falha/Vazio]
+            [Success]             [Failure/Empty]
                 │                     │
                 ▼                     ▼
     Dictionary<string,          ManualDataRequired
-    IReadOnlyDictionary         (SourceKey específico)
+    IReadOnlyDictionary         (specific SourceKey)
     <string, double>>
     (ProviderMetricsBySource)
 ```
 
-**Padrão IDataProvider:**
+**IDataProvider Pattern:**
 ```csharp
 public interface IDataProvider
 {
@@ -198,25 +198,25 @@ public interface IDataProvider
 }
 ```
 
-**Política de Fallback:**
-- Se `success == false` → `RecordFailureAsync` → Manual Data Required
-- Se `metrics.Count == 0` → `RecordEmptyAsync` → Manual Data Required
-- Se campos obrigatórios ausentes → `RecordIncompleteAsync` → Manual Data Required
+**Fallback Policy:**
+- If `success == false` → `RecordFailureAsync` → Manual Data Required
+- If `metrics.Count == 0` → `RecordEmptyAsync` → Manual Data Required
+- If required fields missing → `RecordIncompleteAsync` → Manual Data Required
 
-**Componentes:**
-- 11 implementações `IDataProvider` (Stub + Production)
-- `ManualDataEntryPolicy` (Define campos por fonte)
-- `IntegrationServiceCollectionExtensions` (Registro DI)
+**Components:**
+- 11 `IDataProvider` implementations (Stub + Production)
+- `ManualDataEntryPolicy` (Field definitions per source)
+- `IntegrationServiceCollectionExtensions` (DI registration)
 
-**Output:** `ProviderMetricsBySource` (Dictionary) ou exceção
+**Output:** `ProviderMetricsBySource` (Dictionary) or exception
 
 ---
 
-### **Fase 4: ORQUESTRAÇÃO DE AGENTES IA**
+### **Phase 4: AI AGENT ORCHESTRATION**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  COLLECTION AGENTS - Normalização e Feature Engineering        │
+│  COLLECTION AGENTS - Normalization and Feature Engineering     │
 └─────────────────────────────────────────────────────────────────┘
 
 CRC + ProviderMetrics
@@ -224,10 +224,10 @@ CRC + ProviderMetrics
 ┌──────────────────────────────────────────────────────────────┐
 │  ICollectionAgentOrchestrator                                 │
 │                                                               │
-│  Contexto de Coleta:                                          │
+│  Collection Context:                                          │
 │  • RequestId, Segment, Amount, Term, Purpose                  │
 │  • RegulatoryCreditResult (CRC/CIRBE)                         │
-│  • ProviderMetricsBySource (11 fontes)                        │
+│  • ProviderMetricsBySource (11 sources)                       │
 └───────────────────────┬──────────────────────────────────────┘
                         │
         ┌───────────────┼───────────────┐
@@ -271,18 +271,18 @@ CRC + ProviderMetrics
         • Flags
 ```
 
-**Cada Agente:**
-- Recebe `CollectionContext`
-- Normaliza dados da sua especialidade
-- Retorna `AgentData` com campos padronizados
-- Calcula qualidade de dados (0.0-1.0)
-- Adiciona flags se necessário
+**Each Agent:**
+- Receives `CollectionContext`
+- Normalizes data from its specialty
+- Returns `AgentData` with standardized fields
+- Calculates data quality (0.0-1.0)
+- Adds flags if necessary
 
-**Output:** `AgentCollectionResult` com 50+ features normalizadas
+**Output:** `AgentCollectionResult` with 50+ normalized features
 
 ---
 
-### **Fase 5: FEATURE ENGINEERING E MAPPING**
+### **Phase 5: FEATURE ENGINEERING AND MAPPING**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -294,7 +294,7 @@ MergedFields (from agents) + ProviderMetrics
 ┌──────────────────────────────────────────────────────────────┐
 │  ProviderMetricsFeatureMapper.Apply()                        │
 │                                                               │
-│  1. Base features (agents): 30-40 campos                      │
+│  1. Base features (agents): 30-40 fields                      │
 │  2. Provider-specific metrics:                                │
 │     • moodys_edf_pd → probability_of_default                  │
 │     • esg_risk_score → esg_overall_score                      │
@@ -309,23 +309,23 @@ MergedFields (from agents) + ProviderMetrics
                         │
                         ▼
         Feature Vector (Dictionary<string, double>)
-        Exemplo: 52 features total
+        Example: 52 features total
 ```
 
-**Mapeamento por Segmento:**
+**Mapping by Segment:**
 - **Consumer:** ~25 features (income, stability, CRC)
 - **SME:** ~45 features (financial, behavioral, sector)
 - **Corporate:** ~52 features (full suite + Moody's + ESG)
 
-**Output:** Feature vector completo
+**Output:** Complete feature vector
 
 ---
 
-### **Fase 6: SCORING (Machine Learning)**
+### **Phase 6: SCORING (Machine Learning)**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  ML SCORING ENGINE - Probabilidade de Default                  │
+│  ML SCORING ENGINE - Probability of Default                    │
 └─────────────────────────────────────────────────────────────────┘
 
 Feature Vector + Segment
@@ -363,7 +363,7 @@ Feature Vector + Segment
             • ModelVersion
 ```
 
-**Fórmula PD (SME/Corporate):**
+**PD Formula (SME/Corporate):**
 ```
 Base_PD = sigmoid(score_logit)
 If Moody's EDF available:
@@ -376,7 +376,7 @@ Else:
 
 ---
 
-### **Fase 7: SOLVENCY ASSESSMENT**
+### **Phase 7: SOLVENCY ASSESSMENT**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -388,13 +388,13 @@ ScoringResult + CRC + Features
 ┌──────────────────────────────────────────────────────────────┐
 │  ISolvencyAssessor (DeterministicSolvencyAssessor)           │
 │                                                               │
-│  Regras por Fase (F1-F5):                                     │
+│  Rules per Phase (F1-F5):                                     │
 │                                                               │
 │  F1 - High Risk Block                                         │
 │    • PD_12m > MaxPd12mConsumer (0.12)                         │
 │    • CRC active incidents > 0                                 │
 │    • World-Check sanctions hit                                │
-│    → Outcome: DECLINE (automático)                            │
+│    → Outcome: DECLINE (automatic)                             │
 │                                                               │
 │  F2 - Income/Capacity                                         │
 │    • Debt service coverage < 1.2                              │
@@ -416,7 +416,7 @@ ScoringResult + CRC + Features
 │    • Model not approved for segment                           │
 │    → Outcome: REFER                                           │
 │                                                               │
-│  Se nenhuma regra ativada:                                    │
+│  If no rules triggered:                                       │
 │    → Outcome: APPROVE                                         │
 └───────────────────────┬──────────────────────────────────────┘
                         │
@@ -431,11 +431,11 @@ ScoringResult + CRC + Features
 
 ---
 
-### **Fase 8: NARRATIVA IA (LLM Local)**
+### **Phase 8: AI NARRATIVE (Local LLM)**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  NARRATIVE GENERATION - Relatório em Linguagem Natural         │
+│  NARRATIVE GENERATION - Natural Language Report                │
 └─────────────────────────────────────────────────────────────────┘
 
 All Pipeline Data
@@ -444,12 +444,12 @@ All Pipeline Data
 │  INarrativeWriter (GuardedNarrativeWriter)                   │
 │                                                               │
 │  1. Construct Prompt                                          │
-│     System: "Analista de crédito sénior..."                   │
-│     User: Dados estruturados (JSON)                           │
+│     System: "Senior credit analyst..."                        │
+│     User: Structured data (JSON)                              │
 │                                                               │
 │  2. Call Ollama (Local LLM)                                   │
 │     → Model: qwen3.5:9b                                       │
-│     → Temperature: 0.1 (determinístico)                       │
+│     → Temperature: 0.1 (deterministic)                        │
 │     → Max retries: 1                                          │
 │                                                               │
 │  3. Grounding Check                                           │
@@ -458,7 +458,7 @@ All Pipeline Data
 │     • Hallucination detection                                 │
 │                                                               │
 │  4. Generate Narrative                                        │
-│     • Summary (2-3 parágrafos)                                │
+│     • Summary (2-3 paragraphs)                                │
 │     • Key strengths                                           │
 │     • Key risks                                               │
 │     • Recommendation                                          │
@@ -471,20 +471,20 @@ All Pipeline Data
             • Grounded: true/false
 ```
 
-**Segurança:**
+**Security:**
 - 100% on-premise (Ollama local)
-- Nenhum dado enviado para cloud
-- Grounding check para prevenir alucinações
+- No data sent to cloud
+- Grounding check to prevent hallucinations
 
-**Output:** Narrativa em texto (500-800 palavras)
+**Output:** Text narrative (500-800 words)
 
 ---
 
-### **Fase 9: DECISÃO FINAL E AUDITORIA**
+### **Phase 9: FINAL DECISION AND AUDIT**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  DECISION SNAPSHOT - Consolidação e Persistência               │
+│  DECISION SNAPSHOT - Consolidation and Persistence             │
 └─────────────────────────────────────────────────────────────────┘
 
 All Results
@@ -538,7 +538,7 @@ All Results
 
 ---
 
-## 🔀 Processos Paralelos e Assíncronos
+## 🔀 Parallel and Asynchronous Processes
 
 ### **1. Manual Data Entry Pipeline**
 
@@ -560,8 +560,8 @@ API/Integration Failure
 │     • Reason: "API_FAILURE" | "EMPTY" | "INCOMPLETE"          │
 │                                                               │
 │  3. Notify Analyst                                            │
-│     • Dashboard: "X dados manuais pendentes"                  │
-│     • Email (opcional)                                        │
+│     • Dashboard: "X pending manual data"                      │
+│     • Email (optional)                                        │
 │                                                               │
 │  4. Analyst Workflow:                                         │
 │     a) View form (ManualDataEntryPolicy.FieldDefinitions)     │
@@ -617,10 +617,10 @@ Upload PDF/Image
             Raw Text (unstructured)
                         │
 ┌───────────────────────┴──────────────────────────────────────┐
-│  Phase 2: AI Parsing (Intelligent Field Extraction)         │
+│  Phase 2: AI Parsing (Intelligent Field Extraction)          │
 │                                                               │
-│  OllamaDocumentParsingService                                │
-│  1. Build context-aware prompt                               │
+│  OllamaDocumentParsingService                                 │
+│  1. Build context-aware prompt                                │
 │     System: Field definitions for SourceKey                   │
 │     User: Extracted text                                      │
 │                                                               │
@@ -655,17 +655,17 @@ Upload PDF/Image
 
 ---
 
-### **3. Early Warning System (Post-Concession Monitoring)**
+### **3. Early Warning System (Post-Approval Monitoring)**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  EARLY WARNING - Monitoramento Contínuo Pós-Concessão          │
+│  EARLY WARNING - Continuous Post-Approval Monitoring           │
 └─────────────────────────────────────────────────────────────────┘
 
 Background Job (Timer: 60 min)
     ↓
 ┌──────────────────────────────────────────────────────────────┐
-│  EarlyWarningBatchHostedService                              │
+│  EarlyWarningBatchHostedService                               │
 │                                                               │
 │  1. Query Decided Requests (last 90 days)                     │
 │     • Status = APPROVED                                       │
@@ -696,17 +696,17 @@ Background Job (Timer: 60 min)
 │       • Notify analyst                                        │
 │                                                               │
 │  4. Dashboard Update                                          │
-│     • "X alertas de early warning"                            │
+│     • "X early warning alerts"                                │
 │     • Priority queue for review                               │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 **Alert Types:**
-- `NEW_CRC_INCIDENT` - Novo incidente no CRC
-- `SCORE_DEGRADATION` - Score caiu >10%
-- `PD_INCREASE` - PD aumentou >20%
-- `MOODY_DOWNGRADE` - Moody's EDF subiu
-- `PSI_DRIFT` - Drift do modelo detectado
+- `NEW_CRC_INCIDENT` - New incident in CRC
+- `SCORE_DEGRADATION` - Score dropped >10%
+- `PD_INCREASE` - PD increased >20%
+- `MOODY_DOWNGRADE` - Moody's EDF rose
+- `PSI_DRIFT` - Model drift detected
 
 ---
 
@@ -758,7 +758,7 @@ Background Job (Timer: 60 min)
 └──────────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────────────────────────────────────────┐
-│  Drift Monitoring (Continuous)                               │
+│  Drift Monitoring (Continuous)                                │
 │                                                               │
 │  IModelDriftMonitor                                           │
 │  • Runs on every new decision                                 │
@@ -771,11 +771,11 @@ Background Job (Timer: 60 min)
 
 ---
 
-## 📊 Diagrama de Estados - Credit Request
+## 📊 State Diagram - Credit Request
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  Estado do Pedido de Crédito (Lifecycle)                       │
+│  Credit Request State (Lifecycle)                               │
 └─────────────────────────────────────────────────────────────────┘
 
       [CREATED]
@@ -814,9 +814,9 @@ Background Job (Timer: 60 min)
 
 ---
 
-## 🛠️ Componentes Transversais
+## 🛠️ Cross-Cutting Components
 
-### **1. Autenticação e Autorização**
+### **1. Authentication and Authorization**
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -856,13 +856,13 @@ Background Job (Timer: 60 min)
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### **3. Telemetria e Observabilidade**
+### **3. Telemetry and Observability**
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │  Observability Stack                                          │
 │                                                               │
-│  • Application Insights (opcional)                            │
+│  • Application Insights (optional)                            │
 │  • Structured logging (ILogger)                               │
 │  • Performance counters                                       │
 │  • Health checks (/health endpoint)                           │
@@ -872,7 +872,7 @@ Background Job (Timer: 60 min)
 
 ---
 
-## 🗂️ Estrutura de Pastas
+## 🗂️ Folder Structure
 
 ```
 CreditAI/
@@ -887,7 +887,7 @@ CreditAI/
 │       ├── Pipeline/                  # Decision Pipeline
 │       ├── Scoring/                   # ML Scoring Engine
 │       ├── Narrative/                 # LLM Integration
-│       ├── DocumentProcessing/        # OCR + AI Parse (NOVO)
+│       ├── DocumentProcessing/        # OCR + AI Parse (NEW)
 │       ├── ManualData/                # Manual Entry Service
 │       ├── ModelRegistry/             # MRM Components
 │       ├── Monitoring/                # Early Warning
@@ -896,7 +896,7 @@ CreditAI/
 │   ├── CreditAI.IntegrationTests/     # 95 tests
 │   └── CreditAI.ArchitectureTests/    # Architecture validation
 ├── docs/
-│   ├── architecture-pipeline.md       # Este documento
+│   ├── architecture-pipeline.md       # This document
 │   ├── integrations.md                # Integrations guide
 │   ├── document-processing.md         # OCR + AI docs
 │   └── compliance.md                  # F1-F5 compliance
@@ -905,37 +905,37 @@ CreditAI/
 
 ---
 
-## 🎯 Resumo do Fluxo Completo
+## 🎯 Complete Flow Summary
 
 ```
-1. INTAKE → Pedido criado
-2. REGULATORY → CRC/CIRBE consultado
-3. EXTERNAL DATA → 11 fontes paralelas
-   ├─ Sucesso: continua
-   └─ Falha: manual data required
-4. AGENTS → 6 agentes normalizam
-5. FEATURES → 50+ features construídas
-6. SCORING → ML calcula PD + rating
-7. SOLVENCY → Regras F1-F5 avaliam
-8. NARRATIVE → LLM gera relatório
-9. DECISION → Snapshot consolidado
-10. AUDIT → Hash chain imutável
-11. REVIEW → Humano aprova/rejeita
-12. MONITORING → Early warning contínuo
+1. INTAKE → Request created
+2. REGULATORY → CRC/CIRBE consulted
+3. EXTERNAL DATA → 11 parallel sources
+   ├─ Success: continues
+   └─ Failure: manual data required
+4. AGENTS → 6 agents normalize
+5. FEATURES → 50+ features constructed
+6. SCORING → ML calculates PD + rating
+7. SOLVENCY → F1-F5 rules evaluate
+8. NARRATIVE → LLM generates report
+9. DECISION → Consolidated snapshot
+10. AUDIT → Immutable hash chain
+11. REVIEW → Human approves/rejects
+12. MONITORING → Continuous early warning
 ```
 
-**Tempo total:** 5-15 segundos (automático) + revisão humana
+**Total time:** 5-15 seconds (automatic) + human review
 
 ---
 
-## 📈 KPIs e Métricas
+## 📈 KPIs and Metrics
 
 ```
 Pipeline Performance:
 • Throughput: ~50-100 requests/hour
-• Success rate: >95% (com manual fallback)
+• Success rate: >95% (with manual fallback)
 • Avg processing time: 8.5 seconds
-• Manual data rate: ~15% dos pedidos
+• Manual data rate: ~15% of requests
 
 Model Performance:
 • Consumer: AUC 0.72, Gini 0.44
@@ -951,5 +951,5 @@ System Health:
 
 ---
 
-**Este documento define a arquitetura lógica completa do CreditAI.**  
-Para detalhes de implementação específicos, consultar os docs técnicos por componente.
+**This document defines the complete logical architecture of CreditAI.**  
+For specific implementation details, refer to the technical docs by component.

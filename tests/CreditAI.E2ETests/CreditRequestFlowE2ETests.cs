@@ -64,7 +64,7 @@ public sealed class CreditRequestFlowE2ETests
         var page = await context.NewPageAsync();
         await page.GotoAsync($"{_servers.WebBaseUrl}/Identity/Account/Login");
         await page.GetByLabel("Email").FillAsync("admin@creditai.local");
-        await page.GetByLabel("Password").FillAsync("Admin@1234");
+        await page.GetByLabel("Password").FillAsync("ChangeMe@1234");
         await page.GetByRole(AriaRole.Button, new() { Name = "Entrar na plataforma" }).ClickAsync();
         await page.WaitForURLAsync(url => !url.Contains("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase));
         return page;

@@ -1,17 +1,17 @@
-# ADR-001 — Separação LLM ↔ motor de scoring
+# ADR-001 — LLM ↔ Scoring Engine Separation
 
-**Estado:** Aceite
+**Status:** Accepted
 
-## Contexto
+## Context
 
-Regulamentação (Art. 22 RGPD, AI Act alto risco) exige modelo estatístico validável para PD/score; LLM generativo não é validável como motor de decisão.
+Regulation (Art. 22 GDPR, AI Act high risk) requires a validatable statistical model for PD/score; generative LLM is not validatable as a decision engine.
 
-## Decisão
+## Decision
 
-- `IScoringEngine` / ONNX / scorecard calculam números
-- `INarrativeWriter` apenas redige texto a partir de números fixados
-- `INarrativeWriter` não depende de `IScoringEngine` (teste de arquitetura)
+- `IScoringEngine` / ONNX / scorecard calculate numbers
+- `INarrativeWriter` only writes text from fixed numbers
+- `INarrativeWriter` does not depend on `IScoringEngine` (architecture test)
 
-## Consequências
+## Consequences
 
-Grounding check obrigatório; narrativa falha não bloqueia decisão (reason codes estruturados permanecem).
+Grounding check mandatory; narrative failure does not block decision (structured reason codes remain).

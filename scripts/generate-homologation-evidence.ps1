@@ -1,4 +1,4 @@
-# Gera evidências de homologação CreditAI: testes + gate MRM + exports API
+# CreditAI — generates homologation evidence: tests + MRM gate + API exports
 param(
     [string]$ApiUrl = "https://localhost:7107",
     [switch]$StartApp,
@@ -22,7 +22,7 @@ $folders = @(
     "07-regulatory-exports",
     "08-manual-data",
     "09-e2e",
-    "10-seguranca"
+    "10-security"
 )
 foreach ($sub in $folders) {
     New-Item -ItemType Directory -Force -Path (Join-Path $dossier $sub) | Out-Null
@@ -68,7 +68,7 @@ function Invoke-ApiGet {
     } catch {
         Save-ContentFile -Path (Join-Path $OutDir "$FilePrefix-error-$stamp.txt") -Content @(
             "GET $uri",
-            "ERRO: $($_.Exception.Message)"
+            "ERROR: $($_.Exception.Message)"
         )
         return $false
     }
@@ -78,14 +78,14 @@ Write-Host "=== Build ===" -ForegroundColor Cyan
 dotnet build CreditAI.sln -v q
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "=== Gate MRM ===" -ForegroundColor Cyan
+Write-Host "=== MRM gate ===" -ForegroundColor Cyan
 $mrmLog = Join-Path $dossier "02-model-risk\mrm-gate-$stamp.log"
 dotnet run --project tools/CreditAI.MrmGate -v q 2>&1 | Tee-Object -FilePath $mrmLog
 $mrmExit = $LASTEXITCODE
 
 $testExit = 0
 if (-not $SkipTests) {
-    Write-Host "=== Testes automatizados (solução completa) ===" -ForegroundColor Cyan
+    Write-Host "=== Automated tests (full solution) ===" -ForegroundColor Cyan
     $trxPath = Join-Path $dossier "09-e2e\test-results-$stamp.trx"
     dotnet test CreditAI.sln --logger "trx;LogFileName=$trxPath" -v n --no-build
     if ($LASTEXITCODE -ne 0) { $testExit = $LASTEXITCODE }
@@ -101,7 +101,7 @@ try {
 } catch { }
 
 if (-not $apiReady -and $StartApp) {
-    Write-Host "=== Arrancar CreditAI.API ===" -ForegroundColor Cyan
+    Write-Host "=== Starting CreditAI.API ===" -ForegroundColor Cyan
     $env:ASPNETCORE_ENVIRONMENT = "Development"
     $appUrls = if ($ApiUrl.StartsWith("https")) { "$ApiUrl;http://localhost:5248" } else { $ApiUrl }
     $appProc = Start-Process -FilePath "dotnet" -WorkingDirectory $root -ArgumentList @(
@@ -115,11 +115,11 @@ if (-not $apiReady -and $StartApp) {
             if ($h.StatusCode -eq 200) { $apiReady = $true; break }
         } catch { Start-Sleep -Seconds 2 }
     }
-    if (-not $apiReady) { Write-Warning "API nao respondeu em $ApiUrl/health" }
+    if (-not $apiReady) { Write-Warning "API did not respond at $ApiUrl/health" }
 }
 
 if ($apiReady) {
-    Write-Host "=== Exports API ===" -ForegroundColor Cyan
+    Write-Host "=== API exports ===" -ForegroundColor Cyan
     $e2eDir = Join-Path $dossier "09-e2e"
     $auditDir = Join-Path $dossier "06-audit"
     $regDir = Join-Path $dossier "07-regulatory-exports"
@@ -132,7 +132,7 @@ if ($apiReady) {
             "GET $ApiUrl/health", "Status: $($health.StatusCode)", "", $health.Content
         )
     } catch {
-        Save-ContentFile -Path (Join-Path $e2eDir "http-health-error-$stamp.txt") -Content "ERRO: $($_.Exception.Message)"
+        Save-ContentFile -Path (Join-Path $e2eDir "http-health-error-$stamp.txt") -Content "ERROR: $($_.Exception.Message)"
     }
 
     try {
@@ -141,7 +141,7 @@ if ($apiReady) {
         $openapi = Invoke-WebRequest @openApiParams
         Save-ContentFile -Path (Join-Path $e2eDir "http-openapi-$stamp.json") -Content $openapi.Content
     } catch {
-        Save-ContentFile -Path (Join-Path $e2eDir "http-openapi-error-$stamp.txt") -Content "ERRO: $($_.Exception.Message)"
+        Save-ContentFile -Path (Join-Path $e2eDir "http-openapi-error-$stamp.txt") -Content "ERROR: $($_.Exception.Message)"
     }
 
     Invoke-ApiGet -RelativePath "/api/ops/providers-health" -OutDir $e2eDir -FilePrefix "providers-health" | Out-Null
@@ -161,90 +161,80 @@ if ($apiReady) {
         $auditPath = Join-Path $auditDir "audit-export-$stamp.json"
         $audit.Content | Set-Content -Path $auditPath -Encoding UTF8
     } catch {
-        Save-ContentFile -Path (Join-Path $auditDir "audit-export-error-$stamp.txt") -Content "ERRO audit: $($_.Exception.Message)"
+        Save-ContentFile -Path (Join-Path $auditDir "audit-export-error-$stamp.txt") -Content "ERROR audit: $($_.Exception.Message)"
     }
 
     if ($appProc -and -not $KeepAppRunning) {
         Stop-Process -Id $appProc.Id -Force -ErrorAction SilentlyContinue
-        Write-Host "API encerrada." -ForegroundColor DarkGray
+        Write-Host "API stopped." -ForegroundColor DarkGray
     } elseif ($appProc) {
-        Write-Host "API continua em $ApiUrl (PID $($appProc.Id))." -ForegroundColor Green
+        Write-Host "API still running at $ApiUrl (PID $($appProc.Id))." -ForegroundColor Green
     }
 } else {
-    Write-Warning "API indisponivel em $ApiUrl — exports HTTP omitidos. Use -StartApp ou arranque a API manualmente."
-}
-
-# Resumo testes por projecto
-$testSummary = @()
-if (-not $SkipTests) {
-    $testSummary = @(
-        "| Projeto | Ficheiro trx/log |",
-        "|---------|------------------|",
-        "| Solução completa | docs/dossier/09-e2e/test-results-$stamp.trx |"
-    )
+    Write-Warning "API unavailable at $ApiUrl — HTTP exports skipped. Use -StartApp or start the API manually."
 }
 
 $registro = @"
-# Registo de homologação automatizado — $stamp
+# Automated homologation record — $stamp
 
-## Execução
+## Execution
 
-| Item | Valor |
+| Item | Value |
 |------|-------|
-| Data | $(Get-Date -Format o) |
-| Repositório | CreditAI |
+| Date | $(Get-Date -Format o) |
+| Repository | CreditAI |
 | API | $ApiUrl |
-| API disponível | $(if ($apiReady) { 'Sim' } else { 'Não' }) |
-| Exit code testes | $testExit |
-| Exit code MRM gate | $mrmExit |
+| API available | $(if ($apiReady) { 'Yes' } else { 'No' }) |
+| Tests exit code | $testExit |
+| MRM gate exit code | $mrmExit |
 
-## Artefactos gerados
+## Generated artifacts
 
-| Item | Caminho |
-|------|---------|
-| Resultados testes (trx) | docs/dossier/09-e2e/test-results-$stamp.trx |
-| Gate MRM | docs/dossier/02-model-risk/mrm-gate-$stamp.log |
+| Item | Path |
+|------|------|
+| Test results (trx) | docs/dossier/09-e2e/test-results-$stamp.trx |
+| MRM gate | docs/dossier/02-model-risk/mrm-gate-$stamp.log |
 | Health | docs/dossier/09-e2e/http-health-$stamp.txt |
 | OpenAPI | docs/dossier/09-e2e/http-openapi-$stamp.json |
-| Saúde integrações | docs/dossier/09-e2e/providers-health-$stamp.* |
-| Export supervisor | docs/dossier/07-regulatory-exports/supervisor-export-$stamp.* |
-| Export CIRBE | docs/dossier/07-regulatory-exports/cirbe-export-$stamp.* |
-| Export audit | docs/dossier/06-audit/audit-export-$stamp.json |
+| Integration health | docs/dossier/09-e2e/providers-health-$stamp.* |
+| Supervisor export | docs/dossier/07-regulatory-exports/supervisor-export-$stamp.* |
+| CIRBE export | docs/dossier/07-regulatory-exports/cirbe-export-$stamp.* |
+| Audit export | docs/dossier/06-audit/audit-export-$stamp.json |
 
-## Cenários cobertos por testes automatizados
+## Scenarios covered by automated tests
 
-| # | Cenário | Testes / evidência |
-|---|---------|-------------------|
-| 1 | Intake RGPD | F1ComplianceTests |
+| # | Scenario | Tests / evidence |
+|---|----------|------------------|
+| 1 | GDPR (RGPD) intake | F1ComplianceTests |
 | 2 | Art. 22 | CreditProcessCompletionTests, F1ComplianceTests |
-| 3 | Human review | E2E Playwright (requer Docker) |
-| 4 | AML sanções | PipelineAmlSolvencyTests |
-| 5 | Solvabilidade | PipelineAmlSolvencyTests, OpenBankingPipelineTests |
+| 3 | Human review | E2E Playwright (requires Docker) |
+| 4 | AML sanctions | PipelineAmlSolvencyTests |
+| 5 | Solvency | PipelineAmlSolvencyTests, OpenBankingPipelineTests |
 | 6 | Model Risk MRM | F2CompletionTests, mrm-gate-$stamp.log |
-| 7 | Narrativa grounding | F4CompletionTests, NarrativeGroundingTests |
-| 8 | Entrada manual | ManualDataEntryTests |
+| 7 | Narrative grounding | F4CompletionTests, NarrativeGroundingTests |
+| 8 | Manual entry | ManualDataEntryTests |
 | 9 | EWI / watchlist | F5CompletionTests, EarlyWarningMonitoringTests |
-| 10 | Exports regulatórios | SupervisorExportTests, exports JSON |
-| 11 | Audit append-only | AuditLogChainTests, audit-export JSON |
-| 12 | Saúde operacional | OperationalHealthAndCirbeTests, health/providers |
+| 10 | Regulatory exports | SupervisorExportTests, JSON exports |
+| 11 | Append-only audit | AuditLogChainTests, audit-export JSON |
+| 12 | Operational health | OperationalHealthAndCirbeTests, health/providers |
 
-## Próximos passos manuais
+## Next manual steps
 
-1. Executar cenários E2E UI — ver docs/E2E_HOMOLOGACAO.md
-2. Capturar screenshots → pastas dossier correspondentes
-3. Preencher pen test → docs/dossier/10-seguranca/
-4. Assinar tabela em docs/E2E_HOMOLOGACAO.md §Registo
+1. Execute E2E UI scenarios — see docs/E2E_HOMOLOGATION.md
+2. Capture screenshots → corresponding dossier folders
+3. Fill pen test → docs/dossier/10-security/
+4. Sign table in docs/E2E_HOMOLOGATION.md §Execution Log
 
 ---
-_Gerado por scripts/generate-homologation-evidence.ps1_
+_Generated by scripts/generate-homologation-evidence.ps1_
 "@
 
-$registroPath = Join-Path $dossier "09-e2e\REGISTO_EXECUCAO_$stamp.md"
+$registroPath = Join-Path $dossier "09-e2e\EXECUTION_RECORD_$stamp.md"
 Save-ContentFile -Path $registroPath -Content $registro
 
 Write-Host ""
-Write-Host "Evidencias em docs/dossier/" -ForegroundColor Green
-Write-Host "Registo: docs/dossier/09-e2e/REGISTO_EXECUCAO_$stamp.md" -ForegroundColor Green
+Write-Host "Evidence under docs/dossier/" -ForegroundColor Green
+Write-Host "Record: docs/dossier/09-e2e/EXECUTION_RECORD_$stamp.md" -ForegroundColor Green
 
 if ($mrmExit -ne 0) { exit $mrmExit }
 if ($testExit -ne 0) { exit $testExit }

@@ -1,14 +1,14 @@
-# Artefactos ONNX
+# ONNX Artifacts
 
-Ficheiros `{modelVersion}.onnx` consumidos por `OnnxScoringService` (`Scoring:Onnx:ArtifactsDirectory`).
+`{modelVersion}.onnx` files consumed by `OnnxScoringService` (`Scoring:Onnx:ArtifactsDirectory`).
 
-Gerar localmente:
+Generate locally:
 
 ```bash
 pip install numpy scikit-learn skl2onnx onnx
 python tools/export_scorecard_onnx.py --output artifacts/onnx
 ```
 
-Versoes de producao: `consumer-v1.0.0`, `sme-v1.0.0`, `corporate-v1.0.0`.
+Production versions: `consumer-v1.0.0`, `sme-v1.0.0`, `corporate-v1.0.0`.
 
-Os `.onnx` podem estar no `.gitignore`; em CI/dev usa-se `UseSimulatorWhenArtifactMissing=true` se o ficheiro nao existir.
+The `.onnx` files can be in `.gitignore`; in CI/dev use `UseSimulatorWhenArtifactMissing=true` if the file doesn't exist.

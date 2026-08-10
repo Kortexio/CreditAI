@@ -26,7 +26,7 @@ public sealed class ModelCardValidatorTests
         var ex = Assert.Throws<InvalidOperationException>(() =>
             validator.EnsureModelCardExists("repo://ml/model_cards/does-not-exist-v9.9.9.md"));
 
-        Assert.Contains("Gate MRM", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("MRM gate", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class ModelCardValidatorTests
         var temp = Path.Combine(Path.GetTempPath(), "creditai-mrm-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(temp, "ml", "model_cards"));
         var path = Path.Combine(temp, "ml", "model_cards", "bad.md");
-        File.WriteAllText(path, "# Incomplete\n\n## Objetivo\nonly one section");
+        File.WriteAllText(path, "# Incomplete\n\n## Purpose\nonly one section");
 
         try
         {
@@ -43,7 +43,7 @@ public sealed class ModelCardValidatorTests
             var ex = Assert.Throws<InvalidOperationException>(() =>
                 validator.EnsureModelCardExists("repo://ml/model_cards/bad.md"));
 
-            Assert.Contains("secao obrigatoria", ex.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("missing required section", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {

@@ -8,7 +8,7 @@ public interface IModelCardValidator
 }
 
 /// <summary>
-/// Valida model cards versionados em <c>ml/model_cards/</c> (repo:// ou caminho relativo).
+/// Validates versioned model cards under <c>ml/model_cards/</c> (repo:// or relative path).
 /// </summary>
 public sealed class ModelCardValidator : IModelCardValidator
 {
@@ -38,26 +38,29 @@ public sealed class ModelCardValidator : IModelCardValidator
         if (!File.Exists(path))
         {
             throw new InvalidOperationException(
-                $"Gate MRM: model card nao encontrado em '{path}' (URI: {modelCardUri}).");
+                $"MRM gate: model card not found at '{path}' (URI: {modelCardUri}).");
         }
 
         var content = File.ReadAllText(path);
-        foreach (var section in RequiredSections)
+        foreach (var aliases in RequiredSectionAliases)
         {
-            if (!content.Contains(section, StringComparison.OrdinalIgnoreCase))
+            if (!aliases.Any(section => content.Contains(section, StringComparison.OrdinalIgnoreCase)))
             {
                 throw new InvalidOperationException(
-                    $"Gate MRM: model card '{path}' em falta secao obrigatoria '{section}'.");
+                    $"MRM gate: model card '{path}' is missing required section '{aliases[0]}'.");
             }
         }
     }
 
-    private static readonly string[] RequiredSections =
+    /// <summary>
+    /// Each row is a set of acceptable heading aliases (English first; Portuguese kept for legacy cards).
+    /// </summary>
+    private static readonly string[][] RequiredSectionAliases =
     [
-        "## Objetivo",
-        "## Metricas",
-        "## Fairness",
-        "## Validacao independente"
+        ["## Purpose", "## Objetivo"],
+        ["## Metrics", "## Metricas", "## Métricas"],
+        ["## Fairness"],
+        ["## Independent validation", "## Validacao independente", "## Validação independente"]
     ];
 
     private string ResolvePath(string modelCardUri)

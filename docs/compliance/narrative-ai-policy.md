@@ -1,26 +1,26 @@
-# Política de narrativa IA (F4)
+# AI Narrative Policy (F4)
 
-## Fronteira regulatória
+## Regulatory boundary
 
-- O LLM **não** calcula score, PD, limite, taxa nem decisão.
-- `INarrativeWriter` recebe apenas `ScoreResult` e `CreditProposal` já calculados.
-- Implementação em `Infrastructure.Narrative`; sem SDK cloud (OpenAI/Anthropic proibidos em testes de arquitetura).
+- The LLM does **not** calculate score, PD, limit, rate, or decision.
+- `INarrativeWriter` receives only pre-calculated `ScoreResult` and `CreditProposal`.
+- Implementation in `Infrastructure.Narrative`; no cloud SDK (OpenAI/Anthropic forbidden in architecture tests).
 
 ## Grounding
 
-1. Factos serializados em JSON (`NarrativeFactsSerializer`).
-2. `NumericNarrativeGroundingChecker` valida tokens numéricos no texto.
-3. Se falhar: re-tentativas (`Ollama:MaxGroundingRetries`) e depois narrativa vazia + `NarrativeGrounded = false`.
-4. Texto de dossier **só** é guardado em BD quando `NarrativeGrounded = true`.
+1. Facts serialized in JSON (`NarrativeFactsSerializer`).
+2. `NumericNarrativeGroundingChecker` validates numeric tokens in text.
+3. If validation fails: retries (`Ollama:MaxGroundingRetries`) then empty narrative + `NarrativeGrounded = false`.
+4. Dossier text is **only** saved to DB when `NarrativeGrounded = true`.
 
-## Multi-segmento
+## Multi-segment
 
-| Segmento | Modelo produção | Open banking |
-|----------|-----------------|--------------|
-| Consumer | `consumer-v1.0.0` | Sim |
-| SME | `sme-v1.0.0` | Sim |
-| Corporate | `corporate-v1.0.0` | Não (stub) |
+| Segment | Production model | Open banking |
+|---------|------------------|--------------|
+| Consumer | `consumer-v1.0.0` | Yes |
+| SME | `sme-v1.0.0` | Yes |
+| Corporate | `corporate-v1.0.0` | No (stub) |
 
-## Ollama (produção)
+## Ollama (production)
 
-Configurar `Ollama:Enabled=true`, `BaseUrl` interno, modelo local `qwen3.5:9b`. Ver `appsettings.Production.json`.
+Configure `Ollama:Enabled=true`, internal `BaseUrl`, local model `qwen3.5:9b`. See `appsettings.Production.json`.

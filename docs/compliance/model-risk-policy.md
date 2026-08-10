@@ -1,31 +1,31 @@
-# Política de Model Risk Management — CreditAI
+# Model Risk Management Policy — CreditAI
 
-## Âmbito
+## Scope
 
-Modelos de scoring de crédito (PD, score, risk class) para pessoas singulares e empresas. LLM apenas para narrativa — nunca para score ou decisão.
+Credit scoring models (PD, score, risk class) for individuals and companies. LLM only for narrative — never for score or decision.
 
-## Ciclo de vida
+## Lifecycle
 
-1. **Draft** — registo com model card (`ml/model_cards/{version}.md`), métricas e fairness
-2. **Backtest** — PASS obrigatório (AUC, Gini, Brier, calibração)
-3. **Validação independente** — `IndependentValidatedBy` ≠ criador
-4. **Aprovação** — gate `ModelPromotionGate` + CI `CreditAI.MrmGate`
-5. **Produção** — inferência ONNX ou scorecard determinístico versionado
-6. **Monitorização** — drift PSI, challenger em sombra, EWI pós-concessão
+1. **Draft** — registration with model card (`ml/model_cards/{version}.md`), metrics and fairness
+2. **Backtest** — mandatory PASS (AUC, Gini, Brier, calibration)
+3. **Independent validation** — `IndependentValidatedBy` ≠ creator
+4. **Approval** — `ModelPromotionGate` gate + CI `CreditAI.MrmGate`
+5. **Production** — ONNX inference or versioned deterministic scorecard
+6. **Monitoring** — PSI drift, shadow challenger, post-origination EWI
 
-## Gates de promoção (código)
+## Promotion gates (code)
 
-Configuração: `ModelPromotion` em appsettings. Implementação: `ModelPromotionGate`.
+Configuration: `ModelPromotion` in appsettings. Implementation: `ModelPromotionGate`.
 
-## Responsabilidades
+## Responsibilities
 
-| Papel | Função |
+| Role | Function |
 |-------|--------|
-| Desenvolvimento modelo | `ml/training`, export ONNX |
-| Validador independente | `ml/validation/independent_validation.py` |
-| Risk Validator | Aprovação no registry (UI `/models`) |
-| CRO / Supervisor | Override e auditoria |
+| Model development | `ml/training`, ONNX export |
+| Independent validator | `ml/validation/independent_validation.py` |
+| Risk Validator | Approval in registry (UI `/models`) |
+| CRO / Supervisor | Override and audit |
 
-## Retenção
+## Retention
 
-Model cards e relatórios de backtest: mínimo 5 anos alinhado com obrigações prudenciais.
+Model cards and backtest reports: minimum 5 years aligned with prudential obligations.

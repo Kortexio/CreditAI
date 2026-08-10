@@ -1,8 +1,8 @@
-# CreditAI - Arquitetura do Sistema
+# CreditAI - System Architecture
 
-## 📊 Visão Geral em 3 Níveis
+## 📊 3-Level Overview
 
-### **Nível 1: Camadas da Aplicação**
+### **Level 1: Application Layers**
 
 ```
 ┌────────────────────────────────────────────────────────────┐
@@ -32,27 +32,27 @@
 
 ---
 
-### **Nível 2: Pipeline de Decisão (Simplificado)**
+### **Level 2: Decision Pipeline (Simplified)**
 
 ```
-ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITOR
-   │         │         │         │         │         │         │
-   │         │         │         │         │         │         │
-   ▼         ▼         ▼         ▼         ▼         ▼         ▼
+INPUT → COLLECTION → ANALYSIS → SCORING → DECISION → REVIEW → MONITOR
+   │         │           │          │          │         │         │
+   │         │           │          │          │         │         │
+   ▼         ▼           ▼          ▼          ▼         ▼         ▼
 ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐
-│Pedido│ │  CRC │ │Agentes│ │  ML  │ │Regras│ │Humano│ │Early │
-│Crédito│→│11 APIs│→│  IA  │→│Score │→│ F1-F5│→│Review│→│Warn  │
+│Credit│ │  CRC │ │Agents│ │  ML  │ │Rules │ │Human │ │Early │
+│Request│→│11 APIs│→│  AI  │→│Score │→│ F1-F5│→│Review│→│Warn  │
 └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘
-   │         │         │         │         │         │         │
-   └─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
+   │         │           │          │          │         │         │
+   └─────────┴───────────┴──────────┴──────────┴─────────┴─────────┘
                             │
                             ▼
-                    [Audit Log Imutável]
+                    [Immutable Audit Log]
 ```
 
 ---
 
-### **Nível 3: Componentes Principais**
+### **Level 3: Main Components**
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -63,19 +63,19 @@ ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITO
 └─────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────┐
-│  2. DATA COLLECTION (13 fontes)                             │
-│     Regulatório:  CRC (PT) | CIRBE (ES)                     │
-│     Financial:    Orbis | SABI | Moody's EDF                │
-│     Banking:      Yapily (Open Banking)                     │
-│     Risk:         World-Check | ESG                         │
-│     Judicial:     Citius (PT)                               │
-│     Other:        IES | Creditsafe                          │
+│  2. DATA COLLECTION (13 sources)                            │
+│     Regulatory:  CRC (PT) | CIRBE (ES)                      │
+│     Financial:   Orbis | SABI | Moody's EDF                 │
+│     Banking:     Yapily (Open Banking)                      │
+│     Risk:        World-Check | ESG                          │
+│     Judicial:    Citius (PT)                                │
+│     Other:       IES | Creditsafe                           │
 │                                                             │
 │     Pattern: IDataProvider → Stub/Production + Manual       │
 └─────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────┐
-│  3. AI AGENTS (6 especializados)                            │
+│  3. AI AGENTS (6 specialized)                               │
 │     • BehavioralCollectionAgent (CRC/CIRBE)                 │
 │     • FinancialCollectionAgent (Orbis/SABI/Moody's)         │
 │     • IncomeCollectionAgent (Yapily)                        │
@@ -117,7 +117,7 @@ ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITO
 └─────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────┐
-│  7. DOCUMENT PROCESSING (OCR + AI) - NOVO!                  │
+│  7. DOCUMENT PROCESSING (OCR + AI) - NEW!                   │
 │     • TesseractOcrService (text extraction)                 │
 │     • OllamaDocumentParsingService (field extraction)       │
 │     • Support: PDF, PNG, JPG, TIFF                          │
@@ -127,7 +127,7 @@ ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITO
 └─────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────┐
-│  8. MANUAL DATA ENTRY (Fallback robusto)                    │
+│  8. MANUAL DATA ENTRY (Robust Fallback)                     │
 │     • ManualDataEntryService                                │
 │     • ManualDataEntryPolicy (field definitions)             │
 │     • Triggered on: API failure | empty | incomplete        │
@@ -163,46 +163,46 @@ ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITO
 │      • Detect: incidents, PD increase, PSI drift            │
 │      • Alert: LOW | MEDIUM | HIGH | CRITICAL                │
 │                                                             │
-│      Continuous post-concession monitoring                  │
+│      Continuous post-approval monitoring                    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🔑 Princípios Arquiteturais
+## 🔑 Architectural Principles
 
 ### **1. Clean Architecture (DDD)**
-- Domain no centro (agnóstico)
-- Application define contratos (interfaces)
-- Infrastructure implementa (dependências externas)
-- Presentation consome Application
+- Domain at the center (agnostic)
+- Application defines contracts (interfaces)
+- Infrastructure implements (external dependencies)
+- Presentation consumes Application
 
 ### **2. Dependency Injection**
-- Todo componente injetado via DI
-- Fácil substituição (Stub ↔ Production)
-- Testabilidade máxima
+- Every component injected via DI
+- Easy substitution (Stub ↔ Production)
+- Maximum testability
 
 ### **3. Pipeline Pattern**
-- Fluxo unidirecional claro
-- Cada fase independente
-- Rollback/retry por fase
-- Auditoria em cada transição
+- Clear unidirectional flow
+- Each phase independent
+- Rollback/retry per phase
+- Audit at each transition
 
-### **4. Fallback Robusto**
-- API falha → Manual data entry
-- LLM falha → Skip narrative
+### **4. Robust Fallback**
+- API fails → Manual data entry
+- LLM fails → Skip narrative
 - Model unavailable → Baseline scoring
-- Nunca bloqueia completamente
+- Never completely blocks
 
 ### **5. Compliance by Design**
-- F1-F5 gates obrigatórios
-- Audit log imutável (hash chain)
+- F1-F5 gates mandatory
+- Immutable audit log (hash chain)
 - Human review mandatory
-- SHAP explainability sempre
+- SHAP explainability always
 
 ### **6. 100% On-Premise**
-- Ollama local (não cloud LLM)
-- Tesseract local (não cloud OCR)
+- Ollama local (not cloud LLM)
+- Tesseract local (not cloud OCR)
 - PostgreSQL local
 - Zero data leakage
 
@@ -210,7 +210,7 @@ ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITO
 
 ## 📦 Tech Stack
 
-| Camada | Tecnologia | Versão |
+| Layer | Technology | Version |
 |--------|-----------|--------|
 | **Runtime** | .NET | 9.0 |
 | **Web UI** | Blazor Server | 9.0 |
@@ -224,11 +224,11 @@ ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITO
 | **PDF** | PdfSharpCore | 1.3 |
 | **Charts** | ApexCharts + MudBlazor | Latest |
 | **Auth** | ASP.NET Identity + Entra | 9.0 |
-| **Telemetry** | App Insights (opcional) | - |
+| **Telemetry** | App Insights (optional) | - |
 
 ---
 
-## 🎯 Padrões de Design Utilizados
+## 🎯 Design Patterns Used
 
 1. **Repository Pattern** - EF Core DbContext
 2. **Strategy Pattern** - IDataProvider implementations
@@ -239,31 +239,31 @@ ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITO
 7. **Facade Pattern** - CreditDecisionPipeline
 8. **Template Method** - Collection agents base
 9. **Singleton** - Model Registry
-10. **Dependency Injection** - Todo o sistema
+10. **Dependency Injection** - Entire system
 
 ---
 
-## 📈 Características de Qualidade
+## 📈 Quality Attributes
 
 ### **Performance**
-- **Latência média:** 8.5s (pipeline completo)
-- **Throughput:** 50-100 requests/hora
+- **Average latency:** 8.5s (full pipeline)
+- **Throughput:** 50-100 requests/hour
 - **DB connection pool:** 100 connections
-- **Memory:** ~512MB por instância
+- **Memory:** ~512MB per instance
 
-### **Disponibilidade**
+### **Availability**
 - **Target uptime:** 99.9%
 - **Failover:** Manual data entry
 - **Health checks:** `/health` endpoint
-- **Graceful degradation:** Stubs em dev
+- **Graceful degradation:** Stubs in dev
 
-### **Escalabilidade**
+### **Scalability**
 - **Horizontal:** Stateless API (load balancer ready)
 - **Vertical:** Blazor SignalR (WebSockets)
 - **Database:** PostgreSQL read replicas
-- **Caching:** Em memória (session state)
+- **Caching:** In-memory (session state)
 
-### **Segurança**
+### **Security**
 - **Auth:** Identity + Entra ID
 - **Authorization:** Claims-based policies
 - **Data at rest:** PostgreSQL encryption
@@ -271,14 +271,14 @@ ENTRADA → COLETA → ANÁLISE → SCORING → DECISÃO → REVISÃO → MONITO
 - **Audit:** Immutable hash chain
 - **Secrets:** Azure Key Vault (production)
 
-### **Manutenibilidade**
+### **Maintainability**
 - **Tests:** 95 integration tests
-- **Coverage:** >80% (pipeline crítico)
+- **Coverage:** >80% (critical pipeline)
 - **Documentation:** Docs/ folder
 - **Code standards:** EditorConfig + analyzers
 - **Versioning:** Semantic (Major.Minor.Patch)
 
-### **Observabilidade**
+### **Observability**
 - **Logs:** Structured (JSON)
 - **Metrics:** Performance counters
 - **Tracing:** Correlation IDs
@@ -332,43 +332,43 @@ dotnet ef database update -p src/CreditAI.Infrastructure
 
 ---
 
-## 📚 Documentação Adicional
+## 📚 Additional Documentation
 
-- **[Pipeline Completo](./architecture-pipeline.md)** - Detalhes técnicos de cada fase
-- **[Integrações](./integrations.md)** - Configuração de data providers
+- **[Complete Pipeline](./architecture-pipeline.md)** - Technical details of each phase
+- **[Integrations](./integrations.md)** - Data provider configuration
 - **[Document Processing](./document-processing.md)** - OCR + AI parsing
-- **[Compliance F1-F5](./compliance.md)** - Regras regulatórias
-- **[Model Registry](./model-registry.md)** - Gestão de modelos ML
+- **[Compliance F1-F5](./compliance.md)** - Regulatory rules
+- **[Model Registry](./model-registry.md)** - ML model management
 
 ---
 
-## 🎓 Conceitos-Chave
+## 🎓 Key Concepts
 
 ### **Collection Agent**
-Componente especializado que coleta e normaliza dados de uma área específica (comportamental, financeira, etc.). Implementa `ICollectionAgent`.
+Specialized component that collects and normalizes data from a specific area (behavioral, financial, etc.). Implements `ICollectionAgent`.
 
 ### **Feature Vector**
-Conjunto de 50+ variáveis numéricas normalizadas que alimentam o modelo ML de scoring. Construído a partir dos dados coletados pelos agentes.
+Set of 50+ normalized numerical variables that feed the ML scoring model. Built from data collected by agents.
 
 ### **Solvency Rules (F1-F5)**
-Gates determinísticos de compliance que avaliam riscos específicos. Bloqueiam decisões automáticas se ativados.
+Deterministic compliance gates that evaluate specific risks. Block automatic decisions if triggered.
 
 ### **Manual Data Entry**
-Sistema de fallback que permite entrada manual de dados quando integrações API falham. Mantém pipeline sempre funcional.
+Fallback system that allows manual data entry when API integrations fail. Keeps pipeline always functional.
 
 ### **SHAP Values**
-Valores de Shapley que explicam a contribuição de cada feature para o score final. Crítico para explicabilidade e compliance.
+Shapley values that explain the contribution of each feature to the final score. Critical for explainability and compliance.
 
 ### **Model Registry**
-Sistema de versionamento e governança de modelos ML. Apenas modelos aprovados (que passam gates de qualidade) podem ser usados em produção.
+ML model versioning and governance system. Only approved models (passing quality gates) can be used in production.
 
 ### **Early Warning**
-Sistema de monitoramento pós-concessão que re-avalia créditos aprovados periodicamente, detectando deterioração precoce.
+Post-approval monitoring system that re-evaluates approved credits periodically, detecting early deterioration.
 
 ### **Hash Chain Audit Log**
-Log imutável onde cada entrada contém o hash da entrada anterior, garantindo integridade e detectando adulterações.
+Immutable log where each entry contains the hash of the previous entry, ensuring integrity and detecting tampering.
 
 ---
 
-**CreditAI v1.0** - Sistema de Análise de Crédito com IA  
-Desenvolvido com .NET 9, Blazor, PostgreSQL, Ollama (LLM local) e ML.NET
+**CreditAI v1.0** - AI-Powered Credit Analysis System  
+Built with .NET 9, Blazor, PostgreSQL, Ollama (local LLM) and ML.NET

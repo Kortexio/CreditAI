@@ -33,7 +33,7 @@ public sealed class NarrativeCompliancePolicyTests
     [InlineData(ApplicantSegment.Consumer, true)]
     [InlineData(ApplicantSegment.Sme, true)]
     [InlineData(ApplicantSegment.Corporate, false)]
-    public void OpenBankingAppliesToSegment_ShouldMatchBlueprint(ApplicantSegment segment, bool applies)
+    public void OpenBankingAppliesToSegment_ShouldMatchSegmentRules(ApplicantSegment segment, bool applies)
     {
         Assert.Equal(applies, NarrativeCompliancePolicy.OpenBankingAppliesToSegment(segment));
     }

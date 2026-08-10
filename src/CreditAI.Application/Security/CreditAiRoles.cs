@@ -1,7 +1,7 @@
 namespace CreditAI.Application.Security;
 
 /// <summary>
-/// RBAC alinhado ao blueprint §15 (segregação de funções).
+/// RBAC roles aligned with segregation of duties (architecture docs).
 /// </summary>
 public static class CreditAiRoles
 {

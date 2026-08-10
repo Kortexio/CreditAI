@@ -202,6 +202,9 @@ public sealed class ApiErrorMappingTests
 
         public Task<CreditRequestDto?> GetByIdAsync(Guid requestId, CancellationToken ct) => Task.FromResult<CreditRequestDto?>(null);
 
+        public Task<CreditRequestDto?> GetLatestBySubjectTaxIdAsync(string subjectTaxId, CancellationToken ct) =>
+            Task.FromResult<CreditRequestDto?>(null);
+
         public Task<IReadOnlyList<CreditRequestDto>> GetLatestAsync(int take, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<CreditRequestDto>>([]);
     }

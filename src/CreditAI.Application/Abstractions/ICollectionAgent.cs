@@ -1,7 +1,7 @@
 namespace CreditAI.Application.Abstractions;
 
 /// <summary>
-/// Agentes de recolha/normalização (blueprint §7). Não calculam score nem decisão.
+/// Collection/normalization agents. Do not calculate score or decision.
 /// </summary>
 public interface ICollectionAgent
 {

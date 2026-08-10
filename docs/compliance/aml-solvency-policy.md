@@ -1,29 +1,29 @@
-# Política AML/CFT e solvabilidade (F3)
+# AML/CFT and Solvency Policy (F3)
 
-## AML (Lei n.º 83/2017)
+## AML (Law 83/2017)
 
-| Regra | Implementação |
+| Rule | Implementation |
 |-------|----------------|
-| Triagem sanções/PEP | `IWorldCheckScreeningClient` antes da recolha de dados |
-| Sancões positivas | Pipeline bloqueado; caso em `aml_cases` |
-| PEP / HIGH | Diligência reforçada (EDD); fila de revisão humana |
-| Comunicação UIF | `POST /api/aml/cases/{id}/uif-report` + export `goaml-export` |
-| Conservação | Registos em BD + `audit_log` append-only |
+| Sanctions/PEP screening | `IWorldCheckScreeningClient` before data collection |
+| Positive sanctions | Pipeline blocked; case in `aml_cases` |
+| PEP / HIGH | Enhanced due diligence (EDD); human review queue |
+| UIF reporting | `POST /api/aml/cases/{id}/uif-report` + export `goaml-export` |
+| Record retention | Database records + append-only `audit_log` |
 
-Código: `AmlSolvencyCompliancePolicy`, `AmlScreeningService`.
+Code: `AmlSolvencyCompliancePolicy`, `AmlScreeningService`.
 
-## Solvabilidade (DL 133/2009)
+## Solvency (Decree-Law 133/2009)
 
-| Regra | Implementação |
+| Rule | Implementation |
 |-------|----------------|
-| Obrigatória consumidor | `DeterministicSolvencyAssessor` com notas DL 133/2009 |
-| DSTI / LTI | Calculados com encargos CRC + prestação simulada |
-| Teste de esforço | Choque +200 bps; limiar DSTI 50% |
-| Falha stress | Recomendação CONDITIONAL + revisão humana |
+| Consumer mandatory | `DeterministicSolvencyAssessor` with DL 133/2009 notes |
+| DSTI / LTI | Calculated with CRC obligations + simulated installment |
+| Stress test | +200 bps shock; DSTI threshold 50% |
+| Stress failure | CONDITIONAL recommendation + human review |
 
-Código: `DeterministicSolvencyAssessor`, passo `SOLVENCY` no pipeline.
+Code: `DeterministicSolvencyAssessor`, `SOLVENCY` step in pipeline.
 
 ## CRC
 
-- Consulta: `ICrcGateway.ConsultAsync` (nunca cacheada).
-- Reporte mensal: `ICrcGateway.SubmitMonthlyReportAsync` via `CrcMonthlyReportService`.
+- Query: `ICrcGateway.ConsultAsync` (never cached).
+- Monthly reporting: `ICrcGateway.SubmitMonthlyReportAsync` via `CrcMonthlyReportService`.

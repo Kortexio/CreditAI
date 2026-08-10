@@ -1,206 +1,208 @@
-# CreditAI - Documentação
+# CreditAI - Documentation
 
-Índice completo da documentação técnica do sistema CreditAI.
+Complete index of CreditAI system technical documentation.
 
----
-
-## 📖 Documentação Geral
-
-### **[ARCHITECTURE.md](./ARCHITECTURE.md)** ⭐ Comece aqui!
-Visão geral do sistema em 3 níveis:
-- Camadas da aplicação
-- Pipeline simplificado
-- Componentes principais (11 módulos)
-- Tech stack completo
-- Padrões de design
-- Características de qualidade
-
-**Ideal para:** Desenvolvedores novos no projeto, arquitetos, tech leads
+Also see: [CONTRIBUTING.md](../CONTRIBUTING.md) · [License & support](./license-and-support.md) · [llms.txt](../llms.txt) · version [`version.txt`](../version.txt)
 
 ---
 
-### **[architecture-pipeline.md](./architecture-pipeline.md)** 🔧 Documentação técnica completa
-Pipeline de decisão detalhado fase por fase:
-1. **INTAKE** - Recepção do pedido
+## General Documentation
+
+### **[ARCHITECTURE.md](./ARCHITECTURE.md)** ⭐ Start here!
+System overview in 3 levels:
+- Application layers
+- Simplified pipeline
+- Main components (11 modules)
+- Complete tech stack
+- Design patterns
+- Quality characteristics
+
+**Ideal for:** Developers new to the project, architects, tech leads
+
+---
+
+### **[architecture-pipeline.md](./architecture-pipeline.md)** 🔧 Complete technical documentation
+Detailed decision pipeline phase by phase:
+1. **INTAKE** - Request reception
 2. **REGULATORY** - CRC/CIRBE
 3. **EXTERNAL DATA** - 11 data providers
-4. **AI AGENTS** - 6 agentes especializados
-5. **FEATURE ENGINEERING** - Construção do vetor
-6. **ML SCORING** - Probabilidade de default
-7. **SOLVENCY** - Regras F1-F5
-8. **NARRATIVE AI** - LLM local
-9. **DECISION** - Consolidação e auditoria
+4. **AI AGENTS** - 6 specialized agents
+5. **FEATURE ENGINEERING** - Vector construction
+6. **ML SCORING** - Probability of default
+7. **SOLVENCY** - F1-F5 rules
+8. **NARRATIVE AI** - Local LLM
+9. **DECISION** - Consolidation and audit
 
-Inclui também:
+Also includes:
 - Manual Data Entry Pipeline
 - Document Processing Pipeline (OCR + AI)
 - Early Warning System
 - Model Risk Management
-- Diagrama de estados
-- Estrutura de pastas
+- State diagram
+- Folder structure
 
-**Ideal para:** Desenvolvedores implementando features, QA, DevOps
-
----
-
-### **[pipeline-diagram.mmd](./pipeline-diagram.mmd)** 📊 Diagrama visual
-Diagrama Mermaid do fluxo completo do pipeline.
-
-**Como visualizar:**
-- Copiar conteúdo para [mermaid.live](https://mermaid.live/)
-- Ou usar extensão Mermaid no VS Code
-- Ou GitHub/GitLab renderizam automaticamente
-
-**Ideal para:** Apresentações, onboarding, documentação executiva
+**Ideal for:** Developers implementing features, QA, DevOps
 
 ---
 
-## 🔌 Integrações e APIs
+### **[pipeline-diagram.mmd](./pipeline-diagram.mmd)** 📊 Visual diagram
+Mermaid diagram of complete pipeline flow.
+
+**How to visualize:**
+- Copy content to [mermaid.live](https://mermaid.live/)
+- Or use Mermaid extension in VS Code
+- Or GitHub/GitLab render automatically
+
+**Ideal for:** Presentations, onboarding, executive documentation
+
+---
+
+## 🔌 Integrations and APIs
 
 ### **[integrations.md](./integrations.md)**
-Configuração de todas as integrações externas:
+Configuration of all external integrations:
 
-**Regulatório:**
+**Regulatory:**
 - CRC (Banco de Portugal)
 - CIRBE (Banco de España)
 
 **Data Providers:**
 - Yapily (Open Banking)
-- Orbis / SABI (Financeiro)
+- Orbis / SABI (Financial)
 - IES (Fiscal)
-- Creditsafe (Crédito)
-- Moody's EDF (Risco)
-- ESG (Sustentabilidade)
+- Creditsafe (Credit)
+- Moody's EDF (Risk)
+- ESG (Sustainability)
 - World-Check (AML)
 - Citius (Judicial - manual only)
 
-Inclui:
-- Modos: Stub vs Production
-- Configuração de segredos (Key Vault)
+Includes:
+- Modes: Stub vs Production
+- Secrets configuration (Key Vault)
 - Health checks
-- Políticas de fallback
+- Fallback policies
 
-**Ideal para:** DevOps, configuração de ambientes
+**Ideal for:** DevOps, environment configuration
 
 ---
 
-## 📄 Processamento de Documentos
+## 📄 Document Processing
 
-### **[document-processing.md](./document-processing.md)** 🆕 Sistema OCR + AI
-Guia completo do sistema de upload e extração automática:
+### **[document-processing.md](./document-processing.md)** 🆕 OCR + AI System
+Complete guide for upload and automatic extraction system:
 
-**Funcionalidades:**
-- Upload de PDF, PNG, JPG, TIFF
-- OCR com Tesseract
-- AI Parsing com Ollama
-- Extração de campos estruturados
-- Integração com entrada manual
+**Features:**
+- PDF, PNG, JPG, TIFF upload
+- OCR with Tesseract
+- AI Parsing with Ollama
+- Structured field extraction
+- Integration with manual entry
 
-**Conteúdo:**
-- Arquitetura (TesseractOcrService + OllamaDocumentParsingService)
+**Content:**
+- Architecture (TesseractOcrService + OllamaDocumentParsingService)
 - API endpoints (`/api/documents`)
-- Formatos suportados
-- Fontes de dados (11 tipos)
-- Configuração (Tesseract + Ollama)
-- Boas práticas
+- Supported formats
+- Data sources (11 types)
+- Configuration (Tesseract + Ollama)
+- Best practices
 - Troubleshooting
 
-**Ideal para:** Analistas (uso), desenvolvedores (implementação)
+**Ideal for:** Analysts (usage), developers (implementation)
 
 ---
 
-## 📋 Processos e Workflows
+## 📋 Processes and Workflows
 
-### **Workflow: Criação de Pedido de Crédito**
-1. Analista acede Web UI → Login
-2. Menu "Pedidos" → "Novo Pedido"
-3. Preenche formulário (requerente, montante, prazo)
-4. Submete → Pipeline automático inicia
-5. Se dados manuais necessários → notificação
-6. Analista preenche formulário OU faz upload de documento
-7. Pipeline retoma → decisão gerada
-8. Supervisor revisa → aprova/rejeita
-9. Audit log registado → monitoramento contínuo
+### **Workflow: Credit Request Creation**
+1. Analyst accesses Web UI → Login
+2. Menu "Requests" → "New Request"
+3. Fill form (applicant, amount, term)
+4. Submit → Automatic pipeline starts
+5. If manual data needed → notification
+6. Analyst fills form OR uploads document
+7. Pipeline resumes → decision generated
+8. Supervisor reviews → approves/rejects
+9. Audit log recorded → continuous monitoring
 
-### **Workflow: Upload de Documento (OCR)**
-1. Analista tem documento PDF/imagem
+### **Workflow: Document Upload (OCR)**
+1. Analyst has PDF/image document
 2. API POST `/api/documents/{requestId}/process`
-3. Sistema executa OCR (Tesseract)
-4. LLM extrai campos (Ollama)
-5. Retorna JSON com campos estruturados
-6. Analista revisa campos extraídos
-7. Submete para entrada manual
-8. Pipeline retoma automaticamente
+3. System executes OCR (Tesseract)
+4. LLM extracts fields (Ollama)
+5. Returns JSON with structured fields
+6. Analyst reviews extracted fields
+7. Submits to manual entry
+8. Pipeline resumes automatically
 
 ### **Workflow: Early Warning**
-1. Crédito aprovado e concedido
-2. Background job executa a cada 60 min
-3. Re-consulta CRC/CIRBE
-4. Re-calcula score atual
-5. Detecta degradação (PSI, PD, incidents)
-6. Cria alerta se necessário
-7. Analista revisa alerta
-8. Decide ação (monitoring contínuo)
+1. Credit approved and disbursed
+2. Background job executes every 60 min
+3. Re-queries CRC/CIRBE
+4. Re-calculates current score
+5. Detects degradation (PSI, PD, incidents)
+6. Creates alert if necessary
+7. Analyst reviews alert
+8. Decides action (continuous monitoring)
 
 ---
 
 ## 🧪 Testing
 
-### **Testes de Integração**
-- Localização: `tests/CreditAI.IntegrationTests/`
-- Total: **95 testes** (6 novos de document processing)
-- Cobertura: >80% do pipeline crítico
+### **Integration Tests**
+- Location: `tests/CreditAI.IntegrationTests/`
+- Total: **95 tests** (6 new document processing)
+- Coverage: >80% of critical pipeline
 
-**Principais suítes:**
-- `PipelineIntegrationTests` - Pipeline end-to-end
+**Main suites:**
+- `PipelineIntegrationTests` - End-to-end pipeline
 - `IberianExpansionIntegrationTests` - CRC/CIRBE routing
-- `CitiusManualDataIntegrationTests` - Dados judiciais
+- `CitiusManualDataIntegrationTests` - Judicial data
 - `DocumentProcessingIntegrationTests` - OCR + AI parsing
 - `OperationalHealthTests` - Health checks
-- `ManualDataTests` - Fallback robusto
+- `ManualDataTests` - Robust fallback
 
-**Executar:**
+**Execute:**
 ```bash
 dotnet test tests/CreditAI.IntegrationTests/
 ```
 
-### **Testes de Arquitetura**
-- Localização: `tests/CreditAI.ArchitectureTests/`
-- Valida regras de dependências entre camadas
-- Garante Clean Architecture
+### **Architecture Tests**
+- Location: `tests/CreditAI.ArchitectureTests/`
+- Validates dependency rules between layers
+- Ensures Clean Architecture
 
 ---
 
-## 🔐 Segurança e Compliance
+## 🔐 Security and Compliance
 
-### **Autenticação**
+### **Authentication**
 - **Development:** ASP.NET Identity (local)
 - **Production:** Entra ID (Azure AD)
 - Roles: Analyst, Supervisor, Admin
 - Policies: CreditRead, CreditWrite
 
-### **Conformidade F1-F5**
+### **F1-F5 Compliance**
 - **F1:** High risk blocks (PD, incidents, sanctions)
 - **F2:** Income/capacity validation
 - **F3:** Structural checks
 - **F4:** Market/sector risks
 - **F5:** Model governance (PSI, approval)
 
-### **Auditoria**
-- Audit log imutável (hash chain SHA-256)
-- Cada ação registada com timestamp + ator
+### **Audit**
+- Immutable audit log (SHA-256 hash chain)
+- Each action recorded with timestamp + actor
 - Export: CSV, JSON
-- Integridade verificável
+- Verifiable integrity
 
 ### **Privacy**
 - 100% on-premise (Ollama + Tesseract)
-- Zero data leakage para cloud
+- Zero data leakage to cloud
 - GDPR compliant
-- Tenant isolation (RLS PostgreSQL)
+- Tenant isolation (PostgreSQL RLS)
 
 ---
 
-## 🛠️ Operações
+## 🛠️ Operations
 
 ### **Deployment**
 
@@ -219,12 +221,12 @@ docker compose up -d
 
 ### **Migrations**
 ```bash
-# Criar nova migration
+# Create new migration
 dotnet ef migrations add MigrationName \
   -p src/CreditAI.Infrastructure \
   -s src/CreditAI.API
 
-# Aplicar ao banco
+# Apply to database
 dotnet ef database update \
   -p src/CreditAI.Infrastructure \
   -s src/CreditAI.API
@@ -241,55 +243,55 @@ curl https://localhost:7257/api/ops/health
 
 ### **Logs**
 - Structured logging (JSON)
-- Application Insights (opcional)
-- Correlation IDs para tracing
+- Application Insights (optional)
+- Correlation IDs for tracing
 
 ---
 
-## 📊 Dashboards e Métricas
+## 📊 Dashboards and Metrics
 
 ### **Web UI - Dashboards**
-- **Home:** KPIs gerais, alertas, requests recentes
-- **Requests:** Lista de pedidos, filtros, status
-- **Manual Data:** Fila de dados pendentes
-- **Model Registry:** Modelos por segmento, backtesting
+- **Home:** General KPIs, alerts, recent requests
+- **Requests:** Request list, filters, status
+- **Manual Data:** Pending data queue
+- **Model Registry:** Models by segment, backtesting
 - **Risk Dashboard:** PSI, drift, early warnings
-- **Audit Log:** Pesquisa, export
+- **Audit Log:** Search, export
 
-### **Métricas-Chave**
-- **Pipeline:** Latência média, throughput, success rate
+### **Key Metrics**
+- **Pipeline:** Average latency, throughput, success rate
 - **ML Models:** AUC, Gini, Brier, PSI
 - **Data Quality:** Completeness, freshness
-- **Early Warning:** Alertas por severity
-- **Manual Data:** Taxa de fallback, tempo de resolução
+- **Early Warning:** Alerts by severity
+- **Manual Data:** Fallback rate, resolution time
 
 ---
 
 ## 🆘 Troubleshooting
 
-### **Problema: Pipeline bloqueia em dados manuais**
-**Causa:** API integration falhou  
-**Solução:** Analista preenche formulário manual ou faz upload de documento
+### **Problem: Pipeline blocks on manual data**
+**Cause:** API integration failed  
+**Solution:** Analyst fills manual form or uploads document
 
-### **Problema: OCR não extrai texto**
-**Causa:** Documento encriptado ou baixa qualidade  
-**Solução:** Converter para PNG de alta resolução, verificar qualidade
+### **Problem: OCR does not extract text**
+**Cause:** Encrypted document or low quality  
+**Solution:** Convert to high-resolution PNG, verify quality
 
-### **Problema: LLM não reconhece campos**
-**Causa:** Formato de documento desconhecido  
-**Solução:** Entrada manual direta, ajustar prompt se necessário
+### **Problem: LLM does not recognize fields**
+**Cause:** Unknown document format  
+**Solution:** Direct manual entry, adjust prompt if necessary
 
-### **Problema: Score inconsistente**
-**Causa:** Modelo desatualizado ou drift  
-**Solução:** Verificar Model Registry, backtesting, PSI
+### **Problem: Inconsistent score**
+**Cause:** Outdated model or drift  
+**Solution:** Check Model Registry, backtesting, PSI
 
-### **Problema: Early Warning não dispara**
-**Causa:** Background job não está rodando  
-**Solução:** Verificar logs do `EarlyWarningBatchHostedService`
+### **Problem: Early Warning does not trigger**
+**Cause:** Background job not running  
+**Solution:** Check `EarlyWarningBatchHostedService` logs
 
 ---
 
-## 📚 Referências Técnicas
+## 📚 Technical References
 
 ### **Clean Architecture**
 - [The Clean Architecture - Uncle Bob](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
@@ -319,53 +321,53 @@ curl https://localhost:7257/api/ops/health
 
 ## 🗺️ Roadmap
 
-### **Em Produção**
-- ✅ Pipeline completo de decisão
-- ✅ 11 integrações (Stub + Production modes)
-- ✅ 6 Agentes IA
+### **In Production**
+- ✅ Complete decision pipeline
+- ✅ 11 integrations (Stub + Production modes)
+- ✅ 6 AI Agents
 - ✅ ML Scoring + SHAP
 - ✅ Manual data entry
 - ✅ OCR + AI document parsing
 - ✅ Early Warning System
 - ✅ Model Risk Management
-- ✅ Audit log imutável
+- ✅ Immutable audit log
 
-### **Próximos Releases**
-- 🔄 Azure Document Intelligence (OCR avançado)
-- 🔄 Extração de tabelas estruturadas
-- 🔄 Classificação automática de documentos
-- 🔄 Interface Blazor para upload drag-and-drop
-- 🔄 Multi-idioma (ES, EN, FR)
-- 🔄 Reconhecimento de assinaturas
-- 🔄 Dashboard executivo (BI)
-- 🔄 API webhooks para integrações externas
+### **Next Releases**
+- 🔄 Azure Document Intelligence (advanced OCR)
+- 🔄 Structured table extraction
+- 🔄 Automatic document classification
+- 🔄 Blazor interface for drag-and-drop upload
+- 🔄 Multi-language (ES, EN, FR)
+- 🔄 Signature recognition
+- 🔄 Executive dashboard (BI)
+- 🔄 API webhooks for external integrations
 
 ---
 
-## 💬 Contribuindo
+## 💬 Contributing
 
-Antes de contribuir, leia:
-1. **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Entender o sistema
-2. **[architecture-pipeline.md](./architecture-pipeline.md)** - Detalhes técnicos
-3. Código existente - Seguir padrões estabelecidos
-4. Testes - Criar testes para novas features
+Before contributing, read:
+1. **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Understand the system
+2. **[architecture-pipeline.md](./architecture-pipeline.md)** - Technical details
+3. Existing code - Follow established patterns
+4. Tests - Create tests for new features
 
 **Pull Requests:**
-- Seguir Clean Architecture
-- Adicionar testes de integração
-- Atualizar documentação relevante
-- Seguir convenções .NET (EditorConfig)
+- Follow Clean Architecture
+- Add integration tests
+- Update relevant documentation
+- Follow .NET conventions (EditorConfig)
 
 ---
 
-## 📞 Suporte
+## 📞 Support
 
-- **Issues:** Criar issue no repositório
-- **Documentação:** Consultar docs/ folder
-- **Logs:** Verificar Application Insights ou logs locais
-- **Health:** Endpoint `/health` para status
+- **Issues:** Create issue in repository
+- **Documentation:** Consult docs/ folder
+- **Logs:** Check Application Insights or local logs
+- **Health:** Endpoint `/health` for status
 
 ---
 
-**CreditAI v1.0** - Sistema de Análise de Crédito com IA  
-© 2026 - Desenvolvido com .NET 9, Blazor, PostgreSQL, Ollama e ML.NET
+**CreditAI v1.0** - AI-powered Credit Analysis System  
+© 2026 - Developed with .NET 9, Blazor, PostgreSQL, Ollama and ML.NET

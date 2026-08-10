@@ -1,54 +1,54 @@
-# 📄 Status do Processamento de Documentos
+# 📄 Document Processing Status
 
-## ✅ **RESOLVIDO: IA Não Estava Extraindo Dados**
+## ✅ **RESOLVED: AI Was Not Extracting Data**
 
-**Data:** 04/06/2026  
-**Problema reportado:** "A IA nao esta extraindo os dados dos PDF nem das imagens"
-
----
-
-## 🔍 **Causa Raiz Identificada:**
-
-1. ❌ **Ollama não instalado** → LLM para parsing não disponível
-2. ❌ **Tesseract não configurado** → OCR não funcionava
-3. ⚠️ **PdfSharpCore** não extrai texto de PDFs escaneados
+**Date:** 04/06/2026  
+**Reported issue:** "AI was not extracting data from PDFs or images"
 
 ---
 
-## ✅ **Solução Implementada:**
+## 🔍 **Root Cause Identified:**
 
-### **Implementações STUB para Desenvolvimento/Demo:**
+1. ❌ **Ollama not installed** → LLM for parsing unavailable
+2. ❌ **Tesseract not configured** → OCR not working
+3. ⚠️ **PdfSharpCore** does not extract text from scanned PDFs
 
-Criados dois novos serviços que **simulam** a extração de dados:
+---
+
+## ✅ **Solution Implemented:**
+
+### **STUB Implementations for Development/Demo:**
+
+Created two new services that **simulate** data extraction:
 
 #### **1. `StubOcrService`** 
 📁 `src/CreditAI.Infrastructure/DocumentProcessing/StubOcrService.cs`
 
-**Funcionalidade:**
-- Simula extração de texto de PDFs e imagens
-- Retorna textos de exemplo realistas baseados no tipo de arquivo
-- Confiança: **95%**
+**Functionality:**
+- Simulates text extraction from PDFs and images
+- Returns realistic sample texts based on file type
+- Confidence: **95%**
 
-**Textos Simulados:**
+**Simulated Texts:**
 
-| Tipo de Arquivo | Conteúdo Simulado |
-|-----------------|-------------------|
-| `.pdf` | Certidão CRC do Banco de Portugal (3 contratos, €250k, sem incidentes) |
-| `.png`, `.jpg`, `.jpeg` | Consulta Citius (sem processos judiciais) |
-| `.tiff`, `.tif` | Relatório World-Check (status CLEAR, sem sanções) |
+| File Type | Simulated Content |
+|-----------|-------------------|
+| `.pdf` | CRC certificate from Bank of Portugal (3 contracts, €250k, no incidents) |
+| `.png`, `.jpg`, `.jpeg` | Citius query (no judicial proceedings) |
+| `.tiff`, `.tif` | World-Check report (CLEAR status, no sanctions) |
 
 #### **2. `StubDocumentParsingService`**
 📁 `src/CreditAI.Infrastructure/DocumentProcessing/StubDocumentParsingService.cs`
 
-**Funcionalidade:**
-- Simula parsing inteligente usando **regex** e **palavras-chave**
-- Extrai campos estruturados do texto "OCR"
-- Confiança: **85%**
+**Functionality:**
+- Simulates intelligent parsing using **regex** and **keywords**
+- Extracts structured fields from "OCR" text
+- Confidence: **85%**
 
-**Campos Extraídos por Fonte:**
+**Fields Extracted by Source:**
 
-| Fonte | Campos Simulados |
-|-------|------------------|
+| Source | Simulated Fields |
+|--------|-----------------|
 | **CRC/CIRBE** | `has_active_incidents`, `active_contracts` |
 | **WorldCheck** | `sanctions_hit`, `pep_flag` |
 | **Citius** | `insolvency_proceedings_count`, `active_enforcement_count`, `has_criminal_records` |
@@ -62,82 +62,82 @@ Criados dois novos serviços que **simulam** a extração de dados:
 
 ---
 
-## 🎯 **Vantagens da Solução Stub:**
+## 🎯 **Stub Solution Advantages:**
 
-### ✅ **Para Demonstrações/Testes:**
-- ⚡ **Funciona imediatamente** (sem dependências externas)
-- 🚀 **Resposta instantânea** (sem processamento real)
-- 📊 **Dados realistas** para demonstrar o fluxo completo
-- 💰 **Custo zero** de infraestrutura
+### ✅ **For Demonstrations/Tests:**
+- ⚡ **Works immediately** (no external dependencies)
+- 🚀 **Instant response** (no real processing)
+- 📊 **Realistic data** to demonstrate complete flow
+- 💰 **Zero infrastructure cost**
 
-### ✅ **Para Desenvolvimento:**
-- 🧪 Testes E2E funcionam sem setup complexo
-- 🔄 CI/CD não requer instalação de Tesseract/Ollama
-- 🐛 Debug mais fácil (resultados previsíveis)
+### ✅ **For Development:**
+- 🧪 E2E tests work without complex setup
+- 🔄 CI/CD doesn't require Tesseract/Ollama installation
+- 🐛 Easier debugging (predictable results)
 
-### ⚠️ **Limitações:**
-- ❌ Não extrai texto **real** de documentos
-- ❌ Não usa IA **real** para parsing contextual
-- ❌ Não adequado para **produção**
+### ⚠️ **Limitations:**
+- ❌ Does not extract **real** text from documents
+- ❌ Does not use **real** AI for contextual parsing
+- ❌ Not suitable for **production**
 
 ---
 
-## 🚀 **Migração para Produção:**
+## 🚀 **Migration to Production:**
 
-Para usar extração **real** de dados, siga o guia completo:
+To use **real** data extraction, follow the complete guide:
 
 📚 **[docs/OCR_AI_SETUP.md](./OCR_AI_SETUP.md)**
 
-**Resumo dos passos:**
-1. Instalar **Tesseract OCR** + idioma português
-2. Instalar **Ollama** + modelo LLM (llama3.2 ou mistral)
-3. Descomentar implementações de produção em `DependencyInjection.cs`
-4. Reiniciar API
+**Summary of steps:**
+1. Install **Tesseract OCR** + Portuguese language
+2. Install **Ollama** + LLM model (llama3.2 or mistral)
+3. Uncomment production implementations in `DependencyInjection.cs`
+4. Restart API
 
-**Tempo estimado:** 30 minutos  
-**Precisão esperada:** 85-95% (vs 60% do stub)
+**Estimated time:** 30 minutes  
+**Expected accuracy:** 85-95% (vs 60% stub)
 
 ---
 
-## 🧪 **Como Testar Agora:**
+## 🧪 **How to Test Now:**
 
-### **Passo 1: Acessar a Aplicação**
+### **Step 1: Access Application**
 ```
 http://localhost:5188
 ```
 
-### **Passo 2: Criar Pedido de Crédito**
-- Preencher formulário
-- Nota do NIF/mercado
+### **Step 2: Create Credit Request**
+- Fill out form
+- Note NIF/market
 
-### **Passo 3: Upload de Documento**
-- Navegar para "Upload documentos"
-- Selecionar fonte (ex: CRC, Citius, World-Check)
-- Fazer upload de **qualquer** PDF ou imagem
+### **Step 3: Document Upload**
+- Navigate to "Upload documents"
+- Select source (e.g., CRC, Citius, World-Check)
+- Upload **any** PDF or image
 
-### **Passo 4: Verificar Resultado**
+### **Step 4: Verify Result**
 
-**O sistema irá:**
-1. ✅ "Extrair" texto (simulado)
-2. ✅ "Parsear" com IA (simulado)
-3. ✅ Mostrar campos identificados
-4. ✅ Permitir edição
-5. ✅ Submeter dados ao pedido
+**The system will:**
+1. ✅ "Extract" text (simulated)
+2. ✅ "Parse" with AI (simulated)
+3. ✅ Show identified fields
+4. ✅ Allow editing
+5. ✅ Submit data to request
 
-**Exemplo de output esperado:**
+**Example expected output:**
 
 ```yaml
-Texto Extraído (OCR):
+Extracted Text (OCR):
 ─────────────────────────────────
 BANCO DE PORTUGAL
-CENTRAL DE RESPONSABILIDADES DE CRÉDITO
+CENTRAL CREDIT REGISTER
 ...
-Contratos Ativos: 3
-Crédito Total: €250.000
-Incidentes: Nenhum
+Active Contracts: 3
+Total Credit: €250,000
+Incidents: None
 ...
 
-Campos Identificados (IA):
+Identified Fields (AI):
 ─────────────────────────────────
 ✓ has_active_incidents: false
 ✓ active_contracts: 3
@@ -145,88 +145,88 @@ Campos Identificados (IA):
 
 ---
 
-## 📊 **Comparação: Stub vs Produção**
+## 📊 **Comparison: Stub vs Production**
 
-| Aspecto | Stub (Atual) | Produção (Tesseract + Ollama) |
-|---------|--------------|-------------------------------|
-| **Instalação** | ✅ Pronta | ⚠️ Requer setup (~30 min) |
-| **Extração de texto** | ⚠️ Simulada | ✅ Real (OCR) |
-| **Parsing com IA** | ⚠️ Regex | ✅ LLM contextual |
-| **Precisão** | ~60% | ~85-95% |
-| **Velocidade** | Instantâneo | 2-5s/documento |
-| **Custo** | €0 | €0 (após setup) |
-| **Offline** | ✅ Sim | ✅ Sim (ambos locais) |
-| **Uso em demo** | ✅ Perfeito | ✅ Opcional |
-| **Uso em produção** | ❌ Não | ✅ Sim |
+| Aspect | Stub (Current) | Production (Tesseract + Ollama) |
+|--------|---------------|-------------------------------|
+| **Installation** | ✅ Ready | ⚠️ Requires setup (~30 min) |
+| **Text extraction** | ⚠️ Simulated | ✅ Real (OCR) |
+| **AI parsing** | ⚠️ Regex | ✅ Contextual LLM |
+| **Accuracy** | ~60% | ~85-95% |
+| **Speed** | Instant | 2-5s/document |
+| **Cost** | €0 | €0 (after setup) |
+| **Offline** | ✅ Yes | ✅ Yes (both local) |
+| **Demo use** | ✅ Perfect | ✅ Optional |
+| **Production use** | ❌ No | ✅ Yes |
 
 ---
 
-## 📦 **Arquivos Criados/Modificados:**
+## 📦 **Files Created/Modified:**
 
-### **Novos Arquivos:**
+### **New Files:**
 ```
 ✨ src/CreditAI.Infrastructure/DocumentProcessing/StubOcrService.cs
 ✨ src/CreditAI.Infrastructure/DocumentProcessing/StubDocumentParsingService.cs
 📚 docs/OCR_AI_SETUP.md
-📚 docs/DOCUMENT_PROCESSING_STATUS.md (este arquivo)
+📚 docs/DOCUMENT_PROCESSING_STATUS.md (this file)
 ```
 
-### **Arquivos Modificados:**
+### **Modified Files:**
 ```
 🔧 src/CreditAI.Infrastructure/DependencyInjection.cs
-   - Trocado para usar implementações Stub
-   - Adicionado comentários para produção
+   - Switched to use Stub implementations
+   - Added comments for production
 ```
 
 ---
 
-## ✅ **Status Atual:**
+## ✅ **Current Status:**
 
-### **⚡ ATUALIZAÇÃO: Modo Híbrido Ativado!**
-**Data:** 04/06/2026 22:45
+### **⚡ UPDATE: Hybrid Mode Activated!**
+**Date:** 04/06/2026 22:45
 
-**Configuração:**
-- 🟡 **OCR:** Stub (Tesseract não instalado)
-- 🟢 **IA/Parsing:** **Ollama Real** (servidor remoto: `localhost:11434`)
-- 🤖 **Modelo:** `qwen3.5:9b`
+**Configuration:**
+- 🟡 **OCR:** Stub (Tesseract not installed)
+- 🟢 **AI/Parsing:** **Real Ollama** (remote server: `localhost:11434`)
+- 🤖 **Model:** `qwen3.5:9b`
 
-### **Aplicações:**
-- ✅ **API rodando:** `http://localhost:5248`
-- ✅ **Web rodando:** `http://localhost:5188`
+### **Applications:**
+- ✅ **API running:** `http://localhost:5248`
+- ✅ **Web running:** `http://localhost:5188`
 
-### **Funcionalidades:**
-- ✅ Upload de documentos (UI completa)
-- 🟡 OCR simulado (textos realistas - stub)
-- 🟢 **Parsing com IA REAL** (Ollama remoto) ✨
-- ✅ Edição de campos extraídos
-- ✅ Submissão para pedido de crédito
-- ✅ Integração com manual data entry
+### **Features:**
+- ✅ Document upload (complete UI)
+- 🟡 Simulated OCR (realistic texts - stub)
+- 🟢 **REAL AI Parsing** (remote Ollama) ✨
+- ✅ Extracted field editing
+- ✅ Submission to credit request
+- ✅ Integration with manual data entry
 
-### **Próximos Passos:**
-1. ✅ Testar conectividade com Ollama (`localhost:11434`)
-2. ✅ Testar fluxo completo com upload de documentos
-3. ⏸️ **Opcional:** Instalar Tesseract para OCR real
-4. ✅ Continuar desenvolvimento de outras features
+### **Next Steps:**
+1. ✅ Test connectivity with Ollama (`localhost:11434`)
+2. ✅ Test complete flow with document upload
+3. ⏸️ **Optional:** Install Tesseract for real OCR
+4. ✅ Continue development of other features
 
-📚 **Ver:** `docs/OLLAMA_CONFIG_UPDATE.md` para detalhes da configuração
-
----
-
-## 🎯 **Recomendação:**
-
-### **Para Demo/Apresentação:**
-✅ **Usar implementação atual (Stub)**
-- Funciona perfeitamente
-- Demonstra o fluxo completo
-- Sem necessidade de setup adicional
-
-### **Para Produção:**
-⚠️ **Instalar Tesseract + Ollama**
-- Seguir guia `OCR_AI_SETUP.md`
-- Testes com documentos reais
-- Validar precisão
+📚 **See:** `docs/OLLAMA_CONFIG_UPDATE.md` for configuration details
 
 ---
 
-**Última atualização:** 04/06/2026 22:45  
-**Responsável:** Sistema de Crédito AI
+## 🎯 **Recommendation:**
+
+### **For Demo/Presentation:**
+✅ **Use current implementation (Stub)**
+- Works perfectly
+- Demonstrates complete flow
+- No additional setup needed
+
+### **For Production:**
+⚠️ **Install Tesseract + Ollama**
+- Follow `OCR_AI_SETUP.md` guide
+- Test with real documents
+- Validate accuracy
+
+---
+
+**Last updated:** 04/06/2026 22:45  
+**Responsible:** Credit AI System

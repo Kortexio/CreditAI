@@ -1,364 +1,364 @@
-# Telas de Entrada Manual de Dados - CreditAI
+# Manual Data Entry Screens - CreditAI
 
-## Data: 2026-06-04
+## Date: 2026-06-04
 
-## Visão Geral
+## Overview
 
-Este documento descreve as **10 telas específicas de entrada manual de dados** criadas para o CreditAI, cada uma dedicada a uma fonte de dados específica com formulários otimizados, validações contextuais, guias de preenchimento, e checklists.
-
----
-
-## 📋 Telas Criadas (Total: 10)
-
-### 1. **CRC/CIRBE** - Central de Responsabilidades de Crédito
-**Rota:** `/requests/{requestId}/manual-data/crc`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/CrcEntry.razor`
-
-**Finalidade:**  
-Entrada manual de dados de crédito da Central de Responsabilidades de Crédito (Portugal - BdP) ou CIRBE (Espanha - Banco de España).
-
-**Campos:**
-- ✅ Tem incidentes ativos? (boolean) *obrigatório*
-- ✅ Número de contratos ativos (number) *obrigatório*
-- ✅ Justificação (text) *obrigatório*
-
-**Features:**
-- ℹ️ Card informativo sobre CRC vs CIRBE
-- 📋 Checklist de verificação
-- 🔗 Links diretos para portais BdP e Banco de España
-- ⚠️ Alertas contextuais para incidentes ativos
+This document describes the **10 specific manual data entry screens** created for CreditAI, each dedicated to a specific data source with optimized forms, contextual validations, filling guides, and checklists.
 
 ---
 
-### 2. **World-Check** - Sanções AML
-**Rota:** `/requests/{requestId}/manual-data/worldcheck`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/WorldCheckEntry.razor`
+## 📋 Created Screens (Total: 10)
 
-**Finalidade:**  
-Screening de sanções AML/PEP obrigatório por lei (Diretiva UE 2015/849).
+### 1. **CRC/CIRBE** - Central Credit Register
+**Route:** `/requests/{requestId}/manual-data/crc`  
+**File:** `src/CreditAI.Web/Pages/ManualData/CrcEntry.razor`
 
-**Campos:**
-- ✅ Match em listas de sanções? (boolean) *obrigatório*
-- ✅ Pessoa Politicamente Exposta (PEP)? (boolean) *obrigatório*
-- ✅ Justificação e evidências (text) *obrigatório*
+**Purpose:**  
+Manual entry of credit data from the Central Credit Register (Portugal - BdP) or CIRBE (Spain - Bank of Spain).
+
+**Fields:**
+- ✅ Has active incidents? (boolean) *required*
+- ✅ Number of active contracts (number) *required*
+- ✅ Justification (text) *required*
 
 **Features:**
-- 🚨 Alerta CRÍTICO para matches (obriga investigação)
-- 📋 Checklist AML completo
-- 🔗 Links para listas OFAC, UN, EU
-- ⚠️ Workflow de Due Diligence Reforçada para PEPs
+- ℹ️ Informative card about CRC vs CIRBE
+- 📋 Verification checklist
+- 🔗 Direct links to BdP and Bank of Spain portals
+- ⚠️ Contextual alerts for active incidents
 
 ---
 
-### 3. **Citius** - Dados Judiciais Portugal
-**Rota:** `/requests/{requestId}/manual-data/citius`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/CitiusEntry.razor`
+### 2. **World-Check** - AML Sanctions
+**Route:** `/requests/{requestId}/manual-data/worldcheck`  
+**File:** `src/CreditAI.Web/Pages/ManualData/WorldCheckEntry.razor`
 
-**Finalidade:**  
-Consulta manual ao portal Citius (dados judiciais portugueses) - **SEM API disponível**.
+**Purpose:**  
+AML/PEP sanctions screening required by law (EU Directive 2015/849).
 
-**Campos:**
-- ✅ Processos de insolvência ativos (number) *obrigatório*
-- ✅ Processos de execução ativos (number) *obrigatório*
-- ❌ Montante total em dívida EUR (number) *opcional*
-- ❌ Registos criminais (boolean) *opcional*
-- ✅ Justificação e fonte (text) *obrigatório*
+**Fields:**
+- ✅ Match on sanctions lists? (boolean) *required*
+- ✅ Politically Exposed Person (PEP)? (boolean) *required*
+- ✅ Justification and evidence (text) *required*
 
 **Features:**
-- ⚖️ Guia de interpretação (0 processos = ✅, 3+ = 🚨)
-- 📋 Checklist de consulta
-- 🔗 Link direto para portal Citius
-- ⚠️ Aviso RGPD sobre consulta de registos criminais
+- 🚨 CRITICAL alert for matches (requires investigation)
+- 📋 Complete AML checklist
+- 🔗 Links to OFAC, UN, EU lists
+- ⚠️ Enhanced Due Diligence workflow for PEPs
+
+---
+
+### 3. **Citius** - Portugal Judicial Data
+**Route:** `/requests/{requestId}/manual-data/citius`  
+**File:** `src/CreditAI.Web/Pages/ManualData/CitiusEntry.razor`
+
+**Purpose:**  
+Manual query to Citius portal (Portuguese judicial data) - **NO API available**.
+
+**Fields:**
+- ✅ Active insolvency proceedings (number) *required*
+- ✅ Active enforcement proceedings (number) *required*
+- ❌ Total debt amount EUR (number) *optional*
+- ❌ Criminal records (boolean) *optional*
+- ✅ Justification and source (text) *required*
+
+**Features:**
+- ⚖️ Interpretation guide (0 proceedings = ✅, 3+ = 🚨)
+- 📋 Query checklist
+- 🔗 Direct link to Citius portal
+- ⚠️ GDPR warning about criminal records query
 
 ---
 
 ### 4. **Yapily** - Open Banking
-**Rota:** `/requests/{requestId}/manual-data/yapily`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/YapilyEntry.razor`
+**Route:** `/requests/{requestId}/manual-data/yapily`  
+**File:** `src/CreditAI.Web/Pages/ManualData/YapilyEntry.razor`
 
-**Finalidade:**  
-Entrada manual de dados bancários (Open Banking PSD2) quando API Yapily falha.
+**Purpose:**  
+Manual entry of banking data (PSD2 Open Banking) when Yapily API fails.
 
-**Campos:**
-- ✅ Rendimento líquido mensal EUR (number) *obrigatório*
-- ✅ Índice de estabilidade do rendimento 0-1 (number) *obrigatório*
-- ❌ Saldo médio dos últimos 90 dias EUR (number) *opcional*
-- ✅ Justificação e fonte dos dados (text) *obrigatório*
-
-**Features:**
-- 🏦 Explicação de Open Banking (PSD2)
-- ✅ Guia de cálculo do índice de estabilidade (1.0 = fixo, 0.5 = variável)
-- 📋 Checklist de consentimento e extratos
-- ⚠️ Requisito de consentimento RGPD explícito
-
----
-
-### 5. **Moody's EDF** - Probabilidade de Default
-**Rota:** `/requests/{requestId}/manual-data/moodys`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/MoodysEntry.razor`
-
-**Finalidade:**  
-Expected Default Frequency (EDF™) - probabilidade quantitativa de default a 1 ano.
-
-**Campos:**
-- ✅ Probabilidade de Default - EDF™ 0-1 (number) *obrigatório*
-- ✅ Loss Given Default - LGD 0-1 (number) *obrigatório*
-- ✅ Justificação e fonte (text) *obrigatório*
+**Fields:**
+- ✅ Monthly net income EUR (number) *required*
+- ✅ Income stability index 0-1 (number) *required*
+- ❌ 90-day average balance EUR (number) *optional*
+- ✅ Justification and data source (text) *required*
 
 **Features:**
-- 📊 Cálculo automático de Expected Loss (EL = PD × LGD)
-- 🎨 Indicadores visuais de risco (🟢 <1%, 🔴 >10%)
-- 💡 Guia de interpretação EDF (Aaa-C)
-- 📋 LGD típica por tipo de dívida (Senior Secured: 30-40%)
+- 🏦 Open Banking (PSD2) explanation
+- ✅ Stability index calculation guide (1.0 = fixed, 0.5 = variable)
+- 📋 Consent and statements checklist
+- ⚠️ Explicit GDPR consent requirement
 
 ---
 
-### 6. **ESG Ratings** - Sustentabilidade
-**Rota:** `/requests/{requestId}/manual-data/esg`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/EsgEntry.razor`
+### 5. **Moody's EDF** - Probability of Default
+**Route:** `/requests/{requestId}/manual-data/moodys`  
+**File:** `src/CreditAI.Web/Pages/ManualData/MoodysEntry.razor`
 
-**Finalidade:**  
-Ratings ambientais, sociais e de governança (ESG) para avaliação de riscos não-financeiros.
+**Purpose:**  
+Expected Default Frequency (EDF™) - quantitative 1-year default probability.
 
-**Campos:**
-- ✅ Score de risco ESG 0-1 (number) *obrigatório*
-- ❌ Risco climático 0-1 (number) *opcional*
-- ✅ Justificação e fonte (text) *obrigatório*
+**Fields:**
+- ✅ Probability of Default - EDF™ 0-1 (number) *required*
+- ✅ Loss Given Default - LGD 0-1 (number) *required*
+- ✅ Justification and source (text) *required*
 
 **Features:**
-- 🌱 Explicação dos pilares E/S/G
-- 📊 Interpretação de scores (0-0.10 = Negligible, >0.40 = Severe)
-- ⚠️ Lista de setores de alto risco ESG
-- 🔗 Links para Sustainalytics, MSCI, S&P Global
+- 📊 Automatic Expected Loss calculation (EL = PD × LGD)
+- 🎨 Visual risk indicators (🟢 <1%, 🔴 >10%)
+- 💡 EDF interpretation guide (Aaa-C)
+- 📋 Typical LGD by debt type (Senior Secured: 30-40%)
 
 ---
 
-### 7. **SABI** - Análise Financeira Ibérica
-**Rota:** `/requests/{requestId}/manual-data/sabi`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/SabiEntry.razor`
+### 6. **ESG Ratings** - Sustainability
+**Route:** `/requests/{requestId}/manual-data/esg`  
+**File:** `src/CreditAI.Web/Pages/ManualData/EsgEntry.razor`
 
-**Finalidade:**  
-Rácios financeiros de empresas ibéricas (Bureau van Dijk).
+**Purpose:**  
+Environmental, social and governance (ESG) ratings for non-financial risk assessment.
 
-**Campos:**
-- ✅ Rácio de Património Líquido (number) *obrigatório*
-- ✅ Rácio Corrente (number) *obrigatório*
-- ✅ Justificação e fonte (text) *obrigatório*
+**Fields:**
+- ✅ ESG risk score 0-1 (number) *required*
+- ❌ Climate risk 0-1 (number) *optional*
+- ✅ Justification and source (text) *required*
 
 **Features:**
-- 📐 Fórmulas dos rácios (PL/Ativo Total, AC/PC)
-- 🎨 Interpretação automática (🟢 >50%, 🔴 <15%)
-- 📊 Guia de liquidez (Current Ratio ≥2.0 = boa)
-- 📋 Checklist de demonstrações financeiras
+- 🌱 E/S/G pillars explanation
+- 📊 Score interpretation (0-0.10 = Negligible, >0.40 = Severe)
+- ⚠️ High ESG risk sectors list
+- 🔗 Links to Sustainalytics, MSCI, S&P Global
 
 ---
 
-### 8. **Orbis** - Dados Financeiros Globais
-**Rota:** `/requests/{requestId}/manual-data/orbis`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/OrbisEntry.razor`
+### 7. **SABI** - Iberian Financial Analysis
+**Route:** `/requests/{requestId}/manual-data/sabi`  
+**File:** `src/CreditAI.Web/Pages/ManualData/SabiEntry.razor`
 
-**Finalidade:**  
-Dados financeiros globais de +400M empresas (Bureau van Dijk).
+**Purpose:**  
+Financial ratios of Iberian companies (Bureau van Dijk).
 
-**Campos:**
-- ✅ Volume de Negócios (Milhões EUR) *obrigatório*
-- ✅ Margem EBITDA 0-1 (number) *obrigatório*
-- ✅ Justificação e fonte (text) *obrigatório*
+**Fields:**
+- ✅ Net Worth Ratio (number) *required*
+- ✅ Current Ratio (number) *required*
+- ✅ Justification and source (text) *required*
 
 **Features:**
-- 💡 Explicação de EBITDA
-- 📊 Margens EBITDA típicas por setor (Tecnologia: 20-40%, Supermercados: 2-5%)
-- 🎨 Interpretação automática de margem (🟢 ≥30%, 🔴 negativa)
-- 🔢 Fórmula de cálculo EBITDA
+- 📐 Ratio formulas (Equity/Total Assets, CA/CL)
+- 🎨 Automatic interpretation (🟢 >50%, 🔴 <15%)
+- 📊 Liquidity guide (Current Ratio ≥2.0 = good)
+- 📋 Financial statements checklist
 
 ---
 
-### 9. **IES** - Informação Empresarial Simplificada
-**Rota:** `/requests/{requestId}/manual-data/ies`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/IesEntry.razor`
+### 8. **Orbis** - Global Financial Data
+**Route:** `/requests/{requestId}/manual-data/orbis`  
+**File:** `src/CreditAI.Web/Pages/ManualData/OrbisEntry.razor`
 
-**Finalidade:**  
-Índice de crescimento de receita normalizado por setor (Portugal - AT/INE/BPSTAT).
+**Purpose:**  
+Global financial data from +400M companies (Bureau van Dijk).
 
-**Campos:**
-- ✅ Índice de Receita IES (number) *obrigatório*
-- ✅ Justificação e cálculo (text) *obrigatório*
+**Fields:**
+- ✅ Turnover (Millions EUR) *required*
+- ✅ EBITDA Margin 0-1 (number) *required*
+- ✅ Justification and source (text) *required*
 
 **Features:**
-- 🔢 Fórmula de cálculo CAGR
-- 📊 Interpretação do índice (1.0 = em linha com setor, >1.2 = forte)
-- 💡 Passo-a-passo do cálculo do índice
-- 🔗 Links para Portal das Finanças, INE, BPstat
+- 💡 EBITDA explanation
+- 📊 Typical EBITDA margins by sector (Technology: 20-40%, Supermarkets: 2-5%)
+- 🎨 Automatic margin interpretation (🟢 ≥30%, 🔴 negative)
+- 🔢 EBITDA calculation formula
 
 ---
 
-### 10. **Creditsafe** - Rating de Crédito Comercial
-**Rota:** `/requests/{requestId}/manual-data/creditsafe`  
-**Ficheiro:** `src/CreditAI.Web/Pages/ManualData/CreditsafeEntry.razor`
+### 9. **IES** - Simplified Business Information
+**Route:** `/requests/{requestId}/manual-data/ies`  
+**File:** `src/CreditAI.Web/Pages/ManualData/IesEntry.razor`
 
-**Finalidade:**  
-Rating de crédito comercial e limite de crédito sugerido (maior fornecedor europeu).
+**Purpose:**  
+Sector-normalized revenue growth index (Portugal - AT/INE/BPSTAT).
 
-**Campos:**
-- ✅ Limite de Crédito Sugerido (milhares EUR) *obrigatório*
-- ✅ Justificação e fonte (text) *obrigatório*
+**Fields:**
+- ✅ IES Revenue Index (number) *required*
+- ✅ Justification and calculation (text) *required*
 
 **Features:**
-- ⭐ Interpretação de Rating Bands (A-E)
-- 📊 Explicação do Credit Score (0-100)
-- 💡 Guia de uso do limite para crédito bancário
-- 🎨 Indicadores visuais de limite (🟢 ≥€1M, 🔴 <€25k)
+- 🔢 CAGR calculation formula
+- 📊 Index interpretation (1.0 = in line with sector, >1.2 = strong)
+- 💡 Step-by-step index calculation
+- 🔗 Links to Finance Portal, INE, BPstat
 
 ---
 
-## 🎨 Features Comuns a Todas as Telas
+### 10. **Creditsafe** - Commercial Credit Rating
+**Route:** `/requests/{requestId}/manual-data/creditsafe`  
+**File:** `src/CreditAI.Web/Pages/ManualData/CreditsafeEntry.razor`
 
-### 1. **Layout Responsivo (2 colunas)**
-- **Coluna Esquerda (8/12):** Formulário principal
-- **Coluna Direita (4/12):** Sidebar com:
-  - 📋 Checklist de verificação
-  - 💡 Guias de interpretação
-  - 📊 Referências e benchmarks
-  - 🔗 Links úteis
+**Purpose:**  
+Commercial credit rating and suggested credit limit (largest European provider).
 
-### 2. **Validações em Tempo Real**
-- Campos obrigatórios marcados com `*`
-- Validação de intervalos (ex: 0-1 para percentagens)
-- Mensagens de erro contextuais
-- Bloqueio de submissão se inválido
+**Fields:**
+- ✅ Suggested Credit Limit (thousands EUR) *required*
+- ✅ Justification and source (text) *required*
 
-### 3. **Feedback Visual**
-- ✅ **Alertas de sucesso:** Verde (dados guardados)
-- ⚠️ **Alertas de aviso:** Amarelo (atenção especial)
-- 🚨 **Alertas de erro:** Vermelho (bloqueadores)
-- 🎨 **Indicadores dinâmicos:** Cores mudam baseadas em valores
-
-### 4. **Help Text Contextual**
-- Tooltips nos campos
-- Exemplos de preenchimento
-- Placeholders detalhados
-- Fórmulas e cálculos explicados
-
-### 5. **Navegação**
-- Botão "← Voltar" para página principal
-- Redirecionamento automático após submissão (2s)
-- Links para páginas relacionadas
-
-### 6. **Auditoria**
-- Campo de justificação obrigatório
-- Timestamp automático (backend)
-- Registo de analista (backend)
-- Referência a documentos anexos
+**Features:**
+- ⭐ Rating Bands interpretation (A-E)
+- 📊 Credit Score explanation (0-100)
+- 💡 Guide for using limit in bank credit
+- 🎨 Visual limit indicators (🟢 ≥€1M, 🔴 <€25k)
 
 ---
 
-## 🔄 Integração com Página Principal
+## 🎨 Features Common to All Screens
 
-A página principal de entrada manual (`ManualDataEntry.razor`) foi atualizada para incluir:
+### 1. **Responsive Layout (2 columns)**
+- **Left Column (8/12):** Main form
+- **Right Column (4/12):** Sidebar with:
+  - 📋 Verification checklist
+  - 💡 Interpretation guides
+  - 📊 References and benchmarks
+  - 🔗 Useful links
 
-### **Card de Acesso Rápido**
+### 2. **Real-time Validations**
+- Required fields marked with `*`
+- Range validation (e.g., 0-1 for percentages)
+- Contextual error messages
+- Submission blocked if invalid
+
+### 3. **Visual Feedback**
+- ✅ **Success alerts:** Green (data saved)
+- ⚠️ **Warning alerts:** Yellow (special attention)
+- 🚨 **Error alerts:** Red (blockers)
+- 🎨 **Dynamic indicators:** Colors change based on values
+
+### 4. **Contextual Help Text**
+- Tooltips on fields
+- Filling examples
+- Detailed placeholders
+- Explained formulas and calculations
+
+### 5. **Navigation**
+- "← Back" button to main page
+- Automatic redirection after submission (2s)
+- Links to related pages
+
+### 6. **Audit**
+- Mandatory justification field
+- Automatic timestamp (backend)
+- Analyst logging (backend)
+- Reference to attached documents
+
+---
+
+## 🔄 Integration with Main Page
+
+The main manual entry page (`ManualDataEntry.razor`) was updated to include:
+
+### **Quick Access Card**
 ```
-🎯 Formulários Específicos por Fonte de Dados
-Use os formulários dedicados para melhor experiência e guias contextuais:
+🎯 Specific Forms by Data Source
+Use dedicated forms for better experience and contextual guides:
 
 [🏦 CRC] [⚠️ World-Check] [💳 Yapily] [⚖️ Citius] ...
 ```
 
-- Exibe apenas formulários para fontes que falharam/estão pendentes
-- Botões coloridos com ícones distintivos
-- Um clique leva para formulário específico
+- Shows only forms for failed/pending sources
+- Colored buttons with distinctive icons
+- One click takes to specific form
 
-### **Formulário Genérico (Fallback)**
-Mantido para compatibilidade com fontes sem tela específica ou para preenchimento rápido de múltiplas fontes.
-
----
-
-## 📊 Mapeamento Fontes → Telas
-
-| Fonte de Dados | Route | Ícone | Cor | Segmentos |
-|----------------|-------|-------|-----|-----------|
-| CRC/CIRBE | `/crc` | 🏦 | Azul | Consumer, SME, Corporate |
-| World-Check | `/worldcheck` | ⚠️ | Vermelho | Todos |
-| Yapily | `/yapily` | 💳 | Verde | Consumer, SME |
-| Citius | `/citius` | ⚖️ | Cinza | SME, Corporate |
-| Moody's EDF | `/moodys` | 📊 | Preto | SME, Corporate |
-| ESG Ratings | `/esg` | 🌱 | Verde | SME, Corporate |
-| SABI | `/sabi` | 📈 | Azul | SME, Corporate |
-| Orbis | `/orbis` | 🌍 | Ciano | SME, Corporate |
-| IES | `/ies` | 📋 | Cinza | SME, Corporate |
-| Creditsafe | `/creditsafe` | ⭐ | Amarelo | SME, Corporate |
+### **Generic Form (Fallback)**
+Maintained for compatibility with sources without specific screen or for quick filling of multiple sources.
 
 ---
 
-## ✅ Checklist de Implementação
+## 📊 Source → Screen Mapping
 
-- ✅ 10 telas específicas criadas
-- ✅ Validações implementadas
-- ✅ Help text contextual
-- ✅ Checklists de verificação
-- ✅ Links úteis para fontes externas
-- ✅ Interpretação visual de valores
-- ✅ Integração com API backend
-- ✅ Navegação entre telas
-- ✅ Redirecionamento após submissão
-- ✅ Card de acesso rápido na página principal
-- ✅ Sem erros de linter
-- ✅ Layout responsivo (desktop/tablet)
-
----
-
-## 🚀 Melhorias Futuras (Opcional)
-
-1. **Upload de Documentos por Tela:**
-   - Integrar botão de OCR em cada tela específica
-   - Pre-selecionar fonte de dados automaticamente
-
-2. **Histórico por Fonte:**
-   - Mostrar últimas entradas manuais para essa fonte
-   - Comparar valores atuais com históricos
-
-3. **Validações Cruzadas:**
-   - Alertas se valores são inconsistentes entre fontes
-   - Ex: EDF muito alto mas Creditsafe com limite alto
-
-4. **Templates de Justificação:**
-   - Botões para inserir templates pré-definidos
-   - Ex: "Portal indisponível - dados de cliente"
-
-5. **Campos Calculados:**
-   - Auto-cálculo de rácios se o utilizador inserir valores absolutos
-   - Ex: inserir PL e Ativo Total → calcula Net Worth Ratio
+| Data Source | Route | Icon | Color | Segments |
+|-------------|-------|------|-------|----------|
+| CRC/CIRBE | `/crc` | 🏦 | Blue | Consumer, SME, Corporate |
+| World-Check | `/worldcheck` | ⚠️ | Red | All |
+| Yapily | `/yapily` | 💳 | Green | Consumer, SME |
+| Citius | `/citius` | ⚖️ | Gray | SME, Corporate |
+| Moody's EDF | `/moodys` | 📊 | Black | SME, Corporate |
+| ESG Ratings | `/esg` | 🌱 | Green | SME, Corporate |
+| SABI | `/sabi` | 📈 | Blue | SME, Corporate |
+| Orbis | `/orbis` | 🌍 | Cyan | SME, Corporate |
+| IES | `/ies` | 📋 | Gray | SME, Corporate |
+| Creditsafe | `/creditsafe` | ⭐ | Yellow | SME, Corporate |
 
 ---
 
-## 📝 Documentação do Utilizador
+## ✅ Implementation Checklist
 
-### **Para Analistas:**
-
-**Como usar as telas específicas:**
-
-1. Aceda ao pedido de crédito pendente
-2. Clique em "Dados manuais"
-3. Se houver fontes pendentes, verá botões coloridos no topo
-4. Clique no botão da fonte que deseja preencher
-5. Preencha o formulário seguindo as instruções e checklist
-6. Adicione justificação detalhada
-7. Submeta os dados
-8. Sistema redireciona de volta automaticamente
-
-**Dica:** Use os formulários específicos sempre que possível - eles têm guias, exemplos, e validações mais rigorosas!
+- ✅ 10 specific screens created
+- ✅ Validations implemented
+- ✅ Contextual help text
+- ✅ Verification checklists
+- ✅ Useful links to external sources
+- ✅ Visual value interpretation
+- ✅ Backend API integration
+- ✅ Screen navigation
+- ✅ Post-submission redirection
+- ✅ Quick access card on main page
+- ✅ No linter errors
+- ✅ Responsive layout (desktop/tablet)
 
 ---
 
-## 🔧 Notas Técnicas
+## 🚀 Future Improvements (Optional)
 
-### **Arquitetura:**
-- Cada tela é uma página Blazor Server independente
-- Reutiliza `CreditAiApiClient` para submissão
-- Segue o mesmo fluxo de auditoria da entrada manual genérica
-- Validações client-side + server-side
+1. **Document Upload per Screen:**
+   - Integrate OCR button in each specific screen
+   - Pre-select data source automatically
 
-### **Ficheiros:**
+2. **History by Source:**
+   - Show last manual entries for that source
+   - Compare current values with historical
+
+3. **Cross Validations:**
+   - Alerts if values are inconsistent between sources
+   - E.g., very high EDF but Creditsafe with high limit
+
+4. **Justification Templates:**
+   - Buttons to insert pre-defined templates
+   - E.g., "Portal unavailable - client data"
+
+5. **Calculated Fields:**
+   - Auto-calculate ratios if user enters absolute values
+   - E.g., enter Equity and Total Assets → calculates Net Worth Ratio
+
+---
+
+## 📝 User Documentation
+
+### **For Analysts:**
+
+**How to use specific screens:**
+
+1. Access pending credit request
+2. Click "Manual data"
+3. If there are pending sources, you'll see colored buttons at the top
+4. Click the button for the source you want to fill
+5. Fill the form following instructions and checklist
+6. Add detailed justification
+7. Submit data
+8. System redirects back automatically
+
+**Tip:** Use specific forms whenever possible - they have guides, examples, and more rigorous validations!
+
+---
+
+## 🔧 Technical Notes
+
+### **Architecture:**
+- Each screen is an independent Blazor Server page
+- Reuses `CreditAiApiClient` for submission
+- Follows same audit flow as generic manual entry
+- Client-side + server-side validations
+
+### **Files:**
 ```
 src/CreditAI.Web/Pages/ManualData/
 ├── CrcEntry.razor           (CRC/CIRBE)
@@ -373,8 +373,8 @@ src/CreditAI.Web/Pages/ManualData/
 └── CreditsafeEntry.razor    (Creditsafe)
 ```
 
-### **API Endpoint Usado:**
-Todas as telas submetem para:
+### **API Endpoint Used:**
+All screens submit to:
 ```
 POST /api/manual-data/{requestId}
 {
@@ -387,23 +387,23 @@ POST /api/manual-data/{requestId}
 
 ---
 
-## 📈 Impacto
+## 📈 Impact
 
-### **Antes:**
-- ❌ Formulário genérico único
-- ❌ Sem guias contextuais
-- ❌ Validações básicas
-- ❌ Sem checklists
-- ❌ Campos confusos para analistas
+### **Before:**
+- ❌ Single generic form
+- ❌ No contextual guides
+- ❌ Basic validations
+- ❌ No checklists
+- ❌ Confusing fields for analysts
 
-### **Depois:**
-- ✅ 10 telas específicas dedicadas
-- ✅ Guias contextuais em cada tela
-- ✅ Validações rigorosas e específicas
-- ✅ Checklists de verificação
-- ✅ Help text e exemplos detalhados
-- ✅ Interpretação visual de valores
-- ✅ Links diretos para fontes externas
-- ✅ UX otimizada por tipo de dado
+### **After:**
+- ✅ 10 dedicated specific screens
+- ✅ Contextual guides on each screen
+- ✅ Rigorous specific validations
+- ✅ Verification checklists
+- ✅ Detailed help text and examples
+- ✅ Visual value interpretation
+- ✅ Direct links to external sources
+- ✅ Optimized UX by data type
 
-**Resultado:** Redução de erros de entrada manual, maior velocidade de preenchimento, e conformidade auditável.
+**Result:** Reduction of manual entry errors, faster filling speed, and auditable compliance.

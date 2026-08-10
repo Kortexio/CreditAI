@@ -1,7 +1,7 @@
 namespace CreditAI.Application.Abstractions;
 
 /// <summary>
-/// Exportação formato CIRBE (extensão ibérica — blueprint F5 / §17).
+/// CIRBE format export (F5 Iberian expansion).
 /// </summary>
 public interface ICirbeExportService
 {

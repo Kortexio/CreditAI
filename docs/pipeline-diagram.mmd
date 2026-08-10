@@ -1,37 +1,37 @@
 %% CreditAI - Credit Decision Pipeline Flow
-%% Para visualizar: https://mermaid.live/ ou extensão Mermaid
+%% To visualize: https://mermaid.live/ or Mermaid extension
 
 graph TB
-    Start([Pedido de Crédito]) --> Intake[INTAKE<br/>CreditRequestIntakeService]
+    Start([Credit Request]) --> Intake[INTAKE<br/>CreditRequestIntakeService]
     
-    Intake --> Regulatory{Mercado?}
-    Regulatory -->|Portugal| CRC[Consulta CRC<br/>Banco de Portugal]
-    Regulatory -->|Spain| CIRBE[Consulta CIRBE<br/>Banco de España]
+    Intake --> Regulatory{Market?}
+    Regulatory -->|Portugal| CRC[CRC Query<br/>Bank of Portugal]
+    Regulatory -->|Spain| CIRBE[CIRBE Query<br/>Bank of Spain]
     
-    CRC --> CheckCRC{Sucesso?}
-    CIRBE --> CheckCIRBE{Sucesso?}
+    CRC --> CheckCRC{Success?}
+    CIRBE --> CheckCIRBE{Success?}
     
-    CheckCRC -->|Sim| ExternalData
-    CheckCRC -->|Não| ManualCRC[Dados Manuais<br/>CRC]
-    CheckCIRBE -->|Sim| ExternalData
-    CheckCIRBE -->|Não| ManualCIRBE[Dados Manuais<br/>CIRBE]
+    CheckCRC -->|Yes| ExternalData
+    CheckCRC -->|No| ManualCRC[Manual Data<br/>CRC]
+    CheckCIRBE -->|Yes| ExternalData
+    CheckCIRBE -->|No| ManualCIRBE[Manual Data<br/>CIRBE]
     
-    ManualCRC --> WaitManual[Aguarda Analista]
+    ManualCRC --> WaitManual[Awaiting Analyst]
     ManualCIRBE --> WaitManual
     WaitManual --> ExternalData
     
-    ExternalData[COLETA EXTERNA<br/>11 Data Providers]
+    ExternalData[EXTERNAL COLLECTION<br/>11 Data Providers]
     ExternalData --> Yapily[Yapily<br/>Open Banking]
-    ExternalData --> Orbis[Orbis<br/>Financeiro]
-    ExternalData --> SABI[SABI<br/>Financeiro]
-    ExternalData --> Moody[Moody's EDF<br/>Risco]
-    ExternalData --> ESG[ESG<br/>Sustentabilidade]
+    ExternalData --> Orbis[Orbis<br/>Financial]
+    ExternalData --> SABI[SABI<br/>Financial]
+    ExternalData --> Moody[Moody's EDF<br/>Risk]
+    ExternalData --> ESG[ESG<br/>Sustainability]
     ExternalData --> WorldCheck[World-Check<br/>AML]
     ExternalData --> Citius[Citius<br/>Judicial]
-    ExternalData --> IES[IES<br/>Fiscal]
-    ExternalData --> Creditsafe[Creditsafe<br/>Crédito]
+    ExternalData --> IES[IES<br/>Tax]
+    ExternalData --> Creditsafe[Creditsafe<br/>Credit]
     
-    Yapily --> CheckProviders{Todos OK?}
+    Yapily --> CheckProviders{All OK?}
     Orbis --> CheckProviders
     SABI --> CheckProviders
     Moody --> CheckProviders
@@ -41,12 +41,12 @@ graph TB
     IES --> CheckProviders
     Creditsafe --> CheckProviders
     
-    CheckProviders -->|Não| ManualProviders[Dados Manuais<br/>Providers]
-    ManualProviders --> WaitManual2[Aguarda Analista]
+    CheckProviders -->|No| ManualProviders[Manual Data<br/>Providers]
+    ManualProviders --> WaitManual2[Awaiting Analyst]
     WaitManual2 --> Agents
-    CheckProviders -->|Sim| Agents
+    CheckProviders -->|Yes| Agents
     
-    Agents[AGENTES IA<br/>6 Collection Agents]
+    Agents[AI AGENTS<br/>6 Collection Agents]
     Agents --> Behavioral[Behavioral Agent<br/>CRC/CIRBE]
     Agents --> Financial[Financial Agent<br/>Orbis/SABI/Moody's]
     Agents --> Income[Income Agent<br/>Yapily]
@@ -66,39 +66,39 @@ graph TB
     
     ScoreCalc --> Solvency[SOLVENCY RULES<br/>F1-F5 Gates]
     Solvency --> F1{F1: High Risk?}
-    F1 -->|Sim| Decline[DECLINE<br/>Automático]
-    F1 -->|Não| F2{F2-F4: Issues?}
-    F2 -->|Sim| Refer[REFER<br/>Mais informação]
-    F2 -->|Não| F5{F5: Model OK?}
-    F5 -->|Não| Refer
-    F5 -->|Sim| Approve[APPROVE<br/>Preliminar]
+    F1 -->|Yes| Decline[DECLINE<br/>Automatic]
+    F1 -->|No| F2{F2-F4: Issues?}
+    F2 -->|Yes| Refer[REFER<br/>More info]
+    F2 -->|No| F5{F5: Model OK?}
+    F5 -->|No| Refer
+    F5 -->|Yes| Approve[APPROVE<br/>Preliminary]
     
     Decline --> Narrative
     Refer --> Narrative
     Approve --> Narrative
     
-    Narrative[NARRATIVA IA<br/>Ollama Local LLM]
-    Narrative --> Report[Relatório Natural<br/>500-800 palavras]
+    Narrative[AI NARRATIVE<br/>Ollama Local LLM]
+    Narrative --> Report[Natural Report<br/>500-800 words]
     
-    Report --> Snapshot[Decision Snapshot<br/>Consolidação]
+    Report --> Snapshot[Decision Snapshot<br/>Consolidation]
     Snapshot --> Audit[Audit Log<br/>Hash Chain]
-    Audit --> Review[REVISÃO HUMANA<br/>Supervisor]
+    Audit --> Review[HUMAN REVIEW<br/>Supervisor]
     
-    Review --> ReviewDecision{Decisão?}
-    ReviewDecision -->|Aprovar| Final_Approve[APPROVED<br/>Concessão]
-    ReviewDecision -->|Rejeitar| Final_Decline[DECLINED<br/>Recusa]
-    ReviewDecision -->|Refer| Final_Refer[REFERRED<br/>Mais info]
+    Review --> ReviewDecision{Decision?}
+    ReviewDecision -->|Approve| Final_Approve[APPROVED<br/>Grant]
+    ReviewDecision -->|Reject| Final_Decline[DECLINED<br/>Reject]
+    ReviewDecision -->|Refer| Final_Refer[REFERRED<br/>More info]
     
-    Final_Approve --> Monitoring[Early Warning<br/>Monitoramento]
-    Monitoring --> EWCheck{Deterioração?}
-    EWCheck -->|Sim| Alert[Alerta Analista]
-    EWCheck -->|Não| Continue[Continua Monitor]
+    Final_Approve --> Monitoring[Early Warning<br/>Monitoring]
+    Monitoring --> EWCheck{Deterioration?}
+    EWCheck -->|Yes| Alert[Alert Analyst]
+    EWCheck -->|No| Continue[Continue Monitor]
     Continue --> Monitoring
     
-    Final_Decline --> End([FIM])
-    Final_Refer --> MoreInfo[Solicitar Info]
+    Final_Decline --> End([END])
+    Final_Refer --> MoreInfo[Request Info]
     MoreInfo --> Review
-    Alert --> ReviewAlert[Revisar Alerta]
+    Alert --> ReviewAlert[Review Alert]
     ReviewAlert --> End
     
     style Start fill:#e1f5e1

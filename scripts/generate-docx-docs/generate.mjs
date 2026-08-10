@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Gera documentação oficial CreditAI em .docx a partir de docs/
+ * Generates official CreditAI documentation in .docx format from docs/
  */
 import fs from "fs";
 import path from "path";
@@ -32,9 +32,9 @@ const DOSSIER = path.join(DOCS, "dossier");
 const OUTPUT = path.join(DOCS, "docx");
 
 const META = [
-  ["Versão", "Junho 2026"],
-  ["Classificação", "Confidencial — Uso interno / Homologação institucional"],
-  ["Data de geração", new Date().toISOString().slice(0, 10)],
+  ["Version", "June 2026"],
+  ["Classification", "Confidential — Internal use / Institutional homologation"],
+  ["Generation date", new Date().toISOString().slice(0, 10)],
 ];
 
 function readMd(relativePath) {
@@ -75,50 +75,50 @@ function collectScreenshots(folder) {
 }
 
 async function generateTestReport() {
-  const e2eMd = readMd("E2E_HOMOLOGACAO.md");
-  const registoAuto = latestFile(path.join(DOSSIER, "09-e2e"), "^REGISTO_EXECUCAO_.*\\.md$");
-  const registoUi = latestFile(path.join(DOSSIER, "09-e2e"), "^REGISTO_UI_.*\\.md$");
+  const e2eMd = readMd("E2E_HOMOLOGATION.md");
+  const executionRecord = latestFile(path.join(DOSSIER, "09-e2e"), "^EXECUTION_RECORD_.*\\.md$");
+  const uiRecord = latestFile(path.join(DOSSIER, "09-e2e"), "^UI_RECORD_.*\\.md$");
   const trx = latestFile(path.join(DOSSIER, "09-e2e"), "^test-results-.*\\.trx$");
 
   const children = [
     ...createCoverPage(
-      "Relatório de Testes E2E",
-      "Testes automatizados e evidências de homologação CreditAI",
+      "E2E Test Report",
+      "Automated tests and CreditAI homologation evidence",
       META
     ),
-    sectionHeader("1. Resumo executivo"),
+    sectionHeader("1. Executive summary"),
     new Paragraph({
       children: [
         new TextRun(
-          "Consolidação dos testes dotnet test, gate MRM (CreditAI.MrmGate) e cenários E2E documentados em docs/E2E_HOMOLOGACAO.md."
+          "Consolidation of dotnet test, MRM gate (CreditAI.MrmGate), and E2E scenarios documented in docs/E2E_HOMOLOGATION.md."
         ),
       ],
     }),
     new Paragraph({
       spacing: { before: 200 },
-      children: [new TextRun({ text: "Artefactos mais recentes:", bold: true })],
+      children: [new TextRun({ text: "Most recent artifacts:", bold: true })],
     }),
     ...markdownToChildren(`
-| Item | Ficheiro |
-|------|----------|
-| TRX | ${trx ? `docs/dossier/09-e2e/${trx}` : "(executar generate-homologation-evidence.ps1)"} |
-| Registo auto | ${registoAuto ? `docs/dossier/09-e2e/${registoAuto}` : "—"} |
-| Registo UI | ${registoUi ? `docs/dossier/09-e2e/${registoUi}` : "—"} |
+| Item | File |
+|------|------|
+| TRX | ${trx ? `docs/dossier/09-e2e/${trx}` : "(run generate-homologation-evidence.ps1)"} |
+| Execution record | ${executionRecord ? `docs/dossier/09-e2e/${executionRecord}` : "—"} |
+| UI record | ${uiRecord ? `docs/dossier/09-e2e/${uiRecord}` : "—"} |
 `),
-    sectionHeader("2. Cenários E2E — Registo"),
-    ...markdownToChildren(e2eMd.split("## Registo de execução")[1]?.split("---")[0] || e2eMd),
+    sectionHeader("2. E2E scenarios — Record"),
+    ...markdownToChildren(e2eMd.split("## Execution record")[1]?.split("---")[0] || e2eMd),
   ];
 
-  if (registoAuto) {
-    children.push(sectionHeader("3. Registo execução automatizada"));
-    children.push(...markdownToChildren(readMd(`dossier/09-e2e/${registoAuto}`)));
+  if (executionRecord) {
+    children.push(sectionHeader("3. Automated execution record"));
+    children.push(...markdownToChildren(readMd(`dossier/09-e2e/${executionRecord}`)));
   }
-  if (registoUi) {
-    children.push(sectionHeader("4. Registo execução UI (Playwright)"));
-    children.push(...markdownToChildren(readMd(`dossier/09-e2e/${registoUi}`)));
+  if (uiRecord) {
+    children.push(sectionHeader("4. UI execution record (Playwright)"));
+    children.push(...markdownToChildren(readMd(`dossier/09-e2e/${uiRecord}`)));
   }
 
-  children.push(sectionHeader("5. Comandos"));
+  children.push(sectionHeader("5. Commands"));
   children.push(
     ...markdownToChildren(`
 \`\`\`powershell
@@ -133,36 +133,36 @@ dotnet run --project tools/CreditAI.MrmGate
 
   const doc = new Document({
     creator: "CreditAI Platform",
-    title: "Relatório de Testes E2E",
+    title: "E2E Test Report",
     sections: [{ children }],
   });
-  await writeDocument(doc, path.join(OUTPUT, "05_Relatorio_Testes_E2E_Homologacao.docx"));
+  await writeDocument(doc, path.join(OUTPUT, "05_E2E_Test_Report_Homologation.docx"));
 }
 
 async function generateEvidenceDossier() {
   const children = [
     ...createCoverPage(
-      "Dossier de Evidências",
-      "Homologação institucional — F1–F5 CreditAI",
+      "Evidence Dossier",
+      "Institutional homologation — F1–F5 CreditAI",
       META
     ),
-    sectionHeader("1. Estrutura"),
+    sectionHeader("1. Structure"),
     ...markdownToChildren(readMd("dossier/README.md")),
     sectionHeader("2. Checklist"),
-    ...markdownToChildren(readMd("CHECKLIST_HOMOLOGACAO_CREDITAI.md")),
-    sectionHeader("3. Evidências visuais (screenshots)"),
+    ...markdownToChildren(readMd("HOMOLOGATION_CHECKLIST.md")),
+    sectionHeader("3. Visual evidence (screenshots)"),
   ];
 
   const folders = [
     ["01-pipeline-core", "F1 — Pipeline, intake, human review"],
     ["02-model-risk", "F2 — Model Risk"],
-    ["03-aml-solvency", "F3 — AML e solvabilidade"],
-    ["04-narrative-ai", "F4 — Narrativa IA"],
-    ["05-monitoring", "F5 — Monitorização EWI"],
-    ["06-audit", "Auditoria append-only"],
-    ["07-regulatory-exports", "Exports regulatórios"],
-    ["08-manual-data", "Entrada manual condicionada"],
-    ["10-seguranca", "Pen test"],
+    ["03-aml-solvency", "F3 — AML and solvency"],
+    ["04-narrative-ai", "F4 — AI Narrative"],
+    ["05-monitoring", "F5 — EWI Monitoring"],
+    ["06-audit", "Append-only audit"],
+    ["07-regulatory-exports", "Regulatory exports"],
+    ["08-manual-data", "Conditional manual entry"],
+    ["10-security", "Pen test"],
   ];
 
   for (const [folder, title] of folders) {
@@ -176,14 +176,14 @@ async function generateEvidenceDossier() {
   }
 
   children.push(new Paragraph({ children: [new PageBreak()] }));
-  children.push(sectionHeader("4. Assinaturas"));
+  children.push(sectionHeader("4. Signatures"));
   children.push(
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       rows: [
         new TableRow({
           tableHeader: true,
-          children: ["Função", "Nome", "Assinatura", "Data"].map(
+          children: ["Role", "Name", "Signature", "Date"].map(
             (h) =>
               new TableCell({
                 shading: { type: ShadingType.CLEAR, fill: "1F4E79" },
@@ -191,7 +191,7 @@ async function generateEvidenceDossier() {
               })
           ),
         }),
-        ...["Responsável técnico", "Compliance", "Model validator", "DPO"].map(
+        ...["Technical lead", "Compliance", "Model validator", "DPO"].map(
           (role) =>
             new TableRow({
               children: [role, "", "", ""].map(
@@ -208,26 +208,26 @@ async function generateEvidenceDossier() {
 
   const doc = new Document({
     creator: "CreditAI Platform",
-    title: "Dossier de Evidências",
+    title: "Evidence Dossier",
     sections: [{ children }],
   });
-  await writeDocument(doc, path.join(OUTPUT, "08_Dossier_Evidencias_Homologacao.docx"));
+  await writeDocument(doc, path.join(OUTPUT, "08_Evidence_Dossier_Homologation.docx"));
 }
 
 async function generateComplianceDoc() {
   const files = [
-    ["compliance/model-risk-policy.md", "Política Model Risk"],
-    ["compliance/aml-solvency-policy.md", "Política AML e Solvabilidade"],
-    ["compliance/narrative-ai-policy.md", "Política IA Narrativa"],
-    ["compliance/post-concession-monitoring-policy.md", "Monitorização pós-concessão"],
+    ["compliance/model-risk-policy.md", "Model Risk Policy"],
+    ["compliance/aml-solvency-policy.md", "AML and Solvency Policy"],
+    ["compliance/narrative-ai-policy.md", "AI Narrative Policy"],
+    ["compliance/post-concession-monitoring-policy.md", "Post-Origination Monitoring"],
     ["compliance/dpia-credit-scoring.md", "DPIA Scoring"],
-    ["compliance/ropa.md", "ROPA"],
+    ["compliance/ropa.md", "RoPA"],
     ["architecture/ADR-001-llm-scoring-separation.md", "ADR-001 LLM/Scoring"],
-    ["SECURITY_PEN_TEST_CHECKLIST.md", "Checklist Pen Test"],
+    ["SECURITY_PEN_TEST_CHECKLIST.md", "Pen Test Checklist"],
   ];
 
   const children = [
-    ...createCoverPage("Políticas e Conformidade", "F1–F5, RGPD, model risk e segurança", META),
+    ...createCoverPage("Policies and Compliance", "F1–F5, GDPR (RGPD), model risk and security", META),
   ];
 
   for (const [rel, title] of files) {
@@ -240,46 +240,46 @@ async function generateComplianceDoc() {
 
   const doc = new Document({
     creator: "CreditAI Platform",
-    title: "Políticas de Conformidade",
+    title: "Compliance Policies",
     sections: [{ children }],
   });
-  await writeDocument(doc, path.join(OUTPUT, "07_Politicas_Conformidade.docx"));
+  await writeDocument(doc, path.join(OUTPUT, "07_Compliance_Policies.docx"));
 }
 
 async function main() {
-  console.log("CreditAI — Geração de documentação .docx\n");
+  console.log("CreditAI — Generating .docx documentation\n");
   fs.mkdirSync(OUTPUT, { recursive: true });
 
   const standardDocs = [
     {
-      file: "01_Documentacao_Aplicacao_CreditAI.docx",
-      md: "DOCUMENTACAO_APLICACAO.md",
-      title: "Documentação da Aplicação",
-      subtitle: "Arquitetura, stack, fluxos, APIs e segurança",
+      file: "01_Application_Documentation_CreditAI.docx",
+      md: "APPLICATION_DOCUMENTATION.md",
+      title: "Application Documentation",
+      subtitle: "Architecture, stack, flows, APIs and security",
     },
     {
-      file: "02_Catalogo_Funcionalidades.docx",
-      md: "CATALOGO_FUNCIONALIDADES.md",
-      title: "Catálogo de Funcionalidades",
-      subtitle: "Módulos, APIs e base legal",
+      file: "02_Feature_Catalog.docx",
+      md: "FEATURE_CATALOG.md",
+      title: "Feature Catalog",
+      subtitle: "Modules, APIs and legal basis",
     },
     {
-      file: "03_Operacoes_e_Homologacao.docx",
-      md: "OPERACOES_E_HOMOLOGACAO.md",
-      title: "Operações e Homologação",
-      subtitle: "Deploy, runbooks, E2E e dossier",
+      file: "03_Operations_and_Homologation.docx",
+      md: "OPERATIONS_AND_HOMOLOGATION.md",
+      title: "Operations and Homologation",
+      subtitle: "Deployment, runbooks, E2E and dossier",
     },
     {
-      file: "04_Matriz_Requisitos_Institucionais.docx",
-      md: "MATRIZ_REQUISITOS_INSTITUCIONAIS.md",
-      title: "Matriz de Requisitos Institucionais",
-      subtitle: "Requisito → implementação → evidência",
+      file: "04_Institutional_Requirements_Matrix.docx",
+      md: "INSTITUTIONAL_REQUIREMENTS_MATRIX.md",
+      title: "Institutional Requirements Matrix",
+      subtitle: "Requirement → implementation → evidence",
     },
     {
-      file: "06_Checklist_Homologacao_CreditAI.docx",
-      md: "CHECKLIST_HOMOLOGACAO_CREDITAI.md",
-      title: "Checklist de Homologação",
-      subtitle: "F1–F5, RGPD, execução e operacional",
+      file: "06_Homologation_Checklist.docx",
+      md: "HOMOLOGATION_CHECKLIST.md",
+      title: "Homologation Checklist",
+      subtitle: "F1–F5, GDPR (RGPD), execution and operations",
     },
   ];
 
@@ -298,22 +298,22 @@ async function main() {
   await generateComplianceDoc();
   await generateEvidenceDossier();
 
-  const indexMd = `# Índice — Documentação Oficial (.docx)
+  const indexMd = `# Index — Official Documentation (.docx)
 
-Gerado em ${new Date().toISOString().slice(0, 10)}.
+Generated on ${new Date().toISOString().slice(0, 10)}.
 
-| # | Ficheiro | Conteúdo |
-|---|----------|----------|
-| 01 | 01_Documentacao_Aplicacao_CreditAI.docx | Arquitetura e aplicação |
-| 02 | 02_Catalogo_Funcionalidades.docx | Catálogo de features |
-| 03 | 03_Operacoes_e_Homologacao.docx | Deploy e homologação |
-| 04 | 04_Matriz_Requisitos_Institucionais.docx | Matriz institucional |
-| 05 | 05_Relatorio_Testes_E2E_Homologacao.docx | Testes e registo E2E |
-| 06 | 06_Checklist_Homologacao_CreditAI.docx | Checklist F1–F5 |
-| 07 | 07_Politicas_Conformidade.docx | Políticas compliance |
-| 08 | 08_Dossier_Evidencias_Homologacao.docx | Screenshots + assinaturas |
+| # | File | Content |
+|---|------|---------|
+| 01 | 01_Application_Documentation_CreditAI.docx | Architecture and application |
+| 02 | 02_Feature_Catalog.docx | Feature catalog |
+| 03 | 03_Operations_and_Homologation.docx | Deployment and homologation |
+| 04 | 04_Institutional_Requirements_Matrix.docx | Institutional matrix |
+| 05 | 05_E2E_Test_Report_Homologation.docx | E2E tests and record |
+| 06 | 06_Homologation_Checklist.docx | F1–F5 checklist |
+| 07 | 07_Compliance_Policies.docx | Compliance policies |
+| 08 | 08_Evidence_Dossier_Homologation.docx | Screenshots + signatures |
 
-## Regenerar
+## Regenerate
 
 \`\`\`powershell
 cd scripts/generate-docx-docs
@@ -322,7 +322,7 @@ npm run generate
 \`\`\`
 `;
   fs.writeFileSync(path.join(OUTPUT, "README.md"), indexMd);
-  console.log(`\nConcluído — ${standardDocs.length + 3} documentos em docs/docx/`);
+  console.log(`\nCompleted — ${standardDocs.length + 3} documents in docs/docx/`);
 }
 
 main().catch((err) => {

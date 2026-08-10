@@ -1,101 +1,101 @@
-# Processamento de Documentos (OCR + IA)
+# Document Processing (OCR + AI)
 
-## Visão Geral
+## Overview
 
-O CreditAI possui um sistema integrado de **OCR (Optical Character Recognition)** e **parsing inteligente de documentos** que permite aos analistas fazer upload de documentos em PDF ou imagem e extrair automaticamente dados estruturados para preencher formulários de entrada manual.
+CreditAI has an integrated **OCR (Optical Character Recognition)** and **intelligent document parsing** system that allows analysts to upload PDF or image documents and automatically extract structured data to fill manual entry forms.
 
-## Arquitetura
+## Architecture
 
-### Componentes
+### Components
 
 1. **DocumentsController** (`/api/documents`)
-   - Endpoints REST para upload e processamento de documentos
-   - Validação de formato e tamanho de ficheiro
+   - REST endpoints for document upload and processing
+   - File format and size validation
 
 2. **TesseractOcrService** (`IDocumentOcrService`)
-   - Extração de texto de PDFs e imagens usando Tesseract OCR
-   - Suporte para múltiplos formatos: PDF, PNG, JPG, JPEG, TIFF, BMP
-   - Pré-processamento de imagem para melhor precisão
+   - Text extraction from PDFs and images using Tesseract OCR
+   - Support for multiple formats: PDF, PNG, JPG, JPEG, TIFF, BMP
+   - Image preprocessing for better accuracy
 
 3. **OllamaDocumentParsingService** (`IDocumentParsingService`)
-   - Parsing inteligente usando Ollama (LLM local)
-   - Extração estruturada de campos baseada em definições do `ManualDataEntryPolicy`
-   - 100% on-premise (conformidade regulatória)
+   - Intelligent parsing using Ollama (local LLM)
+   - Structured field extraction based on `ManualDataEntryPolicy` definitions
+   - 100% on-premise (regulatory compliance)
 
-### Fluxo de Processamento
+### Processing Flow
 
 ```
-Upload do Documento (PDF/Imagem)
+Document Upload (PDF/Image)
         ↓
 [TesseractOcrService]
-  - Extração de texto (OCR)
-  - Pré-processamento de imagem
+  - Text extraction (OCR)
+  - Image preprocessing
         ↓
-    Texto bruto
+    Raw text
         ↓
 [OllamaDocumentParsingService]
-  - LLM local analisa o texto
-  - Identifica campos relevantes
-  - Extrai valores estruturados
+  - Local LLM analyzes text
+  - Identifies relevant fields
+  - Extracts structured values
         ↓
-Campos estruturados (JSON)
+Structured Fields (JSON)
         ↓
-Integração com entrada manual
+Integration with manual entry
 ```
 
-## Interface de Utilizador (UI)
+## User Interface (UI)
 
-### Página de Upload de Documentos
+### Document Upload Page
 
-**Caminho:** `/requests/{requestId}/upload-document`
+**Path:** `/requests/{requestId}/upload-document`
 
-**Funcionalidades:**
+**Features:**
 
-1. **Seleção de fonte de dados**
-   - BDP CRC (Central de Responsabilidades de Crédito)
-   - Citius (Dados judiciais Portugal)
-   - World-Check (Sanções AML)
-   - Moody's EDF (Risco de default)
-   - ESG Ratings (Ratings ambientais/sociais)
+1. **Data source selection**
+   - BDP CRC (Central Credit Register)
+   - Citius (Portugal judicial data)
+   - World-Check (AML sanctions)
+   - Moody's EDF (Default risk)
+   - ESG Ratings (Environmental/social ratings)
 
-2. **Upload de documento**
-   - Formatos suportados: PDF, JPG, PNG, TIFF
-   - Tamanho máximo: 10MB
-   - Progresso em tempo real (OCR → Parsing → Revisão)
+2. **Document upload**
+   - Supported formats: PDF, JPG, PNG, TIFF
+   - Maximum size: 10MB
+   - Real-time progress (OCR → Parsing → Review)
 
-3. **Revisão de dados extraídos**
-   - Visualização do texto extraído (OCR)
-   - Edição de campos extraídos pela IA
-   - Justificação obrigatória
-   - Submissão para entrada manual
+3. **Extracted data review**
+   - Extracted text visualization (OCR)
+   - AI-extracted field editing
+   - Mandatory justification
+   - Submission to manual entry
 
-4. **Integração com Manual Data Entry**
-   - Botão de acesso direto na página de dados manuais
-   - Link no menu de navegação principal
+4. **Manual Data Entry Integration**
+   - Direct access button on manual data page
+   - Link in main navigation menu
 
-### Acesso
+### Access
 
-- **Via Menu:** Operações → Upload documentos
-- **Via Dados Manuais:** Botão "Upload documento (OCR + IA)" na página de entrada manual
+- **Via Menu:** Operations → Upload documents
+- **Via Manual Data:** "Upload document (OCR + AI)" button on manual entry page
 
 ## API Endpoints
 
 ### POST /api/documents/{requestId:guid}/process
 
-Processa um documento completo (OCR + Parsing).
+Processes a complete document (OCR + Parsing).
 
 **Request:**
-- `requestId`: GUID do pedido de crédito
-- `file`: Ficheiro (PDF ou imagem)
-- `sourceKey`: Fonte de dados (e.g., "CRC", "Citius", "WorldCheck")
-- `segment`: Segmento do aplicante (e.g., "Sme", "Corporate", "Consumer")
+- `requestId`: Credit request GUID
+- `file`: File (PDF or image)
+- `sourceKey`: Data source (e.g., "CRC", "Citius", "WorldCheck")
+- `segment`: Applicant segment (e.g., "Sme", "Corporate", "Consumer")
 
 **Response:**
 ```json
 {
   "success": true,
   "sourceKey": "Citius",
-  "extractedText": "Portal CITIUS - Consulta de Processos...",
+  "extractedText": "Portal CITIUS - Process Query...",
   "extractedFields": {
     "insolvency_proceedings_count": "0",
     "active_enforcement_count": "1",
@@ -108,7 +108,7 @@ Processa um documento completo (OCR + Parsing).
 }
 ```
 
-**Exemplo cURL:**
+**Example cURL:**
 ```bash
 curl -X POST "https://api.creditai.pt/api/documents/12345678-1234-1234-1234-123456789012/process" \
   -H "Authorization: Bearer <token>" \
@@ -119,90 +119,90 @@ curl -X POST "https://api.creditai.pt/api/documents/12345678-1234-1234-1234-1234
 
 ### POST /api/documents/extract-text
 
-Extrai apenas o texto do documento (OCR sem parsing).
+Extracts only text from document (OCR without parsing).
 
 **Request:**
-- `file`: Ficheiro (PDF ou imagem)
+- `file`: File (PDF or image)
 
 **Response:**
 ```json
 {
   "success": true,
-  "extractedText": "Central de Responsabilidades de Crédito\nData: 04/06/2026...",
+  "extractedText": "Central Credit Register\nDate: 04/06/2026...",
   "errorMessage": null,
   "confidence": 0.92
 }
 ```
 
-## Formatos Suportados
+## Supported Formats
 
-| Formato | Extensão | Notas |
-|---------|----------|-------|
-| PDF | `.pdf` | Recomendado para documentos oficiais |
-| PNG | `.png` | Boa qualidade para screenshots |
-| JPEG | `.jpg`, `.jpeg` | Comprimido, pode reduzir precisão OCR |
-| TIFF | `.tiff`, `.tif` | Alta qualidade, ideal para scans |
-| BMP | `.bmp` | Sem compressão, grande tamanho |
+| Format | Extension | Notes |
+|--------|-----------|-------|
+| PDF | `.pdf` | Recommended for official documents |
+| PNG | `.png` | Good quality for screenshots |
+| JPEG | `.jpg`, `.jpeg` | Compressed, may reduce OCR accuracy |
+| TIFF | `.tiff`, `.tif` | High quality, ideal for scans |
+| BMP | `.bmp` | Uncompressed, large file size |
 
-**Limites:**
-- Tamanho máximo: 10 MB por ficheiro
-- Resolução recomendada: mínimo 300 DPI para melhor OCR
+**Limits:**
+- Maximum size: 10 MB per file
+- Recommended resolution: minimum 300 DPI for best OCR
 
-## Fontes de Dados Suportadas
+## Supported Data Sources
 
-O sistema pode extrair campos de qualquer fonte configurada no `ManualDataEntryPolicy`:
+The system can extract fields from any source configured in `ManualDataEntryPolicy`:
 
-### CRC / CIRBE (Regulatório)
-- `has_active_incidents`: Incidentes ativos
-- `active_contracts`: Contratos ativos
+### CRC / CIRBE (Regulatory)
+- `has_active_incidents`: Active incidents
+- `active_contracts`: Active contracts
 
 ### Citius (Judicial)
-- `insolvency_proceedings_count`: Processos de insolvência
-- `active_enforcement_count`: Execuções ativas
-- `total_debt_amount_eur`: Montante total em dívida
-- `has_criminal_records`: Registos criminais
+- `insolvency_proceedings_count`: Insolvency proceedings
+- `active_enforcement_count`: Active enforcements
+- `total_debt_amount_eur`: Total debt amount
+- `has_criminal_records`: Criminal records
 
 ### World-Check (AML)
-- `sanctions_hit`: Match em listas de sanções
-- `pep_flag`: Pessoa politicamente exposta
+- `sanctions_hit`: Sanctions list match
+- `pep_flag`: Politically exposed person
 
 ### Yapily (Open Banking)
-- `monthly_net_income`: Rendimento líquido mensal
-- `income_stability_index`: Índice de estabilidade
-- `avg_balance_90d`: Saldo médio 90 dias
+- `monthly_net_income`: Monthly net income
+- `income_stability_index`: Stability index
+- `avg_balance_90d`: 90-day average balance
 
-### Orbis / SABI (Financeiro)
-- `turnover_meur`: Volume de negócios
-- `ebitda_margin`: Margem EBITDA
-- `net_worth_ratio`: Rácio património líquido
-- `current_ratio`: Rácio corrente
+### Orbis / SABI (Financial)
+- `turnover_meur`: Turnover
+- `ebitda_margin`: EBITDA margin
+- `net_worth_ratio`: Net worth ratio
+- `current_ratio`: Current ratio
 
 ### Moody's EDF
 - `probability_of_default`: EDF
-- `lgd_estimate`: LGD estimada
+- `lgd_estimate`: Estimated LGD
 
 ### ESG
-- `esg_risk_score`: Score de risco ESG
-- `climate_risk_score`: Risco climático
+- `esg_risk_score`: ESG risk score
+- `climate_risk_score`: Climate risk
 
-## Configuração
+## Configuration
 
 ### Tesseract (OCR)
 
-O Tesseract requer ficheiros de dados de idioma (`tessdata`).
+Tesseract requires language data files (`tessdata`).
 
-**Instalação no Windows:**
+**Windows Installation:**
 ```powershell
 # Via Chocolatey
 choco install tesseract
 
-# Ou download manual de: https://github.com/UB-Mannheim/tesseract/wiki
+# Or manual download from: https://github.com/UB-Mannheim/tesseract/wiki
 ```
 
-**Instalação no Linux:**
+**Linux Installation:**
 ```bash
 sudo apt-get install tesseract-ocr
-sudo apt-get install tesseract-ocr-por  # Português
+sudo apt-get install tesseract-ocr-por  # Portuguese
 ```
 
 **Docker:**
@@ -214,9 +214,9 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 ```
 
-**Path dos dados Tesseract:**
+**Tesseract data path:**
 
-Por defeito, o serviço procura em `tessdata/`. Para alterar:
+By default, the service searches in `tessdata/`. To change:
 
 ```csharp
 // DependencyInjection.cs
@@ -225,7 +225,7 @@ services.AddScoped<IDocumentOcrService>(_ => new TesseractOcrService("/usr/share
 
 ### Ollama (LLM)
 
-O parsing usa o Ollama já configurado no CreditAI:
+Parsing uses the Ollama already configured in CreditAI:
 
 ```json
 {
@@ -238,26 +238,26 @@ O parsing usa o Ollama já configurado no CreditAI:
 }
 ```
 
-## Integração com Entrada Manual
+## Integration with Manual Entry
 
-Os dados extraídos podem ser submetidos diretamente ao sistema de entrada manual:
+Extracted data can be submitted directly to the manual entry system:
 
 ```bash
-# 1. Upload e processar documento
+# 1. Upload and process document
 curl -X POST "/api/documents/{requestId}/process" \
-  -F "file=@documento.pdf" \
+  -F "file=@document.pdf" \
   -F "sourceKey=Citius" \
   -F "segment=Sme"
 
-# 2. Revisar campos extraídos (UI/analista)
+# 2. Review extracted fields (UI/analyst)
 
-# 3. Submeter para o sistema
+# 3. Submit to system
 curl -X POST "/api/manual-data/{requestId}/submit" \
   -H "Content-Type: application/json" \
   -d '{
     "sourceKey": "Citius",
-    "enteredBy": "analista@example.pt",
-    "justification": "Extraído automaticamente via OCR - revisão manual concluída",
+    "enteredBy": "analyst@example.pt",
+    "justification": "Automatically extracted via OCR - manual review completed",
     "values": {
       "insolvency_proceedings_count": "0",
       "active_enforcement_count": "1",
@@ -266,87 +266,87 @@ curl -X POST "/api/manual-data/{requestId}/submit" \
   }'
 ```
 
-## Boas Práticas
+## Best Practices
 
-### Qualidade do Documento
-1. **Resolução mínima:** 300 DPI para documentos digitalizados
-2. **Contraste:** Texto escuro em fundo claro
-3. **Orientação:** Documentos na posição correta (não rotacionados)
-4. **Formato:** Preferir PDF nativo sobre PDFs escaneados
+### Document Quality
+1. **Minimum resolution:** 300 DPI for scanned documents
+2. **Contrast:** Dark text on light background
+3. **Orientation:** Documents in correct position (not rotated)
+4. **Format:** Prefer native PDF over scanned PDFs
 
-### Validação dos Dados
-1. **Sempre revisar:** Dados extraídos devem ser revisados por analista
-2. **Confiança baixa:** Se `ocrConfidence < 0.7` ou `parsingConfidence < 0.5`, revisar com atenção
-3. **Campos críticos:** Incidentes regulatórios e valores monetários devem ser sempre validados manualmente
+### Data Validation
+1. **Always review:** Extracted data should be reviewed by analyst
+2. **Low confidence:** If `ocrConfidence < 0.7` or `parsingConfidence < 0.5`, review carefully
+3. **Critical fields:** Regulatory incidents and monetary values must always be manually validated
 
 ### Performance
-1. **Tamanho:** Documentos < 5 MB processam mais rápido
-2. **Páginas:** PDFs com < 10 páginas são ideais
-3. **Concorrência:** Limite de uploads simultâneos recomendado: 5
+1. **Size:** Documents < 5 MB process faster
+2. **Pages:** PDFs with < 10 pages are ideal
+3. **Concurrency:** Recommended concurrent upload limit: 5
 
-## Auditoria e Conformidade
+## Audit and Compliance
 
-Todo o processamento de documentos é auditado:
+All document processing is audited:
 
-1. **Metadados capturados:**
-   - Ficheiro original (nome, tamanho, hash)
-   - Timestamp de upload
-   - Analista responsável
-   - Confiança OCR e parsing
+1. **Captured metadata:**
+   - Original file (name, size, hash)
+   - Upload timestamp
+   - Responsible analyst
+   - OCR and parsing confidence
 
-2. **Rastreabilidade:**
-   - Texto extraído é armazenado
-   - Campos identificados pelo LLM são registados
-   - Justificação de entrada manual obrigatória
+2. **Traceability:**
+   - Extracted text is stored
+   - LLM-identified fields are logged
+   - Mandatory manual entry justification
 
-3. **Conformidade:**
-   - 100% on-premise (Tesseract + Ollama local)
-   - Sem envio de dados para cloud
-   - Conformidade com GDPR e regulação bancária
+3. **Compliance:**
+   - 100% on-premise (Tesseract + local Ollama)
+   - No data sent to cloud
+   - GDPR and banking regulation compliance
 
-## Limitações
+## Limitations
 
 1. **OCR:**
-   - Precisão depende da qualidade do documento
-   - Documentos manuscritos têm baixa taxa de sucesso
-   - Tabelas complexas podem não ser extraídas corretamente
+   - Accuracy depends on document quality
+   - Handwritten documents have low success rate
+   - Complex tables may not be extracted correctly
 
 2. **Parsing:**
-   - LLM local pode não reconhecer formatos muito específicos
-   - Documentos em idiomas não-português podem ter menor precisão
-   - Documentos muito longos (>10 páginas) podem exceder contexto do LLM
+   - Local LLM may not recognize very specific formats
+   - Non-Portuguese documents may have lower accuracy
+   - Very long documents (>10 pages) may exceed LLM context
 
-3. **Formatos não suportados:**
-   - Word/Excel (converter para PDF primeiro)
-   - Imagens com marca d'água intensa
-   - Documentos encriptados/protegidos
+3. **Unsupported formats:**
+   - Word/Excel (convert to PDF first)
+   - Images with heavy watermarks
+   - Encrypted/protected documents
 
 ## Troubleshooting
 
-### Erro: "Tesseract não encontrado"
-**Solução:** Instalar Tesseract e garantir que `tessdata/` está acessível.
+### Error: "Tesseract not found"
+**Solution:** Install Tesseract and ensure `tessdata/` is accessible.
 
-### Erro: "Nenhum texto extraído"
-**Causas possíveis:**
-- PDF encriptado
-- Imagem de baixa qualidade
-- Documento em branco
+### Error: "No text extracted"
+**Possible causes:**
+- Encrypted PDF
+- Low quality image
+- Blank document
 
-**Solução:** Verificar qualidade do documento, tentar converter para PNG de alta resolução.
+**Solution:** Check document quality, try converting to high-resolution PNG.
 
-### Baixa confiança no parsing
-**Causas possíveis:**
-- Formato de documento desconhecido
-- Campos ausentes no documento
-- LLM não reconheceu padrões
+### Low parsing confidence
+**Possible causes:**
+- Unknown document format
+- Fields missing in document
+- LLM did not recognize patterns
 
-**Solução:** Revisar texto extraído, ajustar prompt do LLM se necessário, entrada manual direta.
+**Solution:** Review extracted text, adjust LLM prompt if necessary, direct manual entry.
 
 ## Roadmap
 
-- [ ] Suporte a Azure Document Intelligence (OCR avançado)
-- [ ] Extração de tabelas estruturadas
-- [ ] Reconhecimento de assinaturas e carimbos
-- [ ] Classificação automática de tipo de documento
-- [ ] Suporte a múltiplas línguas (ES, EN, FR)
-- [ ] Interface Blazor para upload drag-and-drop com preview
+- [ ] Azure Document Intelligence support (advanced OCR)
+- [ ] Structured table extraction
+- [ ] Signature and stamp recognition
+- [ ] Automatic document type classification
+- [ ] Multi-language support (ES, EN, FR)
+- [ ] Blazor drag-and-drop upload interface with preview

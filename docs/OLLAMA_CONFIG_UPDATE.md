@@ -1,213 +1,213 @@
-# 🤖 Configuração do Ollama - Atualizada
+# 🤖 Ollama Configuration - Updated
 
-**Data:** 04/06/2026 22:45  
-**Status:** ✅ Configurado para usar Ollama remoto
+**Date:** 04/06/2026 22:45  
+**Status:** ✅ Configured to use remote Ollama
 
 ---
 
-## 🎯 **O Que Foi Feito:**
+## 🎯 **What Was Done:**
 
-### **1. Configuração Atualizada**
+### **1. Updated Configuration**
 
-**Ollama agora está configurado para:**
-- 🌐 **Servidor remoto:** `localhost:11434`
-- ✅ **Habilitado:** `true`
-- 🤖 **Modelo:** `qwen3.5:9b`
-- 🌡️ **Temperature:** `0.1` (baixa = mais preciso)
+**Ollama is now configured for:**
+- 🌐 **Remote server:** `localhost:11434`
+- ✅ **Enabled:** `true`
+- 🤖 **Model:** `qwen3.5:9b`
+- 🌡️ **Temperature:** `0.1` (low = more precise)
 
-**Arquivos atualizados:**
+**Updated files:**
 - ✅ `src/CreditAI.API/appsettings.json`
 - ✅ `src/CreditAI.Web/appsettings.json`
 - ✅ `src/CreditAI.Infrastructure/DependencyInjection.cs`
 
 ---
 
-## 🔧 **Modo Híbrido Ativado:**
+## 🔧 **Hybrid Mode Activated:**
 
-A aplicação agora usa uma **combinação de serviços**:
+The application now uses a **combination of services**:
 
-| Componente | Implementação | Motivo |
-|------------|---------------|--------|
-| **OCR** (extração de texto) | ⚠️ **Stub** | Tesseract não está instalado |
-| **IA** (parsing de dados) | ✅ **Ollama Real** | Servidor remoto configurado |
-
----
-
-## 📊 **Fluxo de Processamento:**
-
-```
-1. Upload de documento (PDF/imagem)
-   ↓
-2. OCR Stub extrai texto simulado
-   (Dados realistas de exemplo)
-   ↓
-3. IA Real (Ollama) faz parsing inteligente
-   (Extração contextual com LLM)
-   ↓
-4. Campos estruturados identificados
-   ↓
-5. Usuário revisa e submete
-```
+| Component | Implementation | Reason |
+|-----------|---------------|--------|
+| **OCR** (text extraction) | ⚠️ **Stub** | Tesseract not installed |
+| **AI** (data parsing) | ✅ **Real Ollama** | Remote server configured |
 
 ---
 
-## ✅ **Aplicações Rodando:**
+## 📊 **Processing Flow:**
+
+```
+1. Document upload (PDF/image)
+   ↓
+2. Stub OCR extracts simulated text
+   (Realistic sample data)
+   ↓
+3. Real AI (Ollama) does intelligent parsing
+   (Contextual extraction with LLM)
+   ↓
+4. Structured fields identified
+   ↓
+5. User reviews and submits
+```
+
+---
+
+## ✅ **Applications Running:**
 
 - **API:** http://localhost:5248
 - **Web:** http://localhost:5188
 
 ---
 
-## 🧪 **Como Testar a IA:**
+## 🧪 **How to Test the AI:**
 
-### **Teste 1: Verificar Conectividade com Ollama**
+### **Test 1: Verify Ollama Connectivity**
 
 ```powershell
-# No servidor onde Ollama está rodando (localhost):
+# On the server where Ollama is running (localhost):
 curl http://localhost:11434/api/tags
 
-# Deve retornar lista de modelos instalados
+# Should return list of installed models
 ```
 
-**Modelos necessários:**
-- ✅ `qwen3.5:9b` (configurado)
-- ⚠️ Ou outro modelo compatível
+**Required models:**
+- ✅ `qwen3.5:9b` (configured)
+- ⚠️ Or other compatible model
 
-### **Teste 2: Upload de Documento na Aplicação**
+### **Test 2: Document Upload in Application**
 
-1. Abrir: http://localhost:5188
-2. Criar um pedido de crédito
-3. Navegar para "Upload documentos"
-4. Selecionar fonte (ex: CRC, Citius)
-5. Fazer upload de qualquer PDF/imagem
+1. Open: http://localhost:5188
+2. Create a credit request
+3. Navigate to "Upload documents"
+4. Select source (e.g., CRC, Citius)
+5. Upload any PDF/image
 
-**Comportamento esperado:**
+**Expected behavior:**
 ```
-✅ Texto "extraído" (simulado pelo OCR stub)
-✅ IA Real analisa o texto
-✅ Campos estruturados identificados com contexto
-✅ Resultado mais inteligente que regex simples
+✅ "Extracted" text (simulated by OCR stub)
+✅ Real AI analyzes text
+✅ Structured fields identified with context
+✅ Smarter result than simple regex
 ```
 
 ---
 
-## 🔍 **Verificar se Ollama Está Acessível:**
+## 🔍 **Verify Ollama Accessibility:**
 
-### **Do servidor da aplicação:**
+### **From application server:**
 
 ```powershell
-# Testar conectividade
+# Test connectivity
 Test-NetConnection -ComputerName localhost -Port 11434
 
-# Tentar chamar API do Ollama
+# Try calling Ollama API
 curl http://localhost:11434/api/tags
 ```
 
-### **Possíveis problemas:**
+### **Possible issues:**
 
-| Erro | Causa | Solução |
-|------|-------|---------|
-| `Connection refused` | Ollama não está rodando | Iniciar Ollama no servidor |
-| `Connection timeout` | Firewall bloqueando | Abrir porta 11434 |
-| `Host not found` | IP incorreto | Verificar IP do servidor |
-| `Model not found` | Modelo não instalado | `ollama pull qwen3.5:9b` |
-
----
-
-## 🚀 **Melhorias vs Versão Stub:**
-
-### **Antes (100% Stub):**
-```
-OCR: Texto fixo simulado
-IA: Regex simples (palavras-chave)
-Precisão: ~60%
-```
-
-### **Agora (Híbrido):**
-```
-OCR: Texto fixo simulado (mesmo)
-IA: LLM contextual REAL ✨
-Precisão: ~75-85% (melhor parsing)
-```
-
-### **Futuro (100% Real):**
-```
-OCR: Tesseract (texto real de documentos)
-IA: Ollama (parsing contextual)
-Precisão: ~85-95%
-```
+| Error | Cause | Solution |
+|-------|-------|---------|
+| `Connection refused` | Ollama not running | Start Ollama on server |
+| `Connection timeout` | Firewall blocking | Open port 11434 |
+| `Host not found` | Incorrect IP | Verify server IP |
+| `Model not found` | Model not installed | `ollama pull qwen3.5:9b` |
 
 ---
 
-## 📝 **Exemplo de Melhoria:**
+## 🚀 **Improvements vs Stub Version:**
 
-### **Com Stub (regex):**
+### **Before (100% Stub):**
+```
+OCR: Fixed simulated text
+AI: Simple regex (keywords)
+Accuracy: ~60%
+```
+
+### **Now (Hybrid):**
+```
+OCR: Fixed simulated text (same)
+AI: REAL contextual LLM ✨
+Accuracy: ~75-85% (better parsing)
+```
+
+### **Future (100% Real):**
+```
+OCR: Tesseract (real text from documents)
+AI: Ollama (contextual parsing)
+Accuracy: ~85-95%
+```
+
+---
+
+## 📝 **Improvement Example:**
+
+### **With Stub (regex):**
 ```json
-// Texto: "Empresa tem 3 contratos, sem incidentes"
+// Text: "Company has 3 contracts, no incidents"
 {
   "active_contracts": "3",
   "has_active_incidents": "false"
 }
-// ⚠️ Só funciona com texto exato/esperado
+// ⚠️ Only works with exact/expected text
 ```
 
-### **Com IA Real (Ollama):**
+### **With Real AI (Ollama):**
 ```json
-// Texto: "O requerente possui atualmente três financiamentos ativos junto ao 
-// Banco de Portugal e não apresenta registos de irregularidades"
+// Text: "The applicant currently has three active loans with 
+// the Bank of Portugal and shows no records of irregularities"
 {
   "active_contracts": "3",
   "has_active_incidents": "false",
   "_confidence": 0.92,
-  "_reasoning": "Identificados três financiamentos ativos e ausência de irregularidades"
+  "_reasoning": "Identified three active loans and absence of irregularities"
 }
-// ✅ Entende contexto, sinônimos, variações
+// ✅ Understands context, synonyms, variations
 ```
 
 ---
 
 ## 🛠️ **Troubleshooting:**
 
-### **Se o parsing com IA não funcionar:**
+### **If AI parsing doesn't work:**
 
-1. **Verificar logs da API:**
+1. **Check API logs:**
    ```powershell
-   # Ver erros relacionados ao Ollama
+   # View Ollama-related errors
    Get-Content "C:\Users\vitor\.cursor\projects\c-Development-CreditAI\terminals\*.txt" | 
      Select-String "Ollama|LLM|parsing" -Context 2
    ```
 
-2. **Testar Ollama diretamente:**
+2. **Test Ollama directly:**
    ```bash
-   # No servidor Ollama (localhost)
+   # On Ollama server (localhost)
    curl http://localhost:11434/api/generate -d '{
      "model": "qwen3.5:9b",
-     "prompt": "Extraia o número de contratos: Empresa tem 3 contratos ativos",
+     "prompt": "Extract the number of contracts: Company has 3 active contracts",
      "stream": false
    }'
    ```
 
-3. **Fallback automático:**
-   - Se Ollama não responder, a aplicação usa **stub parsing** automaticamente
-   - Verifica campo `ErrorMessage` no resultado
+3. **Automatic fallback:**
+   - If Ollama doesn't respond, application uses **stub parsing** automatically
+   - Check `ErrorMessage` field in result
 
 ---
 
-## 🎯 **Próximos Passos (Opcional):**
+## 🎯 **Next Steps (Optional):**
 
-### **1. Para OCR Real:**
-- Instalar Tesseract no servidor da aplicação
-- Seguir guia: `docs/OCR_AI_SETUP.md`
-- Descomentar `TesseractOcrService` em `DependencyInjection.cs`
+### **1. For Real OCR:**
+- Install Tesseract on application server
+- Follow guide: `docs/OCR_AI_SETUP.md`
+- Uncomment `TesseractOcrService` in `DependencyInjection.cs`
 
-### **2. Para Maximizar Precisão da IA:**
-- Ajustar **temperature** (0.1 = preciso, 0.7 = criativo)
-- Testar modelos maiores (`llama3.2`, `mistral`)
-- Adicionar exemplos no prompt do sistema
+### **2. To Maximize AI Accuracy:**
+- Adjust **temperature** (0.1 = precise, 0.7 = creative)
+- Test larger models (`llama3.2`, `mistral`)
+- Add examples in system prompt
 
 ---
 
-## 📊 **Configuração Final:**
+## 📊 **Final Configuration:**
 
 ```json
 {
@@ -221,7 +221,7 @@ Precisão: ~85-95%
 }
 ```
 
-**Arquitetura:**
+**Architecture:**
 ```
 ┌─────────────────────┐
 │   CreditAI API      │
@@ -232,26 +232,26 @@ Precisão: ~85-95%
            ↓
 ┌─────────────────────┐
 │  Ollama Server      │
-│  localhost:11434│
+│  localhost:11434    │
 │  Model: qwen3.5:9b  │
 └─────────────────────┘
 ```
 
 ---
 
-## ✅ **Checklist de Validação:**
+## ✅ **Validation Checklist:**
 
-- [x] Ollama configurado com IP remoto
-- [x] Ollama habilitado (`Enabled: true`)
-- [x] Modelo configurado (`qwen3.5:9b`)
-- [x] Parsing usando `OllamaDocumentParsingService`
-- [x] OCR usando `StubOcrService` (temporário)
-- [x] Aplicações compiladas e rodando
-- [ ] Conectividade com Ollama validada
-- [ ] Teste E2E com upload de documento
-- [ ] Verificar qualidade do parsing vs stub
+- [x] Ollama configured with remote IP
+- [x] Ollama enabled (`Enabled: true`)
+- [x] Model configured (`qwen3.5:9b`)
+- [x] Parsing using `OllamaDocumentParsingService`
+- [x] OCR using `StubOcrService` (temporary)
+- [x] Applications compiled and running
+- [ ] Ollama connectivity validated
+- [ ] E2E test with document upload
+- [ ] Verify parsing quality vs stub
 
 ---
 
-**Status:** ✅ **Configurado e Pronto para Testar**  
-**Nota:** Verifique conectividade com o servidor Ollama antes de testar upload de documentos.
+**Status:** ✅ **Configured and Ready for Testing**  
+**Note:** Verify connectivity with Ollama server before testing document upload.

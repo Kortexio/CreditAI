@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace CreditAI.Infrastructure.Tenancy;
 
 /// <summary>
-/// Define app.tenant_id na sessão PostgreSQL para RLS (blueprint §15).
+/// Sets app.tenant_id on the PostgreSQL session for multi-tenant RLS.
 /// </summary>
 public sealed class TenantDbConnectionInterceptor : DbConnectionInterceptor
 {

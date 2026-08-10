@@ -1,52 +1,52 @@
-# Integrações de produção — CreditAI
+# Production Integrations — CreditAI
 
-## Modos
+## Modes
 
-Cada integração usa `Integrations:{Nome}:Mode`:
+Each integration uses `Integrations:{Name}:Mode`:
 
-| Mode | Comportamento |
-|------|----------------|
-| `Stub` | Adaptadores locais (desenvolvimento) |
-| `Production` | HTTP real + segredos (Key Vault ou Configuration) |
+| Mode | Behavior |
+|------|----------|
+| `Stub` | Local adapters (development) |
+| `Production` | Real HTTP + secrets (Key Vault or Configuration) |
 
 ## CRC / BPnet (Portugal)
 
 - `Integrations:Crc:Mode=Production`
-- `Integrations:Crc:BaseUrl` — URL base BPnet
-- Certificado cliente mTLS:
+- `Integrations:Crc:BaseUrl` — BPnet base URL
+- mTLS client certificate:
   - Key Vault: `Integrations:Bpnet:ClientCertificateSecretName` (PFX base64)
-  - Dev: `Integrations:Bpnet:ClientCertificatePath` + password em config/secret
-- **Sem cache** (obrigatório regulatório)
+  - Dev: `Integrations:Bpnet:ClientCertificatePath` + password in config/secret
+- **No caching** (regulatory requirement)
 
-## CIRBE / BdE (Espanha — expansão ibérica)
+## CIRBE / BdE (Spain — Iberian expansion)
 
-- Activar: `Integrations:IberianExpansion:EnableSpainExpansion=true`
-- Pedidos com `ApplicantMarket=Spain` (ou NIF/CIF espanhol) consultam **CIRBE** em vez de CRC
-- `Integrations:Cirbe:Mode=Production` + `BaseUrl` (mTLS, mesmo padrão BPnet)
-- Exportação mensal CIRBE (F5) mantém-se em `/api/regulatory/cirbe-export`
+- Activate: `Integrations:IberianExpansion:EnableSpainExpansion=true`
+- Requests with `ApplicantMarket=Spain` (or Spanish NIF/CIF) consult **CIRBE** instead of CRC
+- `Integrations:Cirbe:Mode=Production` + `BaseUrl` (mTLS, same pattern as BPnet)
+- Monthly CIRBE export (F5) maintained at `/api/regulatory/cirbe-export`
 
 ## Providers (Yapily, Orbis, SABI, IES, Creditsafe, Moody's EDF, ESG)
 
-- `BaseUrl` + credenciais por provider
-- **Yapily** — Basic auth (`ApplicationId` = `applicationUuid` do JSON da consola; segredo em `Integrations:Yapily:ApiKey` via user-secrets ou Key Vault). Health check: `GET /institutions`. Sandbox: mesma URL `https://api.yapily.com` + registo do banco `modelo-sandbox` na consola Yapily.
-- Demais providers: `ApiKeySecretName` (Bearer)
-- Resposta esperada: JSON `Dictionary<string, double>` de métricas
+- `BaseUrl` + credentials per provider
+- **Yapily** — Basic auth (`ApplicationId` = `applicationUuid` from console JSON; secret in `Integrations:Yapily:ApiKey` via user-secrets or Key Vault). Health check: `GET /institutions`. Sandbox: same URL `https://api.yapily.com` + register `modelo-sandbox` bank in Yapily console.
+- Other providers: `ApiKeySecretName` (Bearer)
+- Expected response: JSON `Dictionary<string, double>` of metrics
 - **Moody's EDF** (`Integrations:MoodysEdf`): `probability_of_default`, `lgd_estimate`, `edf_implied_rating_score` (SME/Corporate)
 - **ESG** (`Integrations:Esg`): `esg_risk_score`, `esg_controversy_index`, `climate_risk_score` (SME/Corporate)
 
 ## World-Check (AML)
 
 - `Integrations:WorldCheck:Mode=Production`
-- POST `FetchPathTemplate` com corpo do pedido de screening
+- POST `FetchPathTemplate` with screening request body
 
-## Citius (Dados judiciais — Portugal)
+## Citius (Judicial data — Portugal)
 
-- **Apenas entrada manual** (portal sem API)
+- **Manual entry only** (portal without API)
 - `Integrations:Citius:Mode=Manual`
-- Aplicável a segmentos SME/Corporate (Portugal)
-- Campos disponíveis: `insolvency_proceedings_count`, `active_enforcement_count`, `total_debt_amount_eur`, `has_criminal_records`
-- Impacto no scoring: processos de insolvência e execuções reduzem `sanctions_screen_score` no agente `SanctionsAml`
-- Consulta ao portal Citius (https://citius.mj.pt) deve ser feita manualmente por analistas antes de preencher formulário no CreditAI
+- Applicable to SME/Corporate segments (Portugal)
+- Available fields: `insolvency_proceedings_count`, `active_enforcement_count`, `total_debt_amount_eur`, `has_criminal_records`
+- Impact on scoring: insolvency proceedings and enforcement reduce `sanctions_screen_score` in `SanctionsAml` agent
+- Citius portal consultation (https://citius.mj.pt) must be done manually by analysts before filling CreditAI form
 
 ## Azure Key Vault
 
@@ -56,7 +56,7 @@ Cada integração usa `Integrations:{Nome}:Mode`:
 }
 ```
 
-A API carrega segredos no startup (`DefaultAzureCredential`). Nomes de segredo referenciados em `ApiKeySecretName` / certificados BPnet.
+API loads secrets at startup (`DefaultAzureCredential`). Secret names referenced in `ApiKeySecretName` / BPnet certificates.
 
 ## Entra ID
 
@@ -69,24 +69,24 @@ Authentication__ClientSecret={from-keyvault}
 Authentication__ApiScope=api://creditai/access_as_user
 ```
 
-Registar app API (scope `access_as_user`) e app Web (OIDC). Atribuir roles `Analyst`, `Supervisor`, etc.
+Register API app (scope `access_as_user`) and Web app (OIDC). Assign roles `Analyst`, `Supervisor`, etc.
 
-## RLS PostgreSQL
+## PostgreSQL RLS
 
-1. Migration `EnableTenantRowLevelSecurity` (política em `credit_requests`)
+1. Migration `EnableTenantRowLevelSecurity` (policy on `credit_requests`)
 2. `Integrations:Tenant:EnablePostgreSqlRls=true`
-3. Enviar `X-Tenant-Id` ou claim `tenant_id` / `tid` em cada pedido API
+3. Send `X-Tenant-Id` or claim `tenant_id` / `tid` in each API request
 
-## Ollama (narrativa on-prem)
+## Ollama (on-prem narrative)
 
-Produção (`appsettings.Production.json`):
+Production (`appsettings.Production.json`):
 
 ```json
 "Ollama": { "Enabled": true, "BaseUrl": "http://localhost:11434", "Model": "qwen3.5:9b" }
 ```
 
-Variáveis legadas: `OLLAMA_ENABLED`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`.
+Legacy variables: `OLLAMA_ENABLED`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`.
 
-## Arranque local (stubs)
+## Local startup (stubs)
 
-Manter `Integrations:*:Mode=Stub` e `Authentication:Mode=Development` (default).
+Keep `Integrations:*:Mode=Stub` and `Authentication:Mode=Development` (default).

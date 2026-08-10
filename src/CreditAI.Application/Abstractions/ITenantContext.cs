@@ -1,7 +1,7 @@
 namespace CreditAI.Application.Abstractions;
 
 /// <summary>
-/// Contexto de tenant/unidade (blueprint §15 — RLS por tenant_id).
+/// Tenant/unit context (multi-tenant RLS by tenant_id).
 /// </summary>
 public interface ITenantContext
 {

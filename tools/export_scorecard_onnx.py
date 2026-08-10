@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Gera modelos ONNX minimalistas para CreditAI (blueprint §8.1).
+Gera modelos ONNX minimalistas para CreditAI (ONNX integration path).
 Requer: pip install numpy scikit-learn skl2onnx onnx
 
 Uso:

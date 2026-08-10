@@ -41,7 +41,7 @@ public sealed class E2EServerFixture : IAsyncLifetime
             {
                 builder.UseSetting("ConnectionStrings:CreditAiDatabase", connectionString);
                 builder.UseSetting("Authentication:Mode", "Development");
-                builder.UseSetting("Auth:AdminPassword", "Admin@1234");
+                builder.UseSetting("Auth:AdminPassword", "ChangeMe@1234");
                 builder.UseSetting("Ollama:Enabled", "false");
                 builder.UseKestrel();
                 builder.UseSetting(WebHostDefaults.ServerUrlsKey, "http://127.0.0.1:0");
@@ -55,7 +55,7 @@ public sealed class E2EServerFixture : IAsyncLifetime
             {
                 builder.UseSetting("ConnectionStrings:CreditAiDatabase", connectionString);
                 builder.UseSetting("Authentication:Mode", "Development");
-                builder.UseSetting("Auth:AdminPassword", "Admin@1234");
+                builder.UseSetting("Auth:AdminPassword", "ChangeMe@1234");
                 builder.UseSetting("Api:BaseUrl", apiBaseUrl);
                 builder.UseSetting("Ollama:Enabled", "false");
                 builder.UseKestrel();

@@ -128,8 +128,8 @@ public static class IdentityAuthenticationExtensions
         var adminEmail = configuration["Auth:AdminEmail"] ?? "admin@creditai.local";
         var adminPassword = configuration["Auth:AdminPassword"];
         if (string.IsNullOrWhiteSpace(adminPassword))
-            adminPassword = "Admin@1234";
-        var adminName = configuration["Auth:AdminFullName"] ?? "Administrador CreditAI";
+            adminPassword = "ChangeMe@1234";
+        var adminName = configuration["Auth:AdminFullName"] ?? "CreditAI Administrator";
 
         var admin = await userManager.FindByEmailAsync(adminEmail);
         if (admin is null)

@@ -1,4 +1,4 @@
-# Arranca API + Web e executa cenários Playwright com screenshots no dossier
+# Starts API + Web and runs Playwright scenarios with screenshots in the dossier
 param(
     [string]$WebUrl = "http://localhost:5188",
     [string]$ApiUrl = "https://localhost:7107",
@@ -16,7 +16,7 @@ $env:CREDITAI_WEB_URL = $WebUrl
 $env:CREDITAI_E2E_EMAIL = "admin@creditai.local"
 
 $appSettingsPath = Join-Path $root "src\CreditAI.Web\appsettings.json"
-$configuredPassword = "Admin@1234"
+$configuredPassword = "ChangeMe@1234"
 if (Test-Path $appSettingsPath) {
     try {
         $cfg = Get-Content $appSettingsPath -Raw | ConvertFrom-Json
@@ -87,11 +87,11 @@ $webProc = $null
 
 if (-not $SkipAppStart) {
     if (-not (Test-ApiReady)) {
-        Write-Host "A arrancar CreditAI.API em $ApiUrl ..." -ForegroundColor Cyan
+        Write-Host "Starting CreditAI.API at $ApiUrl ..." -ForegroundColor Cyan
         $apiProc = Start-CreditAiApi -Url $ApiUrl
     }
     if (-not (Test-WebReady)) {
-        Write-Host "A arrancar CreditAI.Web em $WebUrl ..." -ForegroundColor Cyan
+        Write-Host "Starting CreditAI.Web at $WebUrl ..." -ForegroundColor Cyan
         $webProc = Start-CreditAiWeb -Url $WebUrl -Api $ApiUrl
     }
 
@@ -100,11 +100,11 @@ if (-not $SkipAppStart) {
         if ((Test-ApiReady) -and (Test-WebReady)) { break }
         Start-Sleep -Seconds 2
     }
-    if (-not (Test-ApiReady)) { throw "API nao respondeu em $ApiUrl/health" }
-    if (-not (Test-WebReady)) { throw "Web nao respondeu em $WebUrl" }
-    Write-Host "API e Web OK." -ForegroundColor Green
+    if (-not (Test-ApiReady)) { throw "API did not respond at $ApiUrl/health" }
+    if (-not (Test-WebReady)) { throw "Web did not respond at $WebUrl" }
+    Write-Host "API and Web OK." -ForegroundColor Green
 } elseif (-not (Test-WebReady)) {
-    throw "Web indisponivel e -SkipAppStart activo."
+    throw "Web unavailable and -SkipAppStart is set."
 }
 
 $uiDir = Join-Path $root "scripts\e2e-ui"
@@ -121,10 +121,10 @@ try {
     if (-not $KeepAppRunning) {
         if ($webProc) { Stop-Process -Id $webProc.Id -Force -ErrorAction SilentlyContinue }
         if ($apiProc) { Stop-Process -Id $apiProc.Id -Force -ErrorAction SilentlyContinue }
-        Write-Host "Servicos encerrados." -ForegroundColor DarkGray
+        Write-Host "Services stopped." -ForegroundColor DarkGray
     } else {
         Write-Host "Web: $WebUrl · API: $ApiUrl" -ForegroundColor Green
     }
 }
 
-Write-Host "Concluido. Ver docs/dossier/09-e2e/REGISTO_UI_$stamp.md" -ForegroundColor Green
+Write-Host "Done. See docs/dossier/09-e2e/UI_RECORD_$stamp.md" -ForegroundColor Green

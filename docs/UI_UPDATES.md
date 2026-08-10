@@ -1,187 +1,187 @@
-# Atualizações da Interface (UI) - CreditAI
+# User Interface (UI) Updates - CreditAI
 
-## Data: 2026-06-04
+## Date: 2026-06-04
 
-## Resumo
+## Summary
 
-Este documento descreve as atualizações realizadas na interface de utilizador (UI) da aplicação CreditAI para corrigir lacunas identificadas e adicionar funcionalidades faltantes.
-
----
-
-## ✅ 1. Formulário de Criação de Pedido - COMPLETO
-
-### Localização
-**Página:** `/requests` (`src/CreditAI.Web/Pages/Requests.razor`)
-
-### Campos Adicionados
-
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| **Mercado** | `ApplicantMarket` (enum) | ✅ Sim | Portugal ou Spain - routing para CIRBE |
-| **Nome do requerente** | `string` | ✅ Sim | Nome da empresa ou pessoa física |
-| **NIF/CIF** | `string` | ✅ Sim | Identificação fiscal (PT: 9 dígitos, ES: letra + 8 dígitos) |
-| **Tipo de sujeito** | `SubjectType` (enum) | ✅ Sim | Natural (pessoa física) ou Company (empresa) |
-| **Descrição de garantias** | `string` | ❌ Não | Hipoteca, penhor, aval, etc. |
-
-### Validações Implementadas
-
-1. **Nome do requerente:** Não pode ser vazio
-2. **NIF/CIF:** Obrigatório e usado para routing PT/ES
-3. **Mercado:** Define integrações condicionais (CIRBE para Spain)
-
-### API Client Atualizado
-
-- Método `CreateCreditRequestAsync` agora envia todos os campos obrigatórios
-- Parâmetros adicionados: `subjectTaxId`, `applicantMarket`
+This document describes the updates made to the CreditAI application user interface (UI) to fix identified gaps and add missing features.
 
 ---
 
-## ✅ 2. Upload de Documentos (OCR + IA) - NOVO!
+## ✅ 1. Request Creation Form - COMPLETE
 
-### Localização
-**Página:** `/requests/{requestId}/upload-document` (`src/CreditAI.Web/Pages/DocumentUpload.razor`)
+### Location
+**Page:** `/requests` (`src/CreditAI.Web/Pages/Requests.razor`)
 
-### Funcionalidades
+### Added Fields
 
-#### Passo 1: Seleção de Fonte de Dados
-Dropdown com as seguintes opções:
-- **BDP CRC** - Central de Responsabilidades de Crédito
-- **Citius** - Dados judiciais Portugal
-- **World-Check** - Sanções AML
-- **Moody's EDF** - Risco de default
-- **ESG Ratings** - Ratings ambientais/sociais
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| **Market** | `ApplicantMarket` (enum) | ✅ Yes | Portugal or Spain - routing to CIRBE |
+| **Applicant name** | `string` | ✅ Yes | Company or individual name |
+| **NIF/CIF** | `string` | ✅ Yes | Tax identification (PT: 9 digits, ES: letter + 8 digits) |
+| **Subject type** | `SubjectType` (enum) | ✅ Yes | Natural (individual) or Company |
+| **Collateral description** | `string` | ❌ No | Mortgage, pledge, guarantee, etc. |
 
-#### Passo 2: Upload de Documento
-- **Formatos suportados:** PDF, JPG, PNG, TIFF
-- **Tamanho máximo:** 10MB
-- **Validação:** Extensão e tamanho verificados antes do upload
+### Implemented Validations
 
-#### Passo 3: OCR (Extração de Texto)
-- **Tecnologia:** Tesseract OCR
-- **Output:** Texto bruto extraído
-- **Confiança:** Métrica de precisão (0-100%)
-- **Visualização:** Opção de ver/ocultar texto extraído
+1. **Applicant name:** Cannot be empty
+2. **NIF/CIF:** Required and used for PT/ES routing
+3. **Market:** Defines conditional integrations (CIRBE for Spain)
 
-#### Passo 4: Parsing com IA
-- **Tecnologia:** Ollama (LLM local)
-- **Campos extraídos:** Baseados em `ManualDataEntryPolicy`
-- **Editáveis:** Analista pode corrigir valores antes de submeter
+### Updated API Client
 
-#### Passo 5: Submissão
-- **Justificação obrigatória:** Auditoria e conformidade
-- **Integração:** Dados submetidos via endpoint `/api/manual-data`
-- **Resultado:** Mesma estrutura que entrada manual
+- `CreateCreditRequestAsync` method now sends all required fields
+- Added parameters: `subjectTaxId`, `applicantMarket`
 
-### Pontos de Acesso
+---
 
-1. **Menu principal:** "Upload documentos"
-2. **Página de Dados Manuais:** Botão "Upload documento (OCR + IA)"
+## ✅ 2. Document Upload (OCR + AI) - NEW!
 
-### Experiência do Utilizador
+### Location
+**Page:** `/requests/{requestId}/upload-document` (`src/CreditAI.Web/Pages/DocumentUpload.razor`)
+
+### Features
+
+#### Step 1: Data Source Selection
+Dropdown with the following options:
+- **BDP CRC** - Central Credit Register
+- **Citius** - Portugal judicial data
+- **World-Check** - AML sanctions
+- **Moody's EDF** - Default risk
+- **ESG Ratings** - Environmental/social ratings
+
+#### Step 2: Document Upload
+- **Supported formats:** PDF, JPG, PNG, TIFF
+- **Maximum size:** 10MB
+- **Validation:** Extension and size verified before upload
+
+#### Step 3: OCR (Text Extraction)
+- **Technology:** Tesseract OCR
+- **Output:** Extracted raw text
+- **Confidence:** Accuracy metric (0-100%)
+- **Visualization:** Option to show/hide extracted text
+
+#### Step 4: AI Parsing
+- **Technology:** Ollama (local LLM)
+- **Extracted fields:** Based on `ManualDataEntryPolicy`
+- **Editable:** Analyst can correct values before submitting
+
+#### Step 5: Submission
+- **Mandatory justification:** Audit and compliance
+- **Integration:** Data submitted via `/api/manual-data` endpoint
+- **Result:** Same structure as manual entry
+
+### Access Points
+
+1. **Main menu:** "Upload documents"
+2. **Manual Data Page:** "Upload document (OCR + AI)" button
+
+### User Experience
 
 ```
-1. Analista acede à página de dados manuais para um pedido
-2. Clica em "Upload documento (OCR + IA)"
-3. Seleciona a fonte de dados (ex: Citius)
-4. Faz upload de PDF ou imagem
-5. Sistema executa OCR automaticamente
-6. IA extrai campos estruturados (ex: insolvency_proceedings_count)
-7. Analista revisa e corrige se necessário
-8. Adiciona justificação
-9. Submete os dados
-10. Pode processar outro documento ou retomar pipeline
+1. Analyst accesses manual data page for a request
+2. Clicks "Upload document (OCR + AI)"
+3. Selects data source (e.g., Citius)
+4. Uploads PDF or image
+5. System runs OCR automatically
+6. AI extracts structured fields (e.g., insolvency_proceedings_count)
+7. Analyst reviews and corrects if necessary
+8. Adds justification
+9. Submits data
+10. Can process another document or resume pipeline
 ```
 
 ---
 
-## 🔧 Alterações Técnicas
+## 🔧 Technical Changes
 
-### Ficheiros Modificados
+### Modified Files
 
 #### 1. `src/CreditAI.Web/Pages/Requests.razor`
-- Adicionados campos: `SubjectName`, `SubjectTaxId`, `SubjectType`, `ApplicantMarket`, `CollateralDescription`
-- Validações para campos obrigatórios
-- Modelo do formulário atualizado
+- Added fields: `SubjectName`, `SubjectTaxId`, `SubjectType`, `ApplicantMarket`, `CollateralDescription`
+- Validations for required fields
+- Updated form model
 
 #### 2. `src/CreditAI.Web/Services/CreditAiApiClient.cs`
-- Método `CreateCreditRequestAsync` atualizado com novos parâmetros
-- Novo método `ProcessDocumentAsync` para upload de documentos
-- Adapter para resposta da API (`DocumentProcessingApiResult` → `ProcessDocumentResultDto`)
+- Updated `CreateCreditRequestAsync` method with new parameters
+- New `ProcessDocumentAsync` method for document upload
+- Adapter for API response (`DocumentProcessingApiResult` → `ProcessDocumentResultDto`)
 
 #### 3. `src/CreditAI.Web/Shared/NavMenu.razor`
-- Link para página de upload de documentos
+- Link to document upload page
 
 #### 4. `src/CreditAI.Web/Pages/ManualDataEntry.razor`
-- Botão de acesso rápido para upload de documentos
+- Quick access button for document upload
 
-### Ficheiros Criados
+### Created Files
 
 #### 1. `src/CreditAI.Web/Pages/DocumentUpload.razor`
-- Componente completo de upload de documentos
-- Suporte para OCR + IA parsing
-- Interface de revisão e submissão
+- Complete document upload component
+- OCR + AI parsing support
+- Review and submission interface
 
 ---
 
-## 📊 Cobertura de Funcionalidades
+## 📊 Feature Coverage
 
-### Antes das Atualizações
+### Before Updates
 
-| Funcionalidade | Backend | API | UI |
-|----------------|---------|-----|-----|
-| Criação de pedido com NIF/Mercado | ✅ | ✅ | ❌ |
-| Upload de documentos (OCR) | ✅ | ✅ | ❌ |
-| Parsing de documentos (IA) | ✅ | ✅ | ❌ |
-| Entrada manual de dados | ✅ | ✅ | ✅ |
+| Feature | Backend | API | UI |
+|---------|---------|-----|-----|
+| Request creation with NIF/Market | ✅ | ✅ | ❌ |
+| Document upload (OCR) | ✅ | ✅ | ❌ |
+| Document parsing (AI) | ✅ | ✅ | ❌ |
+| Manual data entry | ✅ | ✅ | ✅ |
 
-### Depois das Atualizações
+### After Updates
 
-| Funcionalidade | Backend | API | UI |
-|----------------|---------|-----|-----|
-| Criação de pedido com NIF/Mercado | ✅ | ✅ | ✅ |
-| Upload de documentos (OCR) | ✅ | ✅ | ✅ |
-| Parsing de documentos (IA) | ✅ | ✅ | ✅ |
-| Entrada manual de dados | ✅ | ✅ | ✅ |
-
----
-
-## ✅ Status Final
-
-### Formulário de Pedido
-- ✅ Todos os campos obrigatórios implementados
-- ✅ Validações client-side
-- ✅ Integração com API completa
-
-### Upload de Documentos
-- ✅ Interface completa de upload
-- ✅ OCR com visualização
-- ✅ Parsing com IA
-- ✅ Revisão e edição de dados
-- ✅ Submissão integrada
-
-### Navegação
-- ✅ Menu principal atualizado
-- ✅ Links diretos na página de dados manuais
-- ✅ Fluxo de trabalho coeso
+| Feature | Backend | API | UI |
+|---------|---------|-----|-----|
+| Request creation with NIF/Market | ✅ | ✅ | ✅ |
+| Document upload (OCR) | ✅ | ✅ | ✅ |
+| Document parsing (AI) | ✅ | ✅ | ✅ |
+| Manual data entry | ✅ | ✅ | ✅ |
 
 ---
 
-## 🚀 Próximos Passos (Opcional)
+## ✅ Final Status
 
-1. **Testes E2E:** Validar fluxo completo de upload de documento → parsing → submissão
-2. **UX Melhorias:**
-   - Drag & drop para upload
-   - Preview do documento antes do OCR
-   - Histórico de documentos processados por pedido
+### Request Form
+- ✅ All required fields implemented
+- ✅ Client-side validations
+- ✅ Complete API integration
+
+### Document Upload
+- ✅ Complete upload interface
+- ✅ OCR with visualization
+- ✅ AI parsing
+- ✅ Data review and editing
+- ✅ Integrated submission
+
+### Navigation
+- ✅ Updated main menu
+- ✅ Direct links on manual data page
+- ✅ Cohesive workflow
+
+---
+
+## 🚀 Next Steps (Optional)
+
+1. **E2E Tests:** Validate complete flow of document upload → parsing → submission
+2. **UX Improvements:**
+   - Drag & drop for upload
+   - Document preview before OCR
+   - History of processed documents per request
 3. **Performance:**
-   - Upload assíncrono com progress bar
-   - Cache de resultados OCR
+   - Asynchronous upload with progress bar
+   - OCR results caching
 
 ---
 
-## 📝 Notas
+## 📝 Notes
 
-- Todas as funcionalidades implementadas mantêm conformidade com RGPD
-- OCR e IA são 100% on-premise (Tesseract + Ollama)
-- Não há erros de linter
-- Documentação atualizada em `docs/document-processing.md`
+- All implemented features maintain GDPR compliance
+- OCR and AI are 100% on-premise (Tesseract + Ollama)
+- No linter errors
+- Documentation updated in `docs/document-processing.md`

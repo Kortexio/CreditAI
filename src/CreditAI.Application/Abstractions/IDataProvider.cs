@@ -1,7 +1,7 @@
 namespace CreditAI.Application.Abstractions;
 
 /// <summary>
-/// Porta de adaptador para fontes externas (blueprint §9.2). Fontes regulatórias (ex.: CRC) usam gateways dedicados.
+/// Adapter port for external data sources. Regulatory sources (e.g. CRC) use dedicated gateways.
 /// </summary>
 public interface IDataProvider
 {
