@@ -1,0 +1,31 @@
+name: dotnet-tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Restore
+        run: dotnet restore CreditAI.sln
+      - name: Build
+        run: dotnet build CreditAI.sln --no-restore --configuration Release
+      - name: MRM gate
+        run: dotnet run --project tools/CreditAI.MrmGate --configuration Release --no-build
+      - name: Unit tests
+        run: dotnet test tests/CreditAI.UnitTests/CreditAI.UnitTests.csproj --no-build --configuration Release --verbosity minimal
+      - name: Architecture tests
+        run: dotnet test tests/CreditAI.ArchitectureTests/CreditAI.ArchitectureTests.csproj --no-build --configuration Release --verbosity minimal
+      - name: Integration tests (no Docker)
+        run: >
+          dotnet test tests/CreditAI.IntegrationTests/CreditAI.IntegrationTests.csproj
+          --no-build --configuration Release --verbosity minimal
+          --filter "Category!=Postgres&Category!=E2E"
