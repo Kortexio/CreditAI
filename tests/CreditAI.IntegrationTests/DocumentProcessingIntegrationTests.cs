@@ -9,8 +9,8 @@ namespace CreditAI.IntegrationTests;
 
 public sealed class DocumentProcessingIntegrationTests
 {
-    private static OllamaDocumentParsingService CreateParsingService(MockNarrativeLlmClient mockLlmClient) =>
-        new(mockLlmClient, Options.Create(new OllamaOptions()), NullLogger<OllamaDocumentParsingService>.Instance);
+    private static LlmDocumentParsingService CreateParsingService(MockNarrativeLlmClient mockLlmClient) =>
+        new(mockLlmClient, Options.Create(new LlmOptions()), NullLogger<LlmDocumentParsingService>.Instance);
     [Fact]
     public async Task OcrService_WithTextImage_ShouldExtractText()
     {

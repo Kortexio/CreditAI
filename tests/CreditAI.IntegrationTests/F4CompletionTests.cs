@@ -86,7 +86,8 @@ public sealed class F4CompletionTests
         var writer = new GuardedNarrativeWriter(
             new UngroundedLlmStub(),
             new NumericNarrativeGroundingChecker(),
-            Options.Create(new OllamaOptions { Enabled = true, MaxGroundingRetries = 0 }));
+            Options.Create(new LlmOptions { Enabled = true, MaxGroundingRetries = 0 }),
+            Options.Create(new ContextMemoryOptions()));
 
         var score = new ScoreResult(
             680,

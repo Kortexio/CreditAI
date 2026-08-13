@@ -2,7 +2,7 @@
 
 Complete index of CreditAI system technical documentation.
 
-Also see: [CONTRIBUTING.md](../CONTRIBUTING.md) · [License & support](./license-and-support.md) · [llms.txt](../llms.txt) · version [`version.txt`](../version.txt)
+Also see: [CONTRIBUTING.md](../CONTRIBUTING.md) · [License & support](./license-and-support.md) · [LLM OpenAI-compatible](./LLM_OPENAI_COMPATIBLE.md) · [llms.txt](../llms.txt) · version [`version.txt`](../version.txt)
 
 ---
 
@@ -94,16 +94,16 @@ Complete guide for upload and automatic extraction system:
 **Features:**
 - PDF, PNG, JPG, TIFF upload
 - OCR with Tesseract
-- AI Parsing with Ollama
+- AI Parsing via OpenAI-compatible LLM
 - Structured field extraction
 - Integration with manual entry
 
 **Content:**
-- Architecture (TesseractOcrService + OllamaDocumentParsingService)
+- Architecture (TesseractOcrService + OpenAI-compatible LLM parsing)
 - API endpoints (`/api/documents`)
 - Supported formats
 - Data sources (11 types)
-- Configuration (Tesseract + Ollama)
+- Configuration (Tesseract + `Llm:*` / ContextMemory)
 - Best practices
 - Troubleshooting
 
@@ -128,7 +128,7 @@ Complete guide for upload and automatic extraction system:
 1. Analyst has PDF/image document
 2. API POST `/api/documents/{requestId}/process`
 3. System executes OCR (Tesseract)
-4. LLM extracts fields (Ollama)
+4. LLM extracts fields (`POST /v1/chat/completions`)
 5. Returns JSON with structured fields
 6. Analyst reviews extracted fields
 7. Submits to manual entry
@@ -195,7 +195,7 @@ dotnet test tests/CreditAI.IntegrationTests/
 - Verifiable integrity
 
 ### **Privacy**
-- 100% on-premise (Ollama + Tesseract)
+- On-premise LLM (`Llm:*` or ContextMemory) + Tesseract
 - Zero data leakage to cloud
 - GDPR compliant
 - Tenant isolation (PostgreSQL RLS)
@@ -313,7 +313,7 @@ curl https://localhost:7257/api/ops/health
 - [Entity Framework Core](https://learn.microsoft.com/en-us/ef/core/)
 
 ### **AI/ML Stack**
-- [Ollama](https://ollama.ai/) - Local LLM runner
+- [LLM OpenAI-compatible](LLM_OPENAI_COMPATIBLE.md) — vLLM/ContextMemory
 - [Tesseract OCR](https://github.com/tesseract-ocr/tesseract)
 - [ImageSharp](https://sixlabors.com/products/imagesharp/)
 
@@ -370,4 +370,4 @@ Before contributing, read:
 ---
 
 **CreditAI v1.0** - AI-powered Credit Analysis System  
-© 2026 - Developed with .NET 9, Blazor, PostgreSQL, Ollama and ML.NET
+© 2026 - Developed with .NET 9, Blazor, PostgreSQL, OpenAI-compatible LLM and ML.NET

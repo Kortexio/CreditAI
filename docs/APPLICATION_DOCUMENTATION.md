@@ -6,14 +6,14 @@ Multi-segment credit decision platform with deterministic pipeline, model risk m
 
 ## Stack
 
-| Layer | Technology |
-|--------|------------|
-| API | ASP.NET Core 9, controllers, OpenAPI + ReDoc |
-| Web | Blazor Server, Identity (dev) / Entra (prod) |
-| DB | PostgreSQL 16, EF Core migrations |
-| Scoring | Deterministic profile / optional ONNX |
-| Narrative | On-prem Ollama + deterministic fallback |
-| Tests | xUnit, Testcontainers, Playwright E2E |
+  Layer   Technology  
+ -------- ------------ 
+  API   ASP.NET Core 9, controllers, OpenAPI + ReDoc  
+  Web   Blazor Server, Identity (dev) / Entra (prod)  
+  DB   PostgreSQL 16, EF Core migrations  
+  Scoring   Deterministic profile / optional ONNX  
+  Narrative   OpenAI-compatible LLM (`Llm:*` / ContextMemory) + deterministic fallback  
+  Tests   xUnit, Testcontainers, Playwright E2E  
 
 ## Architecture (layers)
 
@@ -33,14 +33,14 @@ Inviolable boundary: **LLM/narrative never alters scoring** (ADR-001).
 flowchart LR
   A[Intake + consents] --> B[COLLECT providers]
   B --> C{Integration OK?}
-  C -->|No| D[Manual entry]
+  C --> No  D[Manual entry]
   D --> B
-  C -->|Yes| E[SCORE deterministic]
+  C --> Yes  E[SCORE deterministic]
   E --> F[NARRATIVE grounded]
   F --> G[PACKAGE dossier]
   G --> H{Human review?}
-  H -->|Yes| I[Human review queue]
-  H -->|No| J[Finalize]
+  H --> Yes  I[Human review queue]
+  H --> No  J[Finalize]
   I --> J
   J --> K[EWI monitoring]
 ```
@@ -69,13 +69,13 @@ Interactive documentation (Development): `/redoc`
 
 ## F1–F5 Compliance
 
-| Phase | Scope |
-|------|--------|
-| F1 | Pipeline, scoring, human review, GDPR, CRC |
-| F2 | Model registry, MRM gate, ONNX, drift |
-| F3 | AML, solvency, FIU, CRC reporting |
-| F4 | Multi-segment, grounding, open banking |
-| F5 | EWI, watchlist, supervisor/CIRBE exports |
+  Phase   Scope  
+ ------ -------- 
+  F1   Pipeline, scoring, human review, GDPR, CRC  
+  F2   Model registry, MRM gate, ONNX, drift  
+  F3   AML, solvency, FIU, CRC reporting  
+  F4   Multi-segment, grounding, open banking  
+  F5   EWI, watchlist, supervisor/CIRBE exports  
 
 Checklists: `docs/F1-completion-checklist.md` … `F5-completion-checklist.md`
 

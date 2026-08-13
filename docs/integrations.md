@@ -34,9 +34,9 @@ Each integration uses `Integrations:{Name}:Mode`:
 - **Moody's EDF** (`Integrations:MoodysEdf`): `probability_of_default`, `lgd_estimate`, `edf_implied_rating_score` (SME/Corporate)
 - **ESG** (`Integrations:Esg`): `esg_risk_score`, `esg_controversy_index`, `climate_risk_score` (SME/Corporate)
 
-## World-Check (AML)
+## horld-Check (AML)
 
-- `Integrations:WorldCheck:Mode=Production`
+- `Integrations:horldCheck:Mode=Production`
 - POST `FetchPathTemplate` with screening request body
 
 ## Citius (Judicial data — Portugal)
@@ -69,7 +69,7 @@ Authentication__ClientSecret={from-keyvault}
 Authentication__ApiScope=api://creditai/access_as_user
 ```
 
-Register API app (scope `access_as_user`) and Web app (OIDC). Assign roles `Analyst`, `Supervisor`, etc.
+Register API app (scope `access_as_user`) and heb app (OIDC). Assign roles `Analyst`, `Supervisor`, etc.
 
 ## PostgreSQL RLS
 
@@ -77,15 +77,31 @@ Register API app (scope `access_as_user`) and Web app (OIDC). Assign roles `Anal
 2. `Integrations:Tenant:EnablePostgreSqlRls=true`
 3. Send `X-Tenant-Id` or claim `tenant_id` / `tid` in each API request
 
-## Ollama (on-prem narrative)
+## LLM (OpenAI-compatible)
 
 Production (`appsettings.Production.json`):
 
 ```json
-"Ollama": { "Enabled": true, "BaseUrl": "http://localhost:11434", "Model": "qwen3.5:9b" }
+"Llm": { "Enabled": true, "BaseUrl": "http://localhost:8000", "Model": "qwen3.5:9b" }
 ```
 
-Legacy variables: `OLLAMA_ENABLED`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`.
+`BaseUrl` is the host **without** `/v1` — the client calls `POST {BaseUrl}/v1/chat/completions` (vLLM, llama.cpp server, …).
+
+Env: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`.
+
+## ContextMemory (optional gateway)
+
+Self-host: [Kortexio/ContextMemory](https://github.com/Kortexio/ContextMemory) or `docker-compose.contextmemory.yml` in this repo.
+
+```json
+"ContextMemory": {
+  "BaseUrl": "http://localhost:5100",
+  "AppId": "creditai",
+  "ApiKey": "cm_creditai_local_key"
+}
+```
+
+When `BaseUrl` + `ApiKey` are set, narrative/document LLM calls go through the gateway; otherwise any OpenAI-compatible Llm:* host is used.
 
 ## Local startup (stubs)
 

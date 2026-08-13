@@ -17,10 +17,10 @@ CreditAI has an integrated **OCR (Optical Character Recognition)** and **intelli
    - Support for multiple formats: PDF, PNG, JPG, JPEG, TIFF, BMP
    - Image preprocessing for better accuracy
 
-3. **OllamaDocumentParsingService** (`IDocumentParsingService`)
-   - Intelligent parsing using Ollama (local LLM)
+3. **LlmDocumentParsingService** (`IDocumentParsingService`)
+   - Intelligent parsing via OpenAI-compatible LLM (`INarrativeLlmClient` → `POST /v1/chat/completions`)
    - Structured field extraction based on `ManualDataEntryPolicy` definitions
-   - 100% on-premise (regulatory compliance)
+   - On-premise LLM host or ContextMemory gateway
 
 ### Processing Flow
 
@@ -33,7 +33,7 @@ Document Upload (PDF/Image)
         ↓
     Raw text
         ↓
-[OllamaDocumentParsingService]
+[LlmDocumentParsingService]
   - Local LLM analyzes text
   - Identifies relevant fields
   - Extracts structured values
@@ -223,20 +223,22 @@ By default, the service searches in `tessdata/`. To change:
 services.AddScoped<IDocumentOcrService>(_ => new TesseractOcrService("/usr/share/tesseract-ocr/5/tessdata"));
 ```
 
-### Ollama (LLM)
+### LLM (OpenAI-compatible)
 
-Parsing uses the Ollama already configured in CreditAI:
+Parsing uses the same `Llm:*` / ContextMemory client as narrative AI:
 
 ```json
 {
-  "Ollama": {
+  "Llm": {
     "Enabled": true,
-    "BaseUrl": "http://localhost:11434",
+    "BaseUrl": "http://localhost:8000",
     "Model": "qwen3.5:9b",
     "Temperature": 0.1
   }
 }
 ```
+
+See [LLM_OPENAI_COMPATIBLE.md](LLM_OPENAI_COMPATIBLE.md).
 
 ## Integration with Manual Entry
 
@@ -300,7 +302,7 @@ All document processing is audited:
    - Mandatory manual entry justification
 
 3. **Compliance:**
-   - 100% on-premise (Tesseract + local Ollama)
+   - On-premise OCR + OpenAI-compatible LLM (Tesseract + `Llm:*` / CM)
    - No data sent to cloud
    - GDPR and banking regulation compliance
 

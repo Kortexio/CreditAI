@@ -6,20 +6,29 @@ using Microsoft.Extensions.Options;
 
 namespace CreditAI.Infrastructure.Narrative;
 
-public sealed class OllamaNarrativeLlmClient : INarrativeLlmClient
+/// <summary>
+/// Narrative LLM over OpenAI-compatible <c>POST /v1/chat/completions</c>
+/// (vLLM, llama.cpp, ContextMemory gateway, …).
+/// </summary>
+public sealed class OpenAiCompatibleNarrativeLlmClient : INarrativeLlmClient
 {
     private readonly HttpClient _httpClient;
-    private readonly OllamaOptions _options;
-    private readonly ILogger<OllamaNarrativeLlmClient> _logger;
+    private readonly LlmOptions _options;
+    private readonly ContextMemoryOptions _cmOptions;
+    private readonly ILogger<OpenAiCompatibleNarrativeLlmClient> _logger;
+    private readonly bool _viaContextMemory;
 
-    public OllamaNarrativeLlmClient(
+    public OpenAiCompatibleNarrativeLlmClient(
         HttpClient httpClient,
-        IOptions<OllamaOptions> options,
-        ILogger<OllamaNarrativeLlmClient> logger)
+        IOptions<LlmOptions> options,
+        IOptions<ContextMemoryOptions> cmOptions,
+        ILogger<OpenAiCompatibleNarrativeLlmClient> logger)
     {
         _httpClient = httpClient;
         _options = options.Value;
+        _cmOptions = cmOptions.Value;
         _logger = logger;
+        _viaContextMemory = _cmOptions.IsConfigured;
     }
 
     public async Task<NarrativeLlmResponse?> GenerateAsync(
@@ -28,14 +37,31 @@ public sealed class OllamaNarrativeLlmClient : INarrativeLlmClient
         CancellationToken ct,
         LlmRequestOptions? options = null)
     {
-        if (!_options.Enabled)
+        if (!_viaContextMemory && !_options.Enabled)
         {
-            _logger.LogWarning("Ollama desabilitado na configuração (Ollama:Enabled=false).");
+            _logger.LogWarning("LLM desabilitado (Llm:Enabled=false e ContextMemory não configurado).");
             return null;
         }
 
         var thinkEnabled = options?.ThinkEnabled ?? _options.ThinkEnabled;
         var jsonFormat = options?.JsonFormat ?? false;
+        var endpointLabel = _viaContextMemory ? _cmOptions.BaseUrl : _options.BaseUrl;
+
+        if (!thinkEnabled)
+        {
+            systemPrompt += """
+
+                Do not use chain-of-thought or hidden reasoning. Reply with the final answer only.
+                """;
+        }
+
+        if (jsonFormat)
+        {
+            systemPrompt += """
+
+                Reply with a single valid JSON object only. No markdown fences.
+                """;
+        }
 
         var payload = new Dictionary<string, object?>
         {
@@ -49,20 +75,19 @@ public sealed class OllamaNarrativeLlmClient : INarrativeLlmClient
             }
         };
 
-        if (!thinkEnabled)
-            payload["think"] = false;
+        // OpenAI-compatible only — no vendor-specific think/format fields.
         if (jsonFormat)
-            payload["format"] = "json";
+            payload["response_format"] = new { type = "json_object" };
 
         try
         {
-            using var response = await _httpClient.PostAsJsonAsync("/v1/chat/completions", payload, ct);
+            using var response = await _httpClient.PostAsJsonAsync("v1/chat/completions", payload, ct);
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(ct);
                 _logger.LogWarning(
-                    "Ollama respondeu {StatusCode} em {BaseUrl}. Modelo={Model}. Resposta={Body}",
-                    (int)response.StatusCode, _options.BaseUrl, _options.Model, body);
+                    "LLM respondeu {StatusCode} em {BaseUrl} (viaCM={ViaCm}). Modelo={Model}. Resposta={Body}",
+                    (int)response.StatusCode, endpointLabel, _viaContextMemory, _options.Model, body);
                 return null;
             }
 
@@ -85,7 +110,7 @@ public sealed class OllamaNarrativeLlmClient : INarrativeLlmClient
                 if (!string.IsNullOrWhiteSpace(content))
                 {
                     _logger.LogInformation(
-                        "Ollama devolveu content vazio; a usar reasoning ({Length} chars). Considere ThinkEnabled=false.",
+                        "LLM devolveu content vazio; a usar reasoning ({Length} chars). Considere Llm:ThinkEnabled=false.",
                         content.Length);
                 }
             }
@@ -93,8 +118,8 @@ public sealed class OllamaNarrativeLlmClient : INarrativeLlmClient
             if (string.IsNullOrWhiteSpace(content))
             {
                 _logger.LogWarning(
-                    "Ollama respondeu 200 mas sem content/reasoning útil em {BaseUrl} (modelo {Model}).",
-                    _options.BaseUrl, _options.Model);
+                    "LLM respondeu 200 mas sem content/reasoning útil em {BaseUrl} (modelo {Model}).",
+                    endpointLabel, _options.Model);
                 return null;
             }
 
@@ -108,8 +133,8 @@ public sealed class OllamaNarrativeLlmClient : INarrativeLlmClient
         {
             _logger.LogWarning(
                 ex,
-                "Falha ao contactar Ollama em {BaseUrl} (modelo {Model}). Verifique rede/firewall e OLLAMA_HOST=0.0.0.0 no servidor.",
-                _options.BaseUrl, _options.Model);
+                "Falha ao contactar LLM OpenAI-compatible em {BaseUrl} (viaCM={ViaCm}, modelo {Model}).",
+                endpointLabel, _viaContextMemory, _options.Model);
             return null;
         }
     }

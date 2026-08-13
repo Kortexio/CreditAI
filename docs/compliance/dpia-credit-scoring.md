@@ -22,7 +22,7 @@ Features documented in model card; no GDPR (RGPD) Art. 9 special categories; fai
 
 ## Sub-processors
 
-Configurable providers (Yapily, Orbis, etc.); on-premise LLM (Ollama) — no cloud generative AI by default in production.
+Configurable providers (Yapily, Orbis, etc.); on-premise OpenAI-compatible LLM (`Llm:*` / optional ContextMemory) — no cloud generative SaaS by default in production.
 
 ## Risks and mitigations
 

@@ -10,7 +10,7 @@
 
 - .NET SDK 9.0
 - PostgreSQL (local Docker or remote)
-- Optional: Docker Desktop (Postgres/E2E tests), Ollama GPU
+- Optional: Docker Desktop (Postgres/E2E), OpenAI-compatible LLM host / ContextMemory
 
 ### 1.2 Database
 
@@ -80,7 +80,7 @@ docs/dossier/
   01-pipeline-core/      → F1, intake, human review, Art. 22
   02-model-risk/         → MRM gate, model cards, drift
   03-aml-solvency/       → AML, solvency, goAML
-  04-narrative-ai/       → grounding, Ollama
+  04-narrative-ai/       → grounding, OpenAI-compatible LLM
   05-monitoring/         → EWI, watchlist
   06-audit/              → audit export, immutability
   07-regulatory-exports/ → supervisor, CIRBE, CRC
@@ -109,7 +109,7 @@ cd scripts/generate-docx-docs && npm install && npm run generate
 | Yapily open banking | Digital banking |
 | FIU goAML Portal | AML compliance |
 | Iberian CIRBE | Credit risk |
-| Internal Ollama GPU | AI infrastructure |
+| Internal LLM GPU (OpenAI-compatible) | AI infrastructure |
 | Entra ID app registrations | IAM |
 | Azure Key Vault | Cloud platform |
 

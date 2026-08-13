@@ -4,7 +4,7 @@
 - [x] `SegmentAwareScoringEngine` + profiles/challenger per segment
 - [x] `INarrativeWriter` separated from `IScoringEngine` (architecture tests)
 - [x] `GuardedNarrativeWriter` + `NumericNarrativeGroundingChecker` (no invented numbers)
-- [x] On-premise Ollama (`OllamaNarrativeLlmClient`) with deterministic fallback
+- [x] On-premise OpenAI-compatible LLM (`OpenAiCompatibleNarrativeLlmClient`) with deterministic fallback
 - [x] Narrative only persisted with `NarrativeGrounded = true` (`NarrativeCompliancePolicy`)
 - [x] `NARRATIVE_GROUNDING_FAILED` audit when LLM fails grounding
 - [x] Open banking (Yapily stub/HTTP) — Consumer and SME; income in solvency
@@ -13,4 +13,4 @@
 - [x] Tests: `MultiSegmentScoringTests`, `NarrativeGroundingTests`, `OpenBankingPipelineTests`, `F4CompletionTests`
 - [x] Policy: `NarrativeCompliancePolicy`, ADR-001
 
-**F4: 100%** in repository (production Ollama = bank's internal GPU server).
+**F4: 100%** in repository (production LLM = bank's internal OpenAI-compatible GPU / ContextMemory).

@@ -65,54 +65,21 @@ cp /usr/share/tesseract-ocr/5/tessdata/por.traineddata ./tessdata/
 
 ---
 
-### 2️⃣ Ollama (Local AI/LLM)
+### 2️⃣ OpenAI-compatible LLM
 
-#### Windows Installation:
+CreditAI uses only `POST /v1/chat/completions`. Configure `Llm:*` (see [LLM_OPENAI_COMPATIBLE.md](LLM_OPENAI_COMPATIBLE.md)).
 
-1. **Download Ollama:**
-   ```
-   https://ollama.ai/download/windows
-   ```
-
-2. **Install and start:**
-   ```powershell
-   # Ollama runs as a service
-   # After installation, verify:
-   ollama list
-   ```
-
-3. **Download recommended model:**
-   ```powershell
-   # Small and efficient parsing model (4GB)
-   ollama pull llama3.2
-   
-   # OR larger model with better accuracy (7GB)
-   ollama pull mistral
-   ```
-
-4. **Verify it's running:**
-   ```powershell
-   ollama list
-   # Should show installed models
-   
-   curl http://localhost:11434/api/tags
-   # Should return JSON with model list
-   ```
-
-#### Linux/macOS Installation:
-
-```bash
-# Download and installation
-curl -fsSL https://ollama.ai/install.sh | sh
-
-# Download model
-ollama pull llama3.2
-
-# Verify
-ollama list
+```json
+"Llm": {
+  "Enabled": true,
+  "BaseUrl": "http://localhost:8000",
+  "Model": "qwen3.5:9b"
+}
 ```
 
----
+```bash
+curl -s http://localhost:8000/v1/models
+```
 
 ### 3️⃣ Activate Production Implementations
 
@@ -125,7 +92,7 @@ Edit `src/CreditAI.Infrastructure/DependencyInjection.cs`:
 
 // UNCOMMENT the PRODUCTION lines:
 services.AddScoped<IDocumentOcrService, TesseractOcrService>();
-services.AddScoped<IDocumentParsingService, OllamaDocumentParsingService>();
+services.AddScoped<IDocumentParsingService, LlmDocumentParsingService>();
 ```
 
 ---
@@ -150,7 +117,7 @@ dotnet run
 
 ## 📊 Comparison: Stub vs Production
 
-| Aspect | Stub (Current) | Production (Tesseract + Ollama) |
+| Aspect | Stub (Current) | Production (Tesseract + OpenAI-compatible LLM) |
 |--------|---------------|-------------------------------|
 | **Installation** | ✅ Ready (no dependencies) | ⚠️ Requires manual installation |
 | **Document upload** | ✅ Works | ✅ Works |
@@ -173,7 +140,7 @@ dotnet run
 - Disadvantage: does not work with real documents
 
 ### For Production:
-- ✅ **Install Tesseract + Ollama**
+- ✅ **Install Tesseract + OpenAI-compatible LLM host**
 - Advantages: real extraction, intelligent AI, offline
 - Investment: ~30 min initial setup
 
@@ -193,28 +160,21 @@ Test-Path "c:\Development\CreditAI\tessdata\por.traineddata"
 Copy-Item "C:\Program Files\Tesseract-OCR\tessdata\*" .\tessdata\ -Force
 ```
 
-### "Ollama connection refused"
-```powershell
-# Check if Ollama is running
-Get-Process | Where-Object { $_.ProcessName -like "*ollama*" }
-
+### "```powershell
+# Check if Get-Process | Where-Object { $_.ProcessName -like "*
 # Start manually (if needed)
-ollama serve
 
 # Test endpoint
-curl http://localhost:11434/api/tags
+curl http://localhost:8000/v1/models
 ```
 
 ### "LLM returned empty response"
 ```powershell
 # Verify model is downloaded
-ollama list
 
 # Test model directly
-ollama run llama3.2 "Hello, are you working?"
 
 # If needed, re-download
-ollama pull llama3.2
 ```
 
 ### Extracted text is in English
@@ -226,9 +186,7 @@ ollama pull llama3.2
 ## 📚 References
 
 - **Tesseract OCR:** https://github.com/tesseract-ocr/tesseract
-- **Ollama:** https://ollama.ai/
-- **LLM Models:** https://ollama.ai/library
-- **Tesseract.NET:** https://github.com/charlesw/tesseract
+- **- **LLM Models:** https://- **Tesseract.NET:** https://github.com/charlesw/tesseract
 
 ---
 
@@ -237,10 +195,7 @@ ollama pull llama3.2
 - [ ] Tesseract installed (`tesseract --version`)
 - [ ] Portuguese language installed (`por.traineddata`)
 - [ ] Tessdata copied to project (`./tessdata/por.traineddata`)
-- [ ] Ollama installed (`ollama --version`)
-- [ ] Model downloaded (`ollama list` shows llama3.2 or mistral)
-- [ ] Ollama running (`curl http://localhost:11434/api/tags`)
-- [ ] `DependencyInjection.cs` updated (production implementations)
+- [ ] - [ ] Model downloaded (`- [ ] - [ ] `DependencyInjection.cs` updated (production implementations)
 - [ ] API restarted
 - [ ] Test with real document → text extracted correctly
 - [ ] Test with real document → fields identified by AI
@@ -248,4 +203,4 @@ ollama pull llama3.2
 ---
 
 **Current Status:** ✅ Application functional with STUB implementations  
-**Next Step:** Install Tesseract + Ollama for real extraction (optional)
+**Next Step:** Install Tesseract + OpenAI-compatible LLM host for real extraction (optional)

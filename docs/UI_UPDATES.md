@@ -63,7 +63,7 @@ Dropdown with the following options:
 - **Visualization:** Option to show/hide extracted text
 
 #### Step 4: AI Parsing
-- **Technology:** Ollama (local LLM)
+- **Technology:** OpenAI-compatible LLM (`Llm:*` / ContextMemory)
 - **Extracted fields:** Based on `ManualDataEntryPolicy`
 - **Editable:** Analyst can correct values before submitting
 
@@ -182,6 +182,6 @@ Dropdown with the following options:
 ## 📝 Notes
 
 - All implemented features maintain GDPR compliance
-- OCR and AI are 100% on-premise (Tesseract + Ollama)
+- OCR and AI are on-premise (Tesseract + OpenAI-compatible LLM / ContextMemory)
 - No linter errors
 - Documentation updated in `docs/document-processing.md`

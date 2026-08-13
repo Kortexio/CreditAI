@@ -22,20 +22,7 @@ public static class IntegrationServiceCollectionExtensions
         IConfiguration configuration)
     {
         services.Configure<IntegrationsOptions>(configuration.GetSection(IntegrationsOptions.SectionName));
-        services.PostConfigure<Narrative.OllamaOptions>(opts =>
-        {
-            var enabled = configuration["OLLAMA_ENABLED"];
-            if (!string.IsNullOrWhiteSpace(enabled) && bool.TryParse(enabled, out var e))
-                opts.Enabled = e;
-
-            var baseUrl = configuration["OLLAMA_BASE_URL"];
-            if (!string.IsNullOrWhiteSpace(baseUrl))
-                opts.BaseUrl = baseUrl;
-
-            var model = configuration["OLLAMA_MODEL"];
-            if (!string.IsNullOrWhiteSpace(model))
-                opts.Model = model;
-        });
+        // LLM env overlays: DependencyInjection.ApplyLlmEnvOverrides (LLM_*).
 
         services.AddSingleton<KeyVaultSecretClient>();
         services.AddSingleton<ISecretResolver, ConfigurationSecretResolver>();

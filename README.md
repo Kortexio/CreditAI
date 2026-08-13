@@ -1,8 +1,8 @@
 # CreditAI
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-9.0-512BD4" alt=".NET 9"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL%203.0-blue.svg" alt="License: AGPL-3.0"></a>
+  <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-9-512BD4?logo=dotnet&logoColor=white" alt=".NET 9"></a>
   <a href="version.txt"><img src="https://img.shields.io/badge/version-0.0.1--beta-orange" alt="Version"></a>
   <a href="https://github.com/vitorcastro78/CreditAI/actions/workflows/dotnet-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/vitorcastro78/CreditAI/dotnet-tests.yml?branch=master&label=tests" alt="Tests"></a>
   <a href="https://github.com/vitorcastro78/CreditAI/commits/master"><img src="https://img.shields.io/github/commit-activity/m/vitorcastro78/CreditAI?style=flat-square" alt="GitHub commit activity"></a>
@@ -24,14 +24,14 @@ AI-driven credit decision platform with layered architecture, immutable audit tr
 - **Automated Pipeline** — 5–15 second decisions with 11 parallel integrations
 - **6 AI Agents** — Specialized collection and normalization (Behavioral, Financial, Income, etc.)
 - **ML Scoring** — Segment-based models (Consumer/SME/Corporate) with SHAP explainability
-- **OCR + AI Parsing** — Document upload → automated data extraction (Tesseract + Ollama)
+- **OCR + AI Parsing** — Document upload → automated data extraction (Tesseract + OpenAI-compatible LLM)
 - **Robust Manual Entry** — Fallback when APIs fail + dynamic UI forms
 - **F1–F5 Compliance** — Regulatory gates + mandatory human review
 - **Immutable Audit Log** — SHA-256 hash chain, complete traceability
 - **Iberian Expansion** — Support for Portugal (CRC) and Spain (CIRBE)
 - **Early Warning System** — Automated post-disbursement monitoring
 - **Model Risk Management** — Registry, backtesting, drift monitoring (PSI)
-- **100% On-Premise** — Local LLM (Ollama), local OCR (Tesseract)
+- **On-Premise LLM** — OpenAI-compatible `/v1` or [ContextMemory](https://github.com/Kortexio/ContextMemory); local OCR (Tesseract)
 - **Multi-tenant** — PostgreSQL RLS + EF Core tenant filter
 
 ## Documentation
@@ -41,7 +41,7 @@ AI-driven credit decision platform with layered architecture, immutable audit tr
 - **[Visual Diagram (Mermaid)](./docs/pipeline-diagram.mmd)** — Visual pipeline flow
 - **[Integrations](./docs/integrations.md)** — Data provider configuration (CRC, CIRBE, APIs)
 - **[Document Processing (OCR + AI)](./docs/document-processing.md)** — Upload and automated data extraction
-- **[License & support](./docs/license-and-support.md)** — MIT terms and contribution pointers
+- **[License & support](./docs/license-and-support.md)** — AGPL-3.0 terms and contribution pointers
 - **[Contributing](./CONTRIBUTING.md)** — Local setup and PR guidelines
 
 ## Quick Start
@@ -50,7 +50,7 @@ AI-driven credit decision platform with layered architecture, immutable audit tr
 
 - .NET SDK 9.0
 - PostgreSQL 9.0+ (or Docker Desktop)
-- Ollama (optional, for AI narratives)
+- OpenAI-compatible LLM (optional, for AI narratives) **or** [ContextMemory](https://github.com/Kortexio/ContextMemory) gateway
 - Tesseract OCR (optional, for document processing)
 
 ### Local Startup
@@ -64,6 +64,12 @@ AI-driven credit decision platform with layered architecture, immutable audit tr
    ```bash
    docker compose up -d
    docker compose ps  # Validate status
+   ```
+
+   Optional ContextMemory gateway (GHCR):
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.contextmemory.yml up -d
+   # then set CONTEXT_MEMORY_API_KEY in .env (see .env.example)
    ```
 
 3. **Run applications (two terminals):**
@@ -104,6 +110,34 @@ Customize via environment variable:
 export ConnectionStrings__CreditAiDatabase="Host=localhost;..."
 ```
 
+### LLM — OpenAI-compatible ou ContextMemory
+
+Por defeito a narrativa e o parsing usam **qualquer endpoint OpenAI-compatible** (`POST /v1/chat/completions`) via `Llm:*` / `LLM_*` (qualquer host OpenAI-compatible via `Llm:BaseUrl`).
+
+```json
+"Llm": {
+  "Enabled": true,
+  "BaseUrl": "http://localhost:8000",
+  "Model": "qwen3.5:9b"
+}
+```
+
+`BaseUrl` é o host **sem** `/v1` (o cliente acrescenta `v1/chat/completions`).
+
+Para passar pelo gateway [ContextMemory](https://github.com/Kortexio/ContextMemory):
+
+```json
+"ContextMemory": {
+  "BaseUrl": "http://localhost:5100",
+  "AppId": "creditai",
+  "ApiKey": "cm_creditai_local_key"
+}
+```
+
+- Com `ContextMemory` `BaseUrl` + `ApiKey`: gateway.
+- Sem `ApiKey`: LLM directo OpenAI-compatible (`Llm:Enabled` / `LLM_BASE_URL`).
+- Self-host CM: repositório acima, ou `docker-compose.contextmemory.yml` neste repo.
+
 ### Integrations (Stub vs Production)
 
 By default, all integrations are in **Stub** mode (development):
@@ -129,7 +163,7 @@ To enable real integrations, see [docs/integrations.md](./docs/integrations.md).
 │  4. AI AGENTS → 6 agents normalize (50+ features)           │
 │  5. ML SCORING → PD + Rating + SHAP values                  │
 │  6. SOLVENCY RULES → Gates F1-F5 (compliance)               │
-│  7. NARRATIVE AI → Ollama report (local LLM)                │
+│  7. NARRATIVE AI → OpenAI-compatible /v1 (or ContextMemory) │
 │  8. DECISION SNAPSHOT → Consolidation                       │
 │  9. AUDIT LOG → Immutable hash chain                        │
 │ 10. HUMAN REVIEW → Supervisor approves/rejects             │
@@ -140,7 +174,7 @@ To enable real integrations, see [docs/integrations.md](./docs/integrations.md).
 
 **Robust fallback:** If any API fails → manual data entry (UI forms or document upload with OCR).
 
-**100% on-premise:** Ollama (LLM) and Tesseract (OCR) running locally. Zero data leakage.
+**On-premise LLM:** OpenAI-compatible `/v1` or ContextMemory + Tesseract OCR. Zero cloud SaaS LLM by default.
 
 See details in [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
@@ -159,7 +193,7 @@ POST /api/documents/{requestId}/process
 
 **Flow:**
 1. **OCR** (Tesseract) → extracts text
-2. **AI Parsing** (local Ollama) → identifies fields
+2. **AI Parsing** (OpenAI-compatible LLM) → identifies fields
 3. **Validation** → analyst reviews
 4. **Submission** → integrates with manual entry
 
@@ -273,7 +307,7 @@ Complete documentation in [`docs/README.md`](docs/README.md).
 | **F1** — Compliant core (GDPR, Art. 22, human review, CRC in pipeline) | 100% logic | `docs/F1-completion-checklist.md` |
 | **F2** — Model Risk (registry, MRM gate, model cards, ONNX) | 100% repo | `docs/F2-completion-checklist.md` |
 | **F3** — AML + solvency (sanctions, PEP/EDD, DSTI/LTI, FIU/goAML, CRC reporting) | 100% repo | `docs/F3-completion-checklist.md` |
-| **F4** — Multi-segment + narrative (grounding, Ollama, open banking) | 100% repo | `docs/F4-completion-checklist.md` |
+| **F4** — Multi-segment + narrative (grounding, OpenAI-compatible LLM, open banking) | 100% repo | `docs/F4-completion-checklist.md` |
 | **F5** — Competitive (EWI, watchlist, supervisor/CIRBE export, risk dashboard) | 100% repo | `docs/F5-completion-checklist.md` |
 
 Documentation: `docs/compliance/`, `docs/architecture/ADR-001-llm-scoring-separation.md`.
@@ -320,3 +354,14 @@ Covered scenarios:
 - Identity login (`/Identity/Account/Login`) and dashboard
 - Request submission with human review escalation
 - Approval in human review queue
+
+---
+
+## Licensing
+
+**AGPL-3.0** for this open-source core (same as [KYC](https://github.com/vitorcastro78/KYC) / [ContextMemory](https://github.com/Kortexio/ContextMemory)). Commercial / hosted offerings: [kortexio.io](https://kortexio.io). See [docs/license-and-support.md](docs/license-and-support.md).
+
+## Discoverability
+
+GitHub topics (apply with `pwsh ./scripts/set-github-topics.ps1` after `gh auth login`):
+`credit-risk`, `credit-scoring`, `fintech`, `csharp`, `dotnet`, `blazor`, `postgresql`, `contextmemory`, `self-hosted`, `agpl`, `open-source`, `model-risk`, `open-banking`, `explainable-ai`, `crc`.

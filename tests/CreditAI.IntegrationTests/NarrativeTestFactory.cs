@@ -10,7 +10,8 @@ internal static class NarrativeTestFactory
         new GuardedNarrativeWriter(
             new NoOpLlmClient(),
             new NumericNarrativeGroundingChecker(),
-            Options.Create(new OllamaOptions { Enabled = false }));
+            Options.Create(new LlmOptions { Enabled = false }),
+            Options.Create(new ContextMemoryOptions()));
 
     private sealed class NoOpLlmClient : INarrativeLlmClient
     {

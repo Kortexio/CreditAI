@@ -48,6 +48,8 @@ Prefer User Secrets or environment variables for secrets. Do not commit `.env`, 
 
 Keep `docs/` in English. When adding features that touch compliance (F1–F5), update the relevant checklist and, if needed, `docs/compliance/`.
 
+LLM clients must stay **OpenAI-compatible** (`POST /v1/chat/completions`) — see [`docs/LLM_OPENAI_COMPATIBLE.md`](docs/LLM_OPENAI_COMPATIBLE.md). Do not add vendor-native chat APIs — only OpenAI-compatible `/v1/chat/completions`.
+
 ## Pull requests
 
 1. Keep changes focused; match existing naming and DI patterns.

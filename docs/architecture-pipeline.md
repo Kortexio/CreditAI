@@ -447,7 +447,7 @@ All Pipeline Data
 │     System: "Senior credit analyst..."                        │
 │     User: Structured data (JSON)                              │
 │                                                               │
-│  2. Call Ollama (Local LLM)                                   │
+│  2. Call OpenAI-compatible LLM (/v1/chat/completions)         │
 │     → Model: qwen3.5:9b                                       │
 │     → Temperature: 0.1 (deterministic)                        │
 │     → Max retries: 1                                          │
@@ -472,7 +472,7 @@ All Pipeline Data
 ```
 
 **Security:**
-- 100% on-premise (Ollama local)
+- On-premise via OpenAI-compatible API (vLLM/CM)
 - No data sent to cloud
 - Grounding check to prevent hallucinations
 
@@ -568,7 +568,7 @@ API/Integration Failure
 │     b) Option 1: Fill form manually                           │
 │     c) Option 2: Upload document (PDF/Image)                  │
 │        → OCR (Tesseract)                                      │
-│        → AI Parse (Ollama)                                    │
+│        → AI Parse (OpenAI-compatible /v1)                     │
 │        → Extract fields                                       │
 │     d) Review extracted/entered data                          │
 │     e) Submit with justification                              │
@@ -619,12 +619,12 @@ Upload PDF/Image
 ┌───────────────────────┴──────────────────────────────────────┐
 │  Phase 2: AI Parsing (Intelligent Field Extraction)          │
 │                                                               │
-│  OllamaDocumentParsingService                                 │
+│  LlmDocumentParsingService                                 │
 │  1. Build context-aware prompt                                │
 │     System: Field definitions for SourceKey                   │
 │     User: Extracted text                                      │
 │                                                               │
-│  2. Call Ollama LLM                                           │
+│  2. Call OpenAI-compatible LLM                                │
 │     • Model: qwen3.5:9b                                       │
 │     • Temperature: 0.1                                        │
 │     • Request: Extract specific fields as JSON                │

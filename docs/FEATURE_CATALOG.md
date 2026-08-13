@@ -11,7 +11,7 @@
 | **Solvency** | DSTI, LTI, stress | `GET /api/solvency/{id}` | DL 133/2009 |
 | **Open banking** | Verified income Yapily | Consumer/SME pipeline | PSD2 |
 | **CRC** | Query + monthly reporting | Pipeline + `POST /api/regulatory/crc/monthly-report` | BPnet |
-| **AI Narrative** | Grounded text (Ollama/fallback) | Dossier UI | EU AI Act / ADR-001 |
+| **AI Narrative** | Grounded text (OpenAI-compatible LLM / fallback) | Dossier UI | EU AI Act / ADR-001 |
 | **Manual entry** | Provider data when integration fails | `/api/manual-data/*`, `/manual-data` | Operational contingency |
 | **Model Risk** | Registry, backtest, drift, approval | `/api/models/*`, `/models` | SRB/Banco de Portugal model risk |
 | **Monitoring** | EWI, watchlist, batch | `/api/monitoring/*`, `/monitoring` | Post-disbursement policy |
@@ -30,6 +30,6 @@
 | World-Check | Stub / Production | `Integrations:WorldCheck` |
 | Yapily | Stub / Production | `Integrations:Yapily` |
 | Orbis / SABI / IES / Creditsafe | Stub / Production | `Integrations:*` |
-| Ollama | On/off | `Ollama:Enabled`, `BaseUrl`, `Model` |
+| LLM (OpenAI-compatible) | On/off | `Llm:Enabled`, `BaseUrl`, `Model` (optional ContextMemory) |
 
 See [integrations.md](integrations.md).

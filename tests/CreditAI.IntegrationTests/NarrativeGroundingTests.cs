@@ -38,12 +38,13 @@ public sealed class NarrativeGroundingTests
     }
 
     [Fact]
-    public async Task GuardedWriter_WhenOllamaDisabled_ShouldReturnGroundedDeterministicNarrative()
+    public async Task GuardedWriter_WhenLlmDisabled_ShouldReturnGroundedDeterministicNarrative()
     {
         var writer = new GuardedNarrativeWriter(
             new StubLlmClient(),
             new NumericNarrativeGroundingChecker(),
-            Options.Create(new OllamaOptions { Enabled = false }));
+            Options.Create(new LlmOptions { Enabled = false }),
+            Options.Create(new ContextMemoryOptions()));
 
         var result = await writer.WriteDossierAsync(BuildScore(), BuildProposal(), CancellationToken.None);
 
@@ -58,11 +59,12 @@ public sealed class NarrativeGroundingTests
         var writer = new GuardedNarrativeWriter(
             new StubLlmClient("O cliente tem score 700 e limite 999999 EUR."),
             new NumericNarrativeGroundingChecker(),
-            Options.Create(new OllamaOptions
+            Options.Create(new LlmOptions
             {
                 Enabled = true,
                 MaxGroundingRetries = 0
-            }));
+            }),
+            Options.Create(new ContextMemoryOptions()));
 
         var result = await writer.WriteDossierAsync(BuildScore(), BuildProposal(), CancellationToken.None);
 

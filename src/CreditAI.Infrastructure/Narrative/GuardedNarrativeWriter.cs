@@ -17,16 +17,19 @@ public sealed class GuardedNarrativeWriter : INarrativeWriter
 
     private readonly INarrativeLlmClient _llmClient;
     private readonly INarrativeGroundingChecker _groundingChecker;
-    private readonly OllamaOptions _options;
+    private readonly LlmOptions _options;
+    private readonly ContextMemoryOptions _cmOptions;
 
     public GuardedNarrativeWriter(
         INarrativeLlmClient llmClient,
         INarrativeGroundingChecker groundingChecker,
-        IOptions<OllamaOptions> options)
+        IOptions<LlmOptions> options,
+        IOptions<ContextMemoryOptions> cmOptions)
     {
         _llmClient = llmClient;
         _groundingChecker = groundingChecker;
         _options = options.Value;
+        _cmOptions = cmOptions.Value;
     }
 
     public async Task<NarrativeWriteResult> WriteDossierAsync(
@@ -34,7 +37,7 @@ public sealed class GuardedNarrativeWriter : INarrativeWriter
         CreditProposal proposal,
         CancellationToken ct)
     {
-        if (!_options.Enabled)
+        if (!_options.Enabled && !_cmOptions.IsConfigured)
             return BuildDeterministicResult(score, proposal);
 
         var factsJson = NarrativeFactsSerializer.ToJson(score, proposal);

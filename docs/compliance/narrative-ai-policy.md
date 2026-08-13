@@ -10,7 +10,7 @@
 
 1. Facts serialized in JSON (`NarrativeFactsSerializer`).
 2. `NumericNarrativeGroundingChecker` validates numeric tokens in text.
-3. If validation fails: retries (`Ollama:MaxGroundingRetries`) then empty narrative + `NarrativeGrounded = false`.
+3. If validation fails: retries (`Llm:MaxGroundingRetries`) then empty narrative + `NarrativeGrounded = false`.
 4. Dossier text is **only** saved to DB when `NarrativeGrounded = true`.
 
 ## Multi-segment
@@ -21,6 +21,6 @@
 | SME | `sme-v1.0.0` | Yes |
 | Corporate | `corporate-v1.0.0` | No (stub) |
 
-## Ollama (production)
+## LLM (production — OpenAI-compatible)
 
-Configure `Ollama:Enabled=true`, internal `BaseUrl`, local model `qwen3.5:9b`. See `appsettings.Production.json`.
+Configure `Llm:Enabled=true`, internal `BaseUrl` (host without `/v1`), model `qwen3.5:9b`. Optional ContextMemory gateway. See `appsettings.Production.json` and [LLM_OPENAI_COMPATIBLE.md](../LLM_OPENAI_COMPATIBLE.md).

@@ -10,18 +10,18 @@ using Microsoft.Extensions.Options;
 namespace CreditAI.Infrastructure.DocumentProcessing;
 
 /// <summary>
-/// Serviço de parsing de documentos usando Ollama (LLM local).
-/// Extrai dados estruturados de texto não estruturado.
+/// ServiÃ§o de parsing de documentos via OpenAI-compatible LLM.
+/// Extrai dados estruturados de texto nÃ£o estruturado.
 /// </summary>
-public sealed class OllamaDocumentParsingService : IDocumentParsingService
+public sealed class LlmDocumentParsingService : IDocumentParsingService
 {
     private readonly INarrativeLlmClient _llmClient;
-    private readonly ILogger<OllamaDocumentParsingService> _logger;
+    private readonly ILogger<LlmDocumentParsingService> _logger;
 
-    public OllamaDocumentParsingService(
+    public LlmDocumentParsingService(
         INarrativeLlmClient llmClient,
-        IOptions<OllamaOptions> ollamaOptions,
-        ILogger<OllamaDocumentParsingService> logger)
+        IOptions<LlmOptions> llmOptions,
+        ILogger<LlmDocumentParsingService> logger)
     {
         _llmClient = llmClient;
         _logger = logger;
@@ -63,7 +63,7 @@ public sealed class OllamaDocumentParsingService : IDocumentParsingService
         {
             return await FallbackOrFailureAsync(extractedText, sourceKey, segment, ct,
                 llmResponded: false,
-                "IA sem resposta útil (timeout ou modelo inacessível).");
+                "IA sem resposta Ãºtil (timeout ou modelo inacessÃ­vel).");
         }
 
         var normalizedContent = NormalizeLlmContent(llmResponse.Content);
@@ -72,14 +72,14 @@ public sealed class OllamaDocumentParsingService : IDocumentParsingService
         if (parsedFields.Count == 0)
         {
             _logger.LogWarning(
-                "IA respondeu mas não extraiu campos para {SourceKey}. Conteúdo ({Len} chars): {Preview}",
+                "IA respondeu mas nÃ£o extraiu campos para {SourceKey}. ConteÃºdo ({Len} chars): {Preview}",
                 sourceKey,
                 llmResponse.Content.Length,
-                llmResponse.Content.Length > 300 ? llmResponse.Content[..300] + "…" : llmResponse.Content);
+                llmResponse.Content.Length > 300 ? llmResponse.Content[..300] + "â€¦" : llmResponse.Content);
 
             return await FallbackOrFailureAsync(extractedText, sourceKey, segment, ct,
                 llmResponded: true,
-                "IA respondeu mas não extraiu campos válidos — use o texto OCR para preencher manualmente.");
+                "IA respondeu mas nÃ£o extraiu campos vÃ¡lidos â€” use o texto OCR para preencher manualmente.");
         }
 
         var confidence = CalculateConfidence(parsedFields, fieldDefinitions);
@@ -98,8 +98,8 @@ public sealed class OllamaDocumentParsingService : IDocumentParsingService
         if (fallback.Success && fallback.ExtractedFields.Count > 0)
         {
             var infoMessage = llmResponded
-                ? "Campos sugeridos por análise local do OCR. A IA respondeu mas não devolveu JSON válido — reviste os valores."
-                : "Campos sugeridos por análise local do OCR (IA sem resposta).";
+                ? "Campos sugeridos por anÃ¡lise local do OCR. A IA respondeu mas nÃ£o devolveu JSON vÃ¡lido â€” reviste os valores."
+                : "Campos sugeridos por anÃ¡lise local do OCR (IA sem resposta).";
 
             return new DocumentParsingResult(
                 true,
@@ -156,7 +156,7 @@ public sealed class OllamaDocumentParsingService : IDocumentParsingService
             }
             catch (JsonException)
             {
-                // ignorar fragmentos inválidos no raciocínio do modelo
+                // ignorar fragmentos invÃ¡lidos no raciocÃ­nio do modelo
             }
         }
 
@@ -221,7 +221,7 @@ public sealed class OllamaDocumentParsingService : IDocumentParsingService
     {
         var fieldsList = string.Join(", ", fields.Select(f => $"{f.Key} ({f.DataType})"));
 
-        // Para documentos longos: incluir início + fim (onde estão resumos e totais do CRC)
+        // Para documentos longos: incluir inÃ­cio + fim (onde estÃ£o resumos e totais do CRC)
         const int windowChars = 7000;
         const int tailChars = 2000;
 

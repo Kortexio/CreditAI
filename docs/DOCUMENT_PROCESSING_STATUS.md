@@ -9,7 +9,7 @@
 
 ## 🔍 **Root Cause Identified:**
 
-1. ❌ **Ollama not installed** → LLM for parsing unavailable
+1. ❌ **LLM host not reachable** → OpenAI-compatible `/v1` for parsing unavailable
 2. ❌ **Tesseract not configured** → OCR not working
 3. ⚠️ **PdfSharpCore** does not extract text from scanned PDFs
 
@@ -72,7 +72,7 @@ Created two new services that **simulate** data extraction:
 
 ### ✅ **For Development:**
 - 🧪 E2E tests work without complex setup
-- 🔄 CI/CD doesn't require Tesseract/Ollama installation
+- 🔄 CI/CD doesn't require Tesseract/LLM host installation
 - 🐛 Easier debugging (predictable results)
 
 ### ⚠️ **Limitations:**
@@ -90,7 +90,7 @@ To use **real** data extraction, follow the complete guide:
 
 **Summary of steps:**
 1. Install **Tesseract OCR** + Portuguese language
-2. Install **Ollama** + LLM model (llama3.2 or mistral)
+2. Install an OpenAI-compatible LLM host (e.g. vLLM) + model (qwen3.5:9b)
 3. Uncomment production implementations in `DependencyInjection.cs`
 4. Restart API
 
@@ -147,7 +147,7 @@ Identified Fields (AI):
 
 ## 📊 **Comparison: Stub vs Production**
 
-| Aspect | Stub (Current) | Production (Tesseract + Ollama) |
+| Aspect | Stub (Current) | Production (Tesseract + OpenAI-compatible LLM) |
 |--------|---------------|-------------------------------|
 | **Installation** | ✅ Ready | ⚠️ Requires setup (~30 min) |
 | **Text extraction** | ⚠️ Simulated | ✅ Real (OCR) |
@@ -187,7 +187,7 @@ Identified Fields (AI):
 
 **Configuration:**
 - 🟡 **OCR:** Stub (Tesseract not installed)
-- 🟢 **AI/Parsing:** **Real Ollama** (remote server: `localhost:11434`)
+- 🟢 **AI/Parsing:** OpenAI-compatible `/v1` (e.g. `localhost:11434`)
 - 🤖 **Model:** `qwen3.5:9b`
 
 ### **Applications:**
@@ -197,18 +197,18 @@ Identified Fields (AI):
 ### **Features:**
 - ✅ Document upload (complete UI)
 - 🟡 Simulated OCR (realistic texts - stub)
-- 🟢 **REAL AI Parsing** (remote Ollama) ✨
+- 🟢 **REAL AI Parsing** (OpenAI-compatible LLM) ✨
 - ✅ Extracted field editing
 - ✅ Submission to credit request
 - ✅ Integration with manual data entry
 
 ### **Next Steps:**
-1. ✅ Test connectivity with Ollama (`localhost:11434`)
+1. ✅ Test connectivity: `curl http://localhost:8000/v1/models`
 2. ✅ Test complete flow with document upload
 3. ⏸️ **Optional:** Install Tesseract for real OCR
 4. ✅ Continue development of other features
 
-📚 **See:** `docs/OLLAMA_CONFIG_UPDATE.md` for configuration details
+📚 **See:** `docs/LLM_OPENAI_COMPATIBLE.md` for configuration details
 
 ---
 
@@ -221,7 +221,7 @@ Identified Fields (AI):
 - No additional setup needed
 
 ### **For Production:**
-⚠️ **Install Tesseract + Ollama**
+⚠️ **Install Tesseract + OpenAI-compatible LLM host**
 - Follow `OCR_AI_SETUP.md` guide
 - Test with real documents
 - Validate accuracy

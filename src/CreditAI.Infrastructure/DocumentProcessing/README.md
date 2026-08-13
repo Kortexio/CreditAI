@@ -12,12 +12,12 @@ Extracts text from PDFs and images using Tesseract OCR (open-source).
 - **Technology:** Tesseract 5.x, PdfSharpCore, ImageSharp
 - **On-premise:** 100% local, no cloud
 
-### OllamaDocumentParsingService
-Intelligent text parsing using local LLM (Ollama).
+### LlmDocumentParsingService
+Intelligent text parsing using OpenAI-compatible LLM.
 
 - **Input:** Raw text + data source + segment
 - **Output:** Structured fields (JSON)
-- **Technology:** Ollama (Qwen 3.5)
+- **Technology:** OpenAI-compatible LLM (Qwen 3.5)
 - **On-premise:** 100% local, regulatory compliance
 
 ## API Usage
@@ -54,14 +54,14 @@ Requires separate installation and `tessdata/` with Portuguese language.
 **Linux:** `apt-get install tesseract-ocr tesseract-ocr-por`  
 **Docker:** See `docs/document-processing.md`
 
-### Ollama
-Uses existing CreditAI configuration:
+### LLM (OpenAI-compatible)
+Uses CreditAI `Llm:*` configuration:
 
 ```json
 {
-  "Ollama": {
+  "Llm": {
     "Enabled": true,
-    "BaseUrl": "http://localhost:11434",
+    "BaseUrl": "http://localhost:8000",
     "Model": "qwen3.5:9b"
   }
 }

@@ -36,19 +36,25 @@ public static class DependencyInjection
         services.Configure<IberianExpansionOptions>(configuration.GetSection(IberianExpansionOptions.SectionName));
         services.AddCreditAiDbContext(configuration);
 
-        services.Configure<OllamaOptions>(configuration.GetSection(OllamaOptions.SectionName));
+        services.Configure<LlmOptions>(configuration.GetSection(LlmOptions.SectionName));
+        services.PostConfigure<LlmOptions>(opts => ApplyLlmEnvOverrides(configuration, opts));
+        services.Configure<ContextMemoryOptions>(configuration.GetSection(ContextMemoryOptions.SectionName));
         services.Configure<ModelRiskOptions>(configuration.GetSection(ModelRiskOptions.SectionName));
         services.Configure<F1ComplianceOptions>(configuration.GetSection(F1ComplianceOptions.SectionName));
         services.Configure<ModelPromotionThresholds>(configuration.GetSection(ModelPromotionThresholds.SectionName));
         services.Configure<OnnxScoringOptions>(configuration.GetSection(OnnxScoringOptions.SectionName));
         services.Configure<EarlyWarningBatchOptions>(configuration.GetSection(EarlyWarningBatchOptions.SectionName));
         services.AddSingleton<OnnxScoringService>();
-        services.AddHttpClient<INarrativeLlmClient, OllamaNarrativeLlmClient>((sp, client) =>
-        {
-            var options = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
-            client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
-            client.Timeout = TimeSpan.FromSeconds(120);
-        });
+        services.AddTransient<ContextMemoryAuthHandler>();
+        services.AddHttpClient<INarrativeLlmClient, OpenAiCompatibleNarrativeLlmClient>((sp, client) =>
+            {
+                var cm = sp.GetRequiredService<IOptions<ContextMemoryOptions>>().Value;
+                var llm = sp.GetRequiredService<IOptions<LlmOptions>>().Value;
+                var baseUrl = cm.IsConfigured ? cm.BaseUrl : llm.BaseUrl;
+                client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+                client.Timeout = TimeSpan.FromSeconds(120);
+            })
+            .AddHttpMessageHandler<ContextMemoryAuthHandler>();
 
         services.AddScoped<IScoringEngine, SegmentAwareScoringEngine>();
         services.AddScoped<IChallengerScoringEngine, SegmentAwareChallengerScoringEngine>();
@@ -91,7 +97,7 @@ public static class DependencyInjection
         // OCR e Document Parsing
         var tessDataPath = ResolveTessDataPath();
         services.AddScoped<IDocumentOcrService>(_ => new TesseractOcrService(tessDataPath));
-        services.AddScoped<IDocumentParsingService, OllamaDocumentParsingService>();
+        services.AddScoped<IDocumentParsingService, LlmDocumentParsingService>();
         services.AddScoped<IDocumentExtractionService, DocumentExtractionService>();
         
         return services;
@@ -114,5 +120,27 @@ public static class DependencyInjection
         }
 
         return "tessdata";
+    }
+
+    /// <summary>Overlay <c>LLM_*</c> environment variables onto <see cref="LlmOptions"/>.</summary>
+    internal static void ApplyLlmEnvOverrides(IConfiguration configuration, LlmOptions opts)
+    {
+        void ApplyBool(string key, Action<bool> set)
+        {
+            var v = configuration[key];
+            if (!string.IsNullOrWhiteSpace(v) && bool.TryParse(v, out var b))
+                set(b);
+        }
+
+        void ApplyString(string key, Action<string> set)
+        {
+            var v = configuration[key];
+            if (!string.IsNullOrWhiteSpace(v))
+                set(v);
+        }
+
+        ApplyBool("LLM_ENABLED", v => opts.Enabled = v);
+        ApplyString("LLM_BASE_URL", v => opts.BaseUrl = v);
+        ApplyString("LLM_MODEL", v => opts.Model = v);
     }
 }
