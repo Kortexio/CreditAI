@@ -3,7 +3,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL%203.0-blue.svg" alt="License: AGPL-3.0"></a>
   <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-9-512BD4?logo=dotnet&logoColor=white" alt=".NET 9"></a>
-  <a href="version.txt"><img src="https://img.shields.io/badge/version-0.0.1--beta-orange" alt="Version"></a>
+  <a href="version.txt"><img src="https://img.shields.io/badge/version-1.0.1--beta-orange" alt="Version"></a>
   <a href="https://github.com/vitorcastro78/CreditAI/actions/workflows/dotnet-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/vitorcastro78/CreditAI/dotnet-tests.yml?branch=master&label=tests" alt="Tests"></a>
   <a href="https://github.com/vitorcastro78/CreditAI/commits/master"><img src="https://img.shields.io/github/commit-activity/m/vitorcastro78/CreditAI?style=flat-square" alt="GitHub commit activity"></a>
 </p>
