@@ -14,7 +14,7 @@ dotnet run --project tools/linkedin-announcer -- get-token
 export DRY_RUN=true
 export RELEASE_TAG=v0.0.1-beta
 export RELEASE_BODY="- feat: ..."
-export REPO_URL=https://github.com/vitorcastro78/CreditAI
+export REPO_URL=https://github.com/Kortexio/CreditAI
 # + LINKEDIN_* secrets
 dotnet run --project tools/linkedin-announcer -- post
 ```

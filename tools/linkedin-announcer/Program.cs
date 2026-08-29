@@ -74,7 +74,6 @@ static async Task<int> RunPostAsync(HttpClient http)
     var repoUrl = RequireEnv("REPO_URL");
     var dryRun = string.Equals(Environment.GetEnvironmentVariable("DRY_RUN"), "true", StringComparison.OrdinalIgnoreCase);
     var orgUrn = Environment.GetEnvironmentVariable("LINKEDIN_ORG_URN");
-    var author = !string.IsNullOrWhiteSpace(orgUrn) ? orgUrn! : RequireEnv("LINKEDIN_PERSON_URN");
     var refreshToken = Environment.GetEnvironmentVariable("LINKEDIN_REFRESH_TOKEN");
     var accessTokenOverride = Environment.GetEnvironmentVariable("LINKEDIN_ACCESS_TOKEN");
 
@@ -86,6 +85,8 @@ static async Task<int> RunPostAsync(HttpClient http)
         Console.WriteLine("(DRY_RUN=true — not published)");
         return 0;
     }
+
+    var author = !string.IsNullOrWhiteSpace(orgUrn) ? orgUrn! : RequireEnv("LINKEDIN_PERSON_URN");
 
     string accessToken;
     if (!string.IsNullOrWhiteSpace(refreshToken))

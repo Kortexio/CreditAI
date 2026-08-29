@@ -66,7 +66,7 @@ public static class ArticleFormatter
         sb.AppendLine();
         sb.AppendLine($"Full notes: {notes}");
         sb.AppendLine();
-        sb.AppendLine("Repo: https://github.com/vitorcastro78/CreditAI");
+        sb.AppendLine("Repo: https://github.com/Kortexio/CreditAI");
         return sb.ToString();
     }
 }
@@ -93,7 +93,7 @@ public static class DevToClient
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://dev.to/api/articles");
         request.Headers.TryAddWithoutValidation("api-key", apiKey);
-        request.Headers.TryAddWithoutValidation("User-Agent", "CreditAI-devto-announcer/1.0 (+https://github.com/vitorcastro78/CreditAI)");
+        request.Headers.TryAddWithoutValidation("User-Agent", "CreditAI-devto-announcer/1.0 (+https://github.com/Kortexio/CreditAI)");
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.forem.api-v1+json"));
         request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
